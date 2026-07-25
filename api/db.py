@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -39,6 +40,12 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT DEFAULT 'creator', plan_tier TEXT DEFAULT 'free',
   created_at REAL
 );
+CREATE TABLE IF NOT EXISTS usage_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  clerk_user_id TEXT, kind TEXT, created_at REAL, meta TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_usage_events_user ON usage_events(clerk_user_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_usage_events_kind ON usage_events(kind);
 CREATE INDEX IF NOT EXISTS ix_shares_created ON shares(created_at DESC);
 """
 
@@ -74,11 +81,55 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT DEFAULT 'creator', plan_tier TEXT DEFAULT 'free',
   created_at DOUBLE PRECISION
 );
+CREATE TABLE IF NOT EXISTS usage_events (
+  id BIGSERIAL PRIMARY KEY,
+  clerk_user_id TEXT, kind TEXT, created_at DOUBLE PRECISION, meta JSONB
+);
+CREATE INDEX IF NOT EXISTS ix_usage_events_user ON usage_events(clerk_user_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_usage_events_kind ON usage_events(kind);
 """
+
+USAGE_PUBLISH = "publish"
+USAGE_SIGN_IN = "sign_in"
 
 
 def _now() -> float:
     return time.time()
+
+
+def _month_start() -> float:
+    now = datetime.now(timezone.utc)
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+
+def _usage_rollup(rows: list[dict], since: float) -> dict:
+    """Roll recorded usage into what a plan page may state.
+
+    Length is only added up where a publish actually carried a measured duration; the rest are
+    counted separately so the page can name how many it left out instead of implying zero.
+    """
+    by_kind: dict[str, int] = {}
+    seconds, measured, unmeasured = 0.0, 0, 0
+    for row in rows:
+        kind = row.get("kind") or "unknown"
+        by_kind[kind] = by_kind.get(kind, 0) + 1
+        meta = row.get("meta") or {}
+        if isinstance(meta, str):
+            meta = json.loads(meta)
+        duration = meta.get("duration_s")
+        if isinstance(duration, (int, float)):
+            seconds += float(duration)
+            measured += 1
+        elif kind == USAGE_PUBLISH:
+            unmeasured += 1
+    return {
+        "since": since,
+        "events": len(rows),
+        "by_kind": by_kind,
+        "rendered_seconds": round(seconds, 1),
+        "measured_renders": measured,
+        "unmeasured_renders": unmeasured,
+    }
 
 
 class SQLiteBackend:
@@ -219,6 +270,28 @@ class SQLiteBackend:
         await db.commit()
         return await self.get_user(clerk_user_id)
 
+    async def record_usage(self, clerk_user_id: str, kind: str, meta: dict | None = None) -> None:
+        """Append one usage event. Append-only by contract: never updated, never deleted.
+
+        Only signed-in work lands here. The stage endpoints take no login by design, so an
+        anonymous run is attributed to nobody rather than guessed onto an account.
+        """
+        db = await self._conn()
+        await db.execute(
+            "INSERT INTO usage_events (clerk_user_id,kind,created_at,meta) VALUES (?,?,?,?)",
+            (clerk_user_id, kind, _now(), json.dumps(meta or {})),
+        )
+        await db.commit()
+
+    async def usage_this_month(self, clerk_user_id: str) -> dict:
+        since = _month_start()
+        db = await self._conn()
+        cur = await db.execute(
+            "SELECT kind, meta FROM usage_events WHERE clerk_user_id=? AND created_at>=?",
+            (clerk_user_id, since),
+        )
+        return _usage_rollup([dict(r) for r in await cur.fetchall()], since)
+
     async def get_user_scenes(self, owner_id: str) -> list[dict]:
         db = await self._conn()
         cur = await db.execute("SELECT payload, view_count FROM shares WHERE owner_id=? ORDER BY created_at DESC", (owner_id,))
@@ -302,6 +375,8 @@ class MongoBackend:
         await self.db.voice_casts.create_index([("project_id", 1), ("character_name", 1)], unique=True)
         await self.db.users.create_index("clerk_user_id", unique=True)
         await self.db.shares.create_index("owner_id")
+        await self.db.usage_events.create_index([("clerk_user_id", 1), ("created_at", 1)])
+        await self.db.usage_events.create_index("kind")
         self._indexed = True
 
     async def clear_pipeline_events(self, render_id: str) -> None:
@@ -366,6 +441,20 @@ class MongoBackend:
         if changes:
             await self.db.users.update_one({"clerk_user_id": clerk_user_id}, {"$set": changes})
         return await self.get_user(clerk_user_id)
+
+    async def record_usage(self, clerk_user_id: str, kind: str, meta: dict | None = None) -> None:
+        await self._ensure()
+        await self.db.usage_events.insert_one(
+            {"clerk_user_id": clerk_user_id, "kind": kind, "created_at": _now(), "meta": meta or {}}
+        )
+
+    async def usage_this_month(self, clerk_user_id: str) -> dict:
+        since = _month_start()
+        cur = self.db.usage_events.find(
+            {"clerk_user_id": clerk_user_id, "created_at": {"$gte": since}},
+            {"_id": 0, "kind": 1, "meta": 1},
+        )
+        return _usage_rollup([d async for d in cur], since)
 
     async def get_user_scenes(self, owner_id: str) -> list[dict]:
         cur = self.db.shares.find({"owner_id": owner_id}).sort("created_at", -1)
@@ -545,6 +634,20 @@ class PostgresBackend:
         if role is not None:
             await self._exec("UPDATE users SET role=%s WHERE clerk_user_id=%s", (role, clerk_user_id))
         return await self.get_user(clerk_user_id)
+
+    async def record_usage(self, clerk_user_id: str, kind: str, meta: dict | None = None) -> None:
+        await self._exec(
+            "INSERT INTO usage_events (clerk_user_id,kind,created_at,meta) VALUES (%s,%s,%s,%s)",
+            (clerk_user_id, kind, _now(), json.dumps(meta or {})),
+        )
+
+    async def usage_this_month(self, clerk_user_id: str) -> dict:
+        since = _month_start()
+        rows = await self._rows(
+            "SELECT kind, meta FROM usage_events WHERE clerk_user_id=%s AND created_at>=%s",
+            (clerk_user_id, since),
+        )
+        return _usage_rollup(rows, since)
 
     async def get_user_scenes(self, owner_id: str) -> list[dict]:
         rows = await self._rows(

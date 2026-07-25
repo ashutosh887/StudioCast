@@ -18,23 +18,23 @@ const GROUPS = [
   {
     label: "workspace",
     items: [
-      { href: "/studio", label: "Console", hint: "paste a chapter and run the three stages" },
+      { href: "/studio", label: "Console" },
     ],
   },
   {
     label: "published",
     items: [
-      { href: "/dashboard", label: "Overview", hint: "what you have published" },
-      { href: "/dashboard/scenes", label: "Scenes", hint: "every scene, with its verdict" },
-      { href: "/dashboard/pipelines", label: "Pipelines", hint: "three stages and the Producer" },
-      { href: "/dashboard/quality", label: "Quality", hint: "agreement figures and QC events" },
+      { href: "/dashboard", label: "Overview" },
+      { href: "/dashboard/scenes", label: "Scenes" },
+      { href: "/dashboard/pipelines", label: "Pipelines" },
+      { href: "/dashboard/quality", label: "Quality" },
     ],
   },
   {
     label: "account",
     items: [
-      { href: "/dashboard/profile", label: "Profile", hint: "who you are signed in as" },
-      { href: "/dashboard/limits", label: "Plan", hint: "published allowances, and what is not metered" },
+      { href: "/dashboard/profile", label: "Profile" },
+      { href: "/dashboard/limits", label: "Plan" },
     ],
   },
 ];
@@ -144,12 +144,9 @@ export default function AppShell({
               </span>
             </Link>
 
-            <div className="hidden min-w-0 flex-col justify-center md:flex">
-              <h1 className="truncate font-display text-[1.0625rem] font-semibold leading-tight tracking-[-0.02em]">
-                {section.label}
-              </h1>
-              <span className={`hidden truncate ${EYEBROW} lg:block`}>{section.hint}</span>
-            </div>
+            <h1 className="hidden min-w-0 truncate font-display text-[1.0625rem] font-semibold tracking-[-0.02em] md:block">
+              {section.label}
+            </h1>
 
             <div className="flex shrink-0 items-center gap-2">
               {user ? (

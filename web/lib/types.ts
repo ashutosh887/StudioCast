@@ -35,11 +35,21 @@ export interface User {
   created_at: number | null;
 }
 
+export interface MonthlyUsage {
+  since: number;
+  events: number;
+  by_kind: Record<string, number>;
+  rendered_seconds: number;
+  measured_renders: number;
+  unmeasured_renders: number;
+}
+
 export interface DashboardData {
   user: User;
   scenes: Scene[];
   total_scenes: number;
   total_views: number;
+  usage: MonthlyUsage;
 }
 
 export interface Scene {

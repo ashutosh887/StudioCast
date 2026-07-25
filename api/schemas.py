@@ -308,8 +308,22 @@ class Scene(Strict):
     view_count: int = 0
 
 
+class MonthlyUsage(Strict):
+    """What the meter recorded this calendar month, which is not lifetime history: it holds only
+    signed-in actions taken since the usage table shipped, and `rendered_seconds` counts only the
+    publishes that carried a measured length."""
+
+    since: float
+    events: int
+    by_kind: dict[str, int]
+    rendered_seconds: float
+    measured_renders: int
+    unmeasured_renders: int
+
+
 class DashboardData(Strict):
     user: User
     scenes: list[Scene]
     total_scenes: int
     total_views: int
+    usage: MonthlyUsage

@@ -971,3 +971,53 @@ def test_producer_decision_lands_in_the_flywheel_and_catalog(client):
     assert catalog["producer_decisions"], "catalog must roll up producer decisions"
     detail = catalog["renders_detail"][0]
     assert detail["producer_decision"] and detail["producer_source"] == "policy"
+
+
+def test_publish_meters_usage_only_for_a_signed_in_user(client):
+    """The plan page may only show counts the API actually recorded.
+
+    The stage endpoints and an anonymous publish stay unauthenticated, so nothing is attributed to
+    them. A signed-in publish records exactly one event, carrying the length that was measured.
+    """
+    import auth
+
+    headers = {"Authorization": f"Bearer {auth.mint_dev_token('dev_meter', 'meter@example.com')}"}
+
+    assert client.post("/publish", json={"text": HERO}).status_code == 200
+    usage = client.get("/dashboard", headers=headers).json()["usage"]
+    assert usage["events"] == 0, "an unauthenticated publish must be attributed to nobody"
+    assert usage["by_kind"] == {} and usage["rendered_seconds"] == 0.0
+
+    assert client.post("/publish", json={"text": HERO}, headers=headers).status_code == 200
+    usage = client.get("/dashboard", headers=headers).json()["usage"]
+    assert usage["by_kind"] == {"publish": 1}, usage
+    assert usage["measured_renders"] == 1 and usage["unmeasured_renders"] == 0
+    assert usage["rendered_seconds"] == 11.5, "the recorded length must be the measured one"
+
+    assert client.post("/publish", json={"text": OVERRULE}, headers=headers).status_code == 200
+    usage = client.get("/dashboard", headers=headers).json()["usage"]
+    assert usage["by_kind"] == {"publish": 2}, "the log is append-only: one event per publish"
+    assert usage["rendered_seconds"] == 25.7
+
+
+def test_an_unmeasured_publish_is_counted_but_left_out_of_the_minutes(client):
+    import auth
+
+    headers = {"Authorization": f"Bearer {auth.mint_dev_token('dev_unmeasured', 'u@example.com')}"}
+    assert client.post("/publish", json={"text": "A scene nobody rendered."}, headers=headers).status_code == 200
+
+    usage = client.get("/dashboard", headers=headers).json()["usage"]
+    assert usage["by_kind"] == {"publish": 1}
+    assert usage["measured_renders"] == 0, "no render, so no length may be claimed"
+    assert usage["unmeasured_renders"] == 1, "the page must be able to name what it excluded"
+    assert usage["rendered_seconds"] == 0.0
+
+
+def test_dev_login_records_a_sign_in(client):
+    login = client.post("/auth/dev-login", json={"email": "signin@example.com", "name": "Signed"})
+    assert login.status_code == 200, login.text
+    headers = {"Authorization": f"Bearer {login.json()['token']}"}
+
+    usage = client.get("/dashboard", headers=headers).json()["usage"]
+    assert usage["by_kind"] == {"sign_in": 1}
+    assert usage["since"] > 0 and usage["events"] == 1

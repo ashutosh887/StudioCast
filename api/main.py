@@ -28,7 +28,7 @@ import metrics
 import pipeline
 from cache import RENDERS_DIR
 from config import get_settings
-from db import get_db
+from db import USAGE_PUBLISH, USAGE_SIGN_IN, get_db
 from jobs import store
 import auth
 from schemas import (
@@ -38,6 +38,7 @@ from schemas import (
     DevLoginRequest,
     DirectRequest,
     JobCreated,
+    MonthlyUsage,
     ProfileSync,
     PublishRequest,
     PublishResult,
@@ -128,6 +129,25 @@ async def optional_user(
     return await db.get_user(claims["sub"]) or await db.upsert_user(claims["sub"], claims.get("email", ""), claims.get("name", ""))
 
 
+async def _meter(clerk_user_id: str | None, kind: str, short_id: str | None = None) -> None:
+    """Append one usage event, best effort and only for a signed-in caller.
+
+    Two rules hold it honest. Metering can never fail the action it describes, so a dead store
+    loses the count rather than the publish. And it records a length only where the published
+    scene actually carries one, so the dashboard can say what it left out.
+    """
+    if not clerk_user_id:
+        return
+    try:
+        meta: dict = {}
+        if short_id:
+            scene = await get_db().peek_share(short_id) or {}
+            meta = {"short_id": short_id, "duration_s": scene.get("duration_s")}
+        await get_db().record_usage(clerk_user_id, kind, meta)
+    except Exception:
+        logger.exception("failed to record a %s usage event", kind)
+
+
 @app.get("/health")
 async def health() -> dict[str, object]:
     return {"status": "ok", "demo_mode": settings.demo_mode, "db_backend": settings.db_backend}
@@ -176,6 +196,7 @@ async def publish(req: PublishRequest, user: dict | None = Depends(optional_user
     except Exception:
         logger.exception("publish failed to persist share")
         raise HTTPException(status_code=503, detail="could not publish right now")
+    await _meter((user or {}).get("clerk_user_id"), USAGE_PUBLISH, result["short_id"])
     return PublishResult(**result)
 
 
@@ -265,6 +286,7 @@ async def dev_login(req: DevLoginRequest) -> AuthToken:
             raise HTTPException(status_code=401, detail="that email and password do not match an account")
     uid = "dev_" + re.sub(r"[^a-z0-9]", "", req.email.lower())[:24]
     user = await get_db().upsert_user(uid, req.email, req.name)
+    await _meter(uid, USAGE_SIGN_IN)
     return AuthToken(token=auth.mint_dev_token(uid, req.email, req.name), user=User(**user))
 
 
@@ -294,9 +316,14 @@ async def update_profile(req: UserUpdate, user: dict = Depends(current_user)) ->
 
 @app.get("/dashboard", response_model=DashboardData)
 async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
-    scenes = [Scene(**s) for s in await get_db().get_user_scenes(user["clerk_user_id"])]
+    db = get_db()
+    scenes = [Scene(**s) for s in await db.get_user_scenes(user["clerk_user_id"])]
     return DashboardData(
-        user=User(**user), scenes=scenes, total_scenes=len(scenes), total_views=sum(s.view_count for s in scenes)
+        user=User(**user),
+        scenes=scenes,
+        total_scenes=len(scenes),
+        total_views=sum(s.view_count for s in scenes),
+        usage=MonthlyUsage(**await db.usage_this_month(user["clerk_user_id"])),
     )
 
 

@@ -138,6 +138,19 @@
     /* Reserved so short routes don't shift sideways by the scrollbar width on navigation. */
     scrollbar-gutter: stable;
   }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select,
+  input[type="range"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
   :focus-visible {
     @apply outline-ring;
     outline-width: 2px;
