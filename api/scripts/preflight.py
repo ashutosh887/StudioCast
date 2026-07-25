@@ -1,0 +1,360 @@
+"""Demo doctor — one command that green-lights the demo before you walk up.
+
+Run it before every rehearsal, after every env change, and once more at the venue:
+
+    cd api && uv run python scripts/preflight.py
+    cd api && uv run python scripts/preflight.py --strict   # also fail on missing live seams
+
+It exercises the sacred path in-process (no server, no network) and prints a board.
+CRITICAL failures exit non-zero — those are the ones that would break the 90 seconds.
+Live seams (OpenAI / Eleven / WhisperX / SER / R2 / Mongo / Clerk) are reported but never
+fatal by default, because the demo is designed to run fully offline from cache.
+
+Secrets are never printed — only whether a key is present.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import shutil
+import sys
+from contextlib import ExitStack
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+GREEN, RED, YELLOW, DIM, BOLD, RESET = "\033[32m", "\033[31m", "\033[33m", "\033[2m", "\033[1m", "\033[0m"
+
+results: list[tuple[str, bool, bool]] = []  # (label, ok, critical)
+
+# The demo chapter, verbatim. The manifest is keyed by sha256(normalized text) and does not
+# store the prose, so this constant is checked against the manifest below — if the two ever
+# drift, preflight fails loudly instead of silently testing the generic offline path.
+HERO_TEXT = (
+    "Holmes, I am at my wit's end. My sister died in the night, and her last "
+    "words were of a speckled band. I dare not stay in that house another evening."
+)
+
+
+def check(label: str, critical: bool = True):
+    def run(fn):
+        try:
+            detail = fn()
+            ok = True
+        except Exception as exc:  # a failing probe is a failing check, never a crashed doctor
+            detail, ok = f"{type(exc).__name__}: {exc}", False
+        results.append((label, ok, critical))
+        mark = f"{GREEN}✓{RESET}" if ok else (f"{RED}✗{RESET}" if critical else f"{YELLOW}○{RESET}")
+        print(f"  {mark} {label:<42} {DIM}{detail}{RESET}")
+        return fn
+
+    return run
+
+
+def section(title: str) -> None:
+    print(f"\n{BOLD}{title}{RESET}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--strict", action="store_true", help="treat missing live seams as failures")
+    args = ap.parse_args()
+    logging.disable(logging.INFO)  # the board is the output; request logs would bury it
+
+    print(f"{BOLD}StudioCast preflight{RESET}  {DIM}(sacred path runs offline; live seams are optional){RESET}")
+
+    section("Toolchain")
+
+    @check("python >= 3.12")
+    def _():
+        assert sys.version_info >= (3, 12), sys.version
+        return ".".join(map(str, sys.version_info[:3]))
+
+    @check("ffmpeg on PATH (mix, LUFS, mp3 export)", critical=False)
+    def _():
+        path = shutil.which("ffmpeg")
+        assert path, "not installed — mix/LUFS/mp3 degrade to dialogue-only WAV"
+        return path
+
+    @check("node + pnpm (frontend)", critical=False)
+    def _():
+        node, pnpm = shutil.which("node"), shutil.which("pnpm")
+        assert node and pnpm, f"node={bool(node)} pnpm={bool(pnpm)}"
+        return "present"
+
+    section("Demo assets")
+    from cache import RENDERS_DIR, load_manifest
+
+    manifest = load_manifest()
+
+    @check("manifest holds the hero chapter under its content hash")
+    def _():
+        from cache import key
+
+        assert manifest.get("entries"), "no entries in manifest"
+        assert key(HERO_TEXT) in manifest["entries"], (
+            "the demo chapter text has drifted from the cached entry — the hero paste would "
+            "fall through to the generic offline path"
+        )
+        return f"{len(manifest['entries'])} entry/entries · hero {key(HERO_TEXT)[:12]}"
+
+    @check("every referenced render exists on disk")
+    def _():
+        names = set()
+        for entry in manifest["entries"].values():
+            for field in ("render", "render_fixed"):
+                if entry.get(field):
+                    names.add(entry[field])
+            qc = entry.get("qc") or {}
+            if qc.get("render"):
+                names.add(qc["render"])
+            ab = (qc.get("ab_demo") or {}) if isinstance(qc, dict) else {}
+            for field in ("flat_render", "directed_render"):
+                if ab.get(field):
+                    names.add(ab[field])
+        missing = sorted(n for n in names if not (RENDERS_DIR / n).exists())
+        assert not missing, f"missing {missing} — rebuild with scripts/gen_renders.py"
+        return f"{len(names)} file(s), {sum((RENDERS_DIR / n).stat().st_size for n in names) // 1024} KB"
+
+    @check("renders are 16-bit 16 kHz mono PCM")
+    def _():
+        import wave
+
+        seen = set()
+        for wav in sorted(RENDERS_DIR.glob("*.wav")):
+            with wave.open(str(wav), "rb") as w:
+                seen.add((w.getframerate(), w.getsampwidth(), w.getnchannels()))
+        assert seen == {(16000, 2, 1)}, f"unexpected formats: {seen}"
+        return "uniform"
+
+    section("Sacred path (offline, in-process)")
+    from fastapi.testclient import TestClient
+
+    import main as api_main
+
+    # The lifespan context must stay open across requests: a stage POST spawns its pipeline
+    # task on the app's loop, and without the portal that loop closes before the job runs.
+    stack = ExitStack()
+    client = stack.enter_context(TestClient(api_main.app))
+    stages: dict[str, dict] = {}
+
+    def run_stage(name: str, payload: dict) -> dict:
+        resp = client.post(f"/{name}", json=payload)
+        assert resp.status_code == 200, resp.text
+        job = resp.json()["job_id"]
+        result, event = None, None
+        with client.stream("GET", f"/jobs/{job}/stream") as stream:
+            assert stream.status_code == 200, stream.status_code
+            for line in stream.iter_lines():
+                if line.startswith("event:"):
+                    event = line.split(":", 1)[1].strip()
+                elif line.startswith("data:"):
+                    payload_json = json.loads(line[5:])
+                    if event == "error":
+                        raise AssertionError(f"stage {name} errored: {payload_json}")
+                    if event == "result":
+                        result = payload_json
+        assert result is not None, f"{name} stream ended without a result"
+        return result
+
+    @check("/health")
+    def _():
+        r = client.get("/health")
+        assert r.status_code == 200, r.text
+        return r.json().get("status", "ok")
+
+    @check("beat 1 — analyze streams a health report")
+    def _():
+        from schemas import StoryHealthReport
+
+        stages["analysis"] = run_stage("analyze", {"text": HERO_TEXT})
+        report = StoryHealthReport(**stages["analysis"])
+        return f"{len(report.beats)} beats · cliffhanger {report.cliffhanger.band} · arc {report.arc_name}"
+
+    @check("beat 2 — direct casts and scripts the scene")
+    def _():
+        from schemas import PerformanceScript
+
+        stages["script"] = run_stage("direct", {"text": HERO_TEXT})
+        script = PerformanceScript(**stages["script"])
+        return f"{len(script.characters)} cast · {len(script.lines)} lines"
+
+    @check("beat 3 — QC holds the render and flags a line")
+    def _():
+        from schemas import QCReport
+
+        stages["qc"] = run_stage("qc", {"text": HERO_TEXT})
+        qc = QCReport(**stages["qc"])
+        assert qc.summary.verdict == "hold", "the demo needs a flaw to catch — verdict was publish"
+        assert qc.summary.flagged_line_ids, "no flagged line to reveal"
+        assert qc.ab_demo, "A/B clips missing — the comprehension beat needs them"
+        return f"{qc.summary.verdict} · flagged {qc.summary.flagged_line_ids} · {qc.lufs} LUFS"
+
+    @check("beat 3 — regenerate flips the verdict to publish")
+    def _():
+        line_id = stages["qc"]["summary"]["flagged_line_ids"][0]
+        r = client.post("/regenerate", json={"text": HERO_TEXT, "line_id": line_id})
+        assert r.status_code == 200, r.text
+        flipped = r.json()
+        assert flipped["summary"]["verdict"] == "publish", flipped["summary"]
+        return f"{line_id} → publish · render {flipped.get('render')}"
+
+    @check("publish → share page payload → cover → export")
+    def _():
+        short_id = client.post("/publish", json={"text": HERO_TEXT}).json()["short_id"]
+        scene = client.get(f"/shares/{short_id}")
+        cover = client.get(f"/shares/{short_id}/cover.svg")
+        export = client.get(f"/export/{short_id}")
+        assert scene.status_code == 200 and cover.status_code == 200 and export.status_code == 200, (
+            scene.status_code, cover.status_code, export.status_code
+        )
+        return f"/scene/{short_id} · cover {len(cover.content)}B · export {len(export.content) // 1024}KB"
+
+    @check("audio seeking works (HTTP 206 range)")
+    def _():
+        name = stages["qc"]["render"]
+        r = client.get(f"/renders/{name}", headers={"Range": "bytes=0-2047"})
+        assert r.status_code == 206, f"expected 206, got {r.status_code}"
+        return f"{r.headers.get('content-range')}"
+
+    section("Honesty guardrails")
+
+    @check("the flat line is acoustically flat (no hardcoded detector)")
+    def _():
+        import prosody
+
+        ab = stages["qc"]["ab_demo"]
+        flat = prosody.features((RENDERS_DIR / ab["flat_render"]).read_bytes())
+        directed = prosody.features((RENDERS_DIR / ab["directed_render"]).read_bytes())
+        assert prosody.measured_band(flat) == "low", flat
+        assert prosody.measured_band(directed) == "high", directed
+        return f"arousal {flat['arousal']} (flat) vs {directed['arousal']} (directed)"
+
+    @check("cached reports claim no measurement they didn't take")
+    def _():
+        assert all(c.get("ser_basis") is None for c in stages["qc"]["line_checks"])
+        return "no basis asserted on cached lines"
+
+    @check("dual-path rule is flag-only-when-both-disagree")
+    def _():
+        import ser
+
+        assert ser.reconcile("angry", "neutral", "angry")["should_flag"] is False
+        assert ser.reconcile("angry", "neutral", "neutral")["should_flag"] is True
+        return "locked rule holds"
+
+    @check("no banned claim asserted in shipped copy")
+    def _():
+        # The banned phrases legitimately appear in disclaimers ("does NOT predict churn") and
+        # in the bannedClaims list itself, so a bare substring scan cries wolf. Only flag a
+        # phrase that appears in a line with no negation and no banned-list marker.
+        banned = ["predict churn", "predicts churn", "drop-off prediction", "make people pay",
+                  "listeners will pay", "95% accurate", "95 % accurate"]
+        negations = ("not ", "never", "n't", "no ", "without", "banned", "instead of", "rather than", "unless")
+        hits = []
+        for path in [ROOT.parent / "web" / "content" / "copy.ts", ROOT.parent / "README.md"]:
+            if not path.exists():
+                continue
+            in_banned_list = False
+            for lineno, line in enumerate(path.read_text().splitlines(), 1):
+                # The bannedClaims array quotes the forbidden phrasings on purpose — reading it
+                # as a violation would make the guardrail flag itself.
+                if "bannedclaims" in line.lower():
+                    in_banned_list = True
+                elif in_banned_list and "] as const" in line:
+                    in_banned_list = False
+                    continue
+                if in_banned_list:
+                    continue
+                # Strip markdown emphasis, or "does **not** predict churn" reads as a claim.
+                low = line.lower().replace("*", "").replace("_", "").replace("`", "")
+                if any(b in low for b in banned) and not any(n in low for n in negations):
+                    hits.append(f"{path.name}:{lineno}")
+        assert not hits, f"unqualified banned claim at {hits}"
+        return f"{len(banned)} phrases checked across copy.ts + README"
+
+    section("Evals (reported as agreement, never as quality)")
+
+    @check("eval bench matches the published numbers")
+    def _():
+        import eval as evals
+
+        report = evals.run_eval()
+        emotion, arc = report["emotion"], report["arc"]
+        # These are the figures the README publishes as AGREEMENT (never as a quality claim).
+        # If the classifiers or the labelled set drift, the README is wrong and must be updated
+        # in the same change — so preflight pins them.
+        assert (emotion["n"], emotion["accuracy"], emotion["cohen_kappa"]) == (30, 0.867, 0.843), emotion
+        assert (arc["n"], arc["accuracy"], arc["cohen_kappa"]) == (14, 0.857, 0.829), arc
+        return (
+            f"emotion {emotion['accuracy']} acc / κ {emotion['cohen_kappa']} (n={emotion['n']}) · "
+            f"arc {arc['accuracy']} acc / κ {arc['cohen_kappa']} (n={arc['n']})"
+        )
+
+    # Release the app lifespan (and the DB connection bound to the TestClient's loop) before
+    # the data-layer probes open their own.
+    stack.close()
+
+    section("Data layer + flywheel")
+    from config import get_settings
+    from db import get_db
+
+    settings = get_settings()
+    # One loop for every async probe below: aiosqlite binds its worker thread to the loop that
+    # opened the connection, so a fresh asyncio.run() per check strands the previous thread.
+    loop = asyncio.new_event_loop()
+
+    @check("operational store reachable")
+    def _():
+        events = loop.run_until_complete(get_db().fetch_qc_events())
+        return f"{settings.db_backend} · {len(events)} qc_events"
+
+    @check("parquet export writes (lakehouse sink)")
+    def _():
+        import metrics
+
+        out = loop.run_until_complete(metrics.export_parquet())
+        return f"{out['rows']} rows → {Path(out['path']).name}"
+
+    section("Live seams (optional — cached demo needs none)")
+    seams = [
+        ("OPENAI_API_KEY (director + rewrite + audio-LLM)", lambda: bool(settings.openai_api_key)),
+        ("ELEVENLABS_API_KEY (Eleven v3 render)", lambda: bool(settings.elevenlabs_api_key)),
+        ("WhisperX / faster-whisper weights", lambda: __import__("asr").available()),
+        ("local SER weights (funasr / speechbrain)", lambda: __import__("ser").available()),
+        ("prosody arousal proxy (no weights needed)", lambda: True),
+        ("R2 blob offload", lambda: __import__("storage").available()),
+        ("MongoDB Atlas selected", lambda: settings.db_backend == "mongo"),
+        ("Clerk JWKS auth (else dev-login)", lambda: bool(settings.clerk_jwt_issuer)),
+        ("DEMO_MODE forces offline", lambda: settings.demo_mode),
+    ]
+    for label, probe in seams:
+        @check(label, critical=args.strict)
+        def _(probe=probe):
+            assert probe(), "not configured"
+            return "ready"
+
+    loop.run_until_complete(get_db().close())
+    loop.close()
+
+    critical_failures = [label for label, ok, critical in results if critical and not ok]
+    optional_gaps = [label for label, ok, critical in results if not critical and not ok]
+
+    print()
+    if critical_failures:
+        print(f"{RED}{BOLD}NOT DEMO READY{RESET} — {len(critical_failures)} critical failure(s):")
+        for label in critical_failures:
+            print(f"  {RED}✗{RESET} {label}")
+        return 1
+    print(f"{GREEN}{BOLD}DEMO READY{RESET} — sacred path green, {len(optional_gaps)} optional seam(s) unconfigured.")
+    if optional_gaps:
+        print(f"{DIM}  offline-only: {', '.join(optional_gaps)}{RESET}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
