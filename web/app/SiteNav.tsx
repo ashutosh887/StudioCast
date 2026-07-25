@@ -9,15 +9,31 @@ const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
 ];
 
+const MARK_BARS = ["h-2.5", "h-1", "h-3"];
+
 export default function SiteNav() {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur dark:border-zinc-800/70 dark:bg-zinc-950/70">
-      <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
-        <Link href="/" className="text-sm font-semibold tracking-tight">
-          StudioCast
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 rounded-sm text-[0.95rem] font-semibold tracking-tight"
+        >
+          <span aria-hidden="true" className="flex h-4 items-end gap-[2px]">
+            {MARK_BARS.map((height, i) => (
+              <span
+                key={i}
+                className={`w-[3px] rounded-[1px] ${height} ${
+                  i === 1 ? "bg-held" : "bg-foreground/35"
+                }`}
+              />
+            ))}
+          </span>
+          <span className="font-display">StudioCast</span>
         </Link>
-        <div className="flex items-center gap-1">
+
+        <div className="-mb-3.5 flex items-center gap-1 sm:gap-2">
           {LINKS.map((link) => {
             const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
@@ -25,10 +41,10 @@ export default function SiteNav() {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
+                className={`rounded-sm border-b-2 px-2 pb-3.5 pt-1 text-sm transition-colors sm:px-3 ${
                   active
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                    : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    ? "border-held font-medium text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {link.label}

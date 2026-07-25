@@ -1,18 +1,30 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Familjen_Grotesk, Martian_Mono } from "next/font/google";
 import { brand } from "@/content/copy";
 import SiteNav from "./SiteNav";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/**
+ * Pocket FM sets its own type in PP Supply Sans over Lab Grotesque, neither of which is licensable
+ * here. Familjen Grotesk comes from Letters from Sweden, the foundry behind Lab Grotesque, so the
+ * display voice stays in that lineage; Archivo carries body text at small sizes; Martian Mono is a
+ * wide technical mono reserved for things that are actual measurements, where digits must align.
+ */
+const display = Familjen_Grotesk({
+  variable: "--font-display-face",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const body = Archivo({
+  variable: "--font-body-face",
   subsets: ["latin"],
+});
+
+const mono = Martian_Mono({
+  variable: "--font-mono-face",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -28,9 +40,9 @@ export default function RootLayout({
   const content = (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col">
         <SiteNav />
         {children}
       </body>
