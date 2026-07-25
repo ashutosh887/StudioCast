@@ -313,6 +313,30 @@ def main() -> int:
             )
         return f"no basis or arousal asserted across {lines} cached lines"
 
+    @check("the landing panel matches the scene it claims to show")
+    def _():
+        """It is a hand-built copy of the hero fixture, so it drifts silently.
+
+        It shipped lufs -16.2 and three authored wpm values for weeks after the manifest stopped
+        asserting them. Any number it states must be one the fixture actually has.
+        """
+        panel = ROOT.parent / "web" / "components" / "ListenBackPanel.tsx"
+        if not panel.exists():
+            return "skipped: panel not found"
+        src = panel.read_text()
+        assert "lufs" not in src.lower(), "the panel states a loudness it cannot measure"
+        assert "wpm:" not in src, "the panel authors a pace instead of deriving it from the timeline"
+
+        from cache import key
+
+        hero = manifest["entries"][key(HERO_TEXT)]["qc"]
+        for t in hero["timeline"]:
+            assert t["text"] in src, f"panel is missing hero line {t['line_id']}"
+            for field in ("start_s", "end_s"):
+                stamp = f"{t[field]}"
+                assert stamp in src, f"panel has drifted from {t['line_id']} {field}={stamp}"
+        return f"{len(hero['timeline'])} lines agree with the fixture"
+
     @check("reported pace is the timeline's own, and in band")
     def _():
         import qc_live
@@ -440,9 +464,9 @@ def main() -> int:
     seams = [
         ("OPENAI_API_KEY (director + rewrite + audio-LLM)", lambda: bool(settings.openai_api_key)),
         ("ELEVENLABS_API_KEY (Eleven v3 render)", lambda: bool(settings.elevenlabs_api_key)),
-        ("WhisperX / faster-whisper weights", lambda: __import__("asr").available()),
-        ("local SER weights (funasr / speechbrain)", lambda: __import__("ser").available()),
-        ("offline TTS (chatterbox → kokoro)", lambda: __import__("tts_local").available()),
+        ("transcript diff (uv sync --extra asr)", lambda: __import__("asr").available()),
+        ("acoustic SER model (uv sync --extra ser)", lambda: __import__("ser").available()),
+        ("offline render (uv sync --extra local)", lambda: __import__("tts_local").available()),
         ("prosody arousal proxy (no weights needed)", lambda: True),
         ("R2 blob offload", lambda: __import__("storage").available()),
         ("MongoDB Atlas selected", lambda: settings.db_backend == "mongo"),
