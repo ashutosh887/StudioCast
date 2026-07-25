@@ -12,6 +12,7 @@ Producer's release decision above Stage 3. Built for the Pocket FM "Zero to One"
 | `web/` | Next.js 16, **pnpm**, Tailwind. `app/studio` is the demo surface. Read `web/AGENTS.md` first — this Next.js has breaking changes from what you remember. |
 | `api/cache/` | The offline demo. `manifest.json` is committed; `renders/*.wav` are gitignored and rebuilt by `scripts/gen_renders.py`. |
 | `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views). `databricks.yml` at the root is the asset bundle. |
+| `.github/workflows/` | `ci.yml` (tests + preflight + web build, no secrets) and `databricks.yml` (bundle validate always; deploy/ingest gated). |
 | `docs/` | Gitignored strategy dossiers — `DEMO.md`, `DECISIONS.md`, `KNOWLEDGE.md`, `todo.md`, `copy.md`. Read them before proposing anything; they carry decisions already made. |
 
 ## Commands
@@ -30,6 +31,25 @@ is the bar.** Optional live seams reporting `○` is expected, not a failure.
 
 Gotcha: `uv` wants to re-lock, and re-locking while a dev server holds the venv fails. Stop the
 server first, or expect a confusing error.
+
+## Databricks workspace — provisioned 2026-07-25
+
+Real, and these identifiers are load-bearing: don't invent alternatives.
+
+| | |
+|---|---|
+| Host · region | `https://dbc-356a1c68-62fb.cloud.databricks.com` · AWS `us-east-2` |
+| Catalog · schema · volume | `studiocast` · `qc` · `qc_exports` (`/Volumes/studiocast/qc/qc_exports`) |
+| Tables · views | `qc_events`, `qc_renders` · `v_catalog_health`, `v_producer_vs_rule`, `v_qc_training_triples` |
+| Warehouse | `4d93f02c204761f2`, serverless 2X-Small — **leave it STOPPED**, it bills while awake |
+| MLflow | `/Users/…/studiocast-eval`, id `3840440823616297` |
+
+Tables exist but are at **0 rows** — the Volume is empty until parquet is uploaded. The bundle has
+never been deployed. Say that plainly; never imply a populated lakehouse. **Lakebase is not
+available** on this workspace, so the all-Databricks-OLTP story is a plan, not a shipped fact.
+
+`bundle deploy` creates the App and `bundle run` wakes the warehouse — both cost money, so both are
+off by default in CI and need `DATABRICKS_AUTO_DEPLOY=1` or a manual run. Don't ungate them.
 
 ## Code style
 
@@ -79,5 +99,7 @@ demo-critical behaviour (like the two scenes resolving differently) is worth wri
 - **Never `commit` or `push` without asking first, every time.** Approval doesn't carry forward.
 - Conventional commits, human voice, no AI attribution or co-author trail. Author is `ashutosh887`.
 - Commit per feature / sub-feature / fix, with real timestamps.
-- Push with **plain `git`** over the `github-ashutosh887` SSH alias. The `gh` CLI on this machine is
-  authenticated as a different account — using it commits under the wrong identity.
+- **`ashutosh887` is the only identity for this repo.** `gh` is off-limits here — it can default to
+  another account on this machine and would commit, and set secrets, as the wrong user.
+- Push with **plain `git`** over the `github-ashutosh887` SSH alias. Repo secrets and variables are
+  the user's to set, in the web UI or after `gh auth switch --user ashutosh887`.

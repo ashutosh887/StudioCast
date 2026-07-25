@@ -164,7 +164,7 @@ export and the flywheel runs green on Postgres (hot-path reads 0.31–0.33 ms me
 
 | Piece | Where | What it is |
 |---|---|---|
-| **Lakebase** as the operational store | `DB_BACKEND=lakebase` + `POSTGRES_URI` | Managed Postgres, so the whole OLTP path runs on Databricks with no latency regression. Verified value-identical to SQLite. |
+| **Lakebase** as the operational store | `DB_BACKEND=lakebase` + `POSTGRES_URI` | Managed Postgres, so the whole OLTP path runs on Databricks with no latency regression. Verified value-identical to SQLite — against stock Postgres, because Lakebase is not enabled on this workspace. |
 | **Databricks Apps** hosting | `api/app.yaml`, `api/app_entry.py`, `api/requirements.txt` | `databricks apps deploy studiocast --source-code-path ./api` |
 | **Asset bundle** | `databricks.yml` | Declares the app + the ingest job. `databricks bundle validate` then `databricks bundle deploy -t dev`. |
 | **Delta ingest** | `api/databricks/ingest_qc.sql` | Unity Catalog DDL for both flywheel tables + idempotent `COPY INTO` from the Volume the API exports to. |
@@ -175,10 +175,39 @@ The flywheel is the point: `qc_events` is one row per check — a directed emoti
 and what a human did about it — and `qc_renders` is one row per release including the Producer's
 decision and whether it overruled the rule. That is a labelled quality dataset that grows every run.
 
+#### Provisioned workspace
+
+A real Unity Catalog workspace now backs this (AWS `us-east-2`,
+`dbc-356a1c68-62fb.cloud.databricks.com`). The DDL above was executed there, not just written:
+
+| Object | Identifier |
+|---|---|
+| Catalog · schema | `studiocast` · `studiocast.qc` |
+| Volume (the `EXPORT_DIR` target) | `/Volumes/studiocast/qc/qc_exports` |
+| Delta tables | `studiocast.qc.qc_events`, `studiocast.qc.qc_renders` |
+| Views | `v_catalog_health`, `v_producer_vs_rule`, `v_qc_training_triples` |
+| MLflow experiment | `/Users/…/studiocast-eval` (id `3840440823616297`) |
+| SQL warehouse | `4d93f02c204761f2` — serverless 2X-Small, kept **stopped** between runs |
+
 **Honest status:** the Lakebase backend and the parquet export are verified end to end against a
-real Postgres and on disk. The workspace-side artifacts (bundle, Delta DDL, MLflow) are written but
-**not yet run against a live workspace** — no Databricks credentials were available while building
-them. `databricks bundle validate` is the one-command check.
+real Postgres and on disk. The catalog, schema, volume, both Delta tables and all three views exist
+in the workspace and `COPY INTO` ran clean — against an **empty** Volume, so the tables are at
+**0 rows** and no parquet has been ingested yet. The asset bundle has **not** been deployed and the
+ingest job has **not** been run; both are wired into CI behind an explicit switch (below). Lakebase
+is **not available** on this workspace, so `DB_BACKEND=lakebase` remains verified against stock
+Postgres only. Provisioning cost under 0.01 DBU.
+
+### Continuous integration
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `.github/workflows/ci.yml` | push + PR to `main` | Rebuilds the gitignored demo audio, runs the 57 tests, then `preflight` — DEMO READY or the build fails. Lints and builds the web app. No secrets, no cloud cost. |
+| `.github/workflows/databricks.yml` | push to `main` touching Databricks paths, or manual | `databricks bundle validate` on every run. **Deploy and ingest are off by default** and never fire from a plain push unless the repo variable `DATABRICKS_AUTO_DEPLOY=1` is set; otherwise they need a manual run with the box ticked. |
+
+Deploy is gated deliberately: `bundle deploy` creates the App and `bundle run` wakes the warehouse,
+so an unattended push would otherwise start billing. Both skip with a warning, not a failure, when repo
+secrets are absent. Auth takes either a PAT (`DATABRICKS_HOST` + `DATABRICKS_TOKEN`) or a service
+principal (`DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET`).
 
 ### Deploy
 
@@ -210,7 +239,10 @@ with credentials or admin rights can take, and none of them block the cached dem
 |---|---|
 | `brew install ffmpeg` | Not installable from inside the repo. Until it's there: no ducked mix, no LUFS badge, mp3 export falls back to WAV. `preflight` reports it as an optional seam. |
 | Populate `.env` with real keys | No live model call has been exercised end to end — the offline and cached paths are what's tested. Set the keys, `DEMO_MODE=0`, then rerun `preflight` to see the seams flip green. |
-| `databricks bundle validate` | The workspace-side artifacts (bundle, Delta DDL, MLflow) are written but unrun; no Databricks profile exists on the build machine. Every SQL statement is parse-checked under a Databricks dialect parser, which is as far as verification goes without a workspace. |
+| Install the Databricks CLI, then `databricks bundle validate` | The catalog side is live, but no CLI or auth profile exists on the build machine, so the bundle itself is still parse-checked only. `brew tap databricks/tap && brew install databricks`, then `databricks auth login --host …`. |
+| Upload parquet, rerun `COPY INTO` | `POST /metrics/export` writes the flywheel locally; the Volume is empty until someone copies it up. Until then both Delta tables sit at 0 rows. |
+| Set `DATABRICKS_HOST` / `DATABRICKS_TOKEN` repo secrets | The Databricks workflow skips with a warning without them. Deploy additionally needs the `DATABRICKS_AUTO_DEPLOY=1` repo variable or a manual run — by design, so a push can't start billing. |
+| Enable Lakebase | Not available on this workspace; needs preview enrolment from the Account Console or Databricks support. Without it the "all-Databricks OLTP" claim stays hypothetical and SQLite/Postgres carries the demo. |
 | Rehearsals | The 90-second choreography is written (`docs/DEMO.md`); the reps are yours. Run `preflight` before each one. |
 
 *One product, one name: StudioCast. Stages: Story Analysis · The Director · Audio QC.*
