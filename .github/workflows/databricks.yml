@@ -1,0 +1,65 @@
+name: databricks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - databricks.yml
+      - api/databricks/**
+      - api/app.yaml
+      - api/app_entry.py
+      - api/requirements.txt
+      - .github/workflows/databricks.yml
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the asset bundle (creates the App — starts billing)
+        type: boolean
+        default: false
+      run_ingest:
+        description: Run the Delta ingest job (wakes the SQL warehouse — bills per hour)
+        type: boolean
+        default: false
+
+concurrency:
+  group: databricks-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+  DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+  DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Guard — credentials configured?
+        id: creds
+        run: |
+          if [ -n "$DATABRICKS_HOST" ] && { [ -n "$DATABRICKS_TOKEN" ] || [ -n "$DATABRICKS_CLIENT_SECRET" ]; }; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Databricks credentials in repo secrets — skipping. Nothing was validated."
+          fi
+
+      - uses: databricks/setup-cli@main
+        if: steps.creds.outputs.ready == 'true'
+
+      - name: Validate the bundle
+        if: steps.creds.outputs.ready == 'true'
+        run: databricks bundle validate -t dev
+
+      - name: Deploy the bundle
+        if: >-
+          steps.creds.outputs.ready == 'true' &&
+          (inputs.deploy || vars.DATABRICKS_AUTO_DEPLOY == '1')
+        run: databricks bundle deploy -t dev
+
+      - name: Run the Delta ingest job
+        if: steps.creds.outputs.ready == 'true' && inputs.run_ingest
+        run: databricks bundle run studiocast_ingest_qc -t dev
