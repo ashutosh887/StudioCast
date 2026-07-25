@@ -182,16 +182,42 @@ async def catalog() -> dict:
     }
 
 
-EVENT_COLUMNS = ["render_id", "line_id", "check_type", "directed_value", "detected_value",
-                 "ser_conf", "audio_llm_conf", "human_action", "acted_by", "acted_at"]
-RENDER_COLUMNS = ["render_id", "verdict", "lines_total", "lines_flagged", "flags_total",
-                  "emotion_agreement_rate", "mean_wpm", "lufs", "loudness_in_spec",
-                  "regenerated_lines", "producer_decision", "producer_confidence",
-                  "producer_overruled_rule", "producer_source", "created_at"]
+EVENT_SCHEMA = pa.schema([
+    ("render_id", pa.string()),
+    ("line_id", pa.string()),
+    ("check_type", pa.string()),
+    ("directed_value", pa.string()),
+    ("detected_value", pa.string()),
+    ("ser_conf", pa.float64()),
+    ("audio_llm_conf", pa.float64()),
+    ("human_action", pa.string()),
+    ("acted_by", pa.string()),
+    ("acted_at", pa.float64()),
+])
+RENDER_SCHEMA = pa.schema([
+    ("render_id", pa.string()),
+    ("verdict", pa.string()),
+    ("lines_total", pa.int64()),
+    ("lines_flagged", pa.int64()),
+    ("flags_total", pa.int64()),
+    ("emotion_agreement_rate", pa.float64()),
+    ("mean_wpm", pa.float64()),
+    ("lufs", pa.float64()),
+    ("loudness_in_spec", pa.bool_()),
+    ("regenerated_lines", pa.int64()),
+    ("producer_decision", pa.string()),
+    ("producer_confidence", pa.string()),
+    ("producer_overruled_rule", pa.bool_()),
+    ("producer_source", pa.string()),
+    ("created_at", pa.float64()),
+])
 
 
-def _write_parquet(rows: list[dict], columns: list[str], path: Path) -> None:
-    table = pa.table({c: [r.get(c) for r in rows] for c in columns}) if rows else pa.table({c: [] for c in columns})
+def _write_parquet(rows: list[dict], schema: pa.Schema, path: Path) -> None:
+    """Explicit schema, not inference: a column that is entirely null in one export (ser_conf
+    whenever nothing measured it) would otherwise be written as parquet null type, and Delta
+    refuses to merge null into DOUBLE on COPY INTO."""
+    table = pa.table({f.name: [r.get(f.name) for r in rows] for f in schema}, schema=schema)
     pq.write_table(table, path)
 
 
@@ -212,6 +238,6 @@ async def export_parquet(since: float | None = None, until: float | None = None)
     path = out_dir / f"qc_events_{stamp}.parquet"
     roll_path = out_dir / f"qc_renders_{stamp}.parquet"
 
-    await asyncio.to_thread(_write_parquet, events, EVENT_COLUMNS, path)
-    await asyncio.to_thread(_write_parquet, rollup, RENDER_COLUMNS, roll_path)
+    await asyncio.to_thread(_write_parquet, events, EVENT_SCHEMA, path)
+    await asyncio.to_thread(_write_parquet, rollup, RENDER_SCHEMA, roll_path)
     return {"rows": len(events), "path": str(path), "rollup_rows": len(rollup), "rollup_path": str(roll_path)}
