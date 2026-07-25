@@ -112,6 +112,18 @@ def _policy(evidence: dict) -> ProducerVerdict:
     """
     flagged = evidence["flagged_lines"]
     if not flagged:
+        if evidence["lufs"] is None:
+            return ProducerVerdict(
+                decision="hold",
+                confidence="high",
+                reasoning=(
+                    "Nothing was measured — there is no render to listen back to, so an empty flag "
+                    "list is an absence of evidence, not a clean check."
+                ),
+                overruled_rule=False,
+                regenerate_line_ids=[],
+                source="policy",
+            )
         return ProducerVerdict(
             decision="publish",
             confidence="high",
@@ -171,8 +183,14 @@ def _policy(evidence: dict) -> ProducerVerdict:
 
 
 async def decide(report: dict, analysis: dict | None) -> ProducerVerdict:
-    """Produce the release decision. Falls back to the policy on any live failure."""
+    """Produce the release decision. Falls back to the policy on any live failure.
+
+    An unmeasured render is decided by the policy alone: asking a model to weigh evidence that does
+    not exist invites it to narrate a measurement, which is the one thing this layer must never do.
+    """
     evidence = _evidence(report, analysis)
+    if evidence["lufs"] is None and not report.get("line_checks"):
+        return _policy(evidence)
     if llm_available():
         try:
             verdict = await _live(evidence)

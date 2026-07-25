@@ -38,7 +38,13 @@ def can_render() -> bool:
 
 
 def can_check() -> bool:
-    return asr.available() or ser.available()
+    """Rendered audio is always measurable, so the only real gate is having a render.
+
+    This used to require local WhisperX or SER weights, which meant a machine without them sent
+    fresh text to the offline stub even though `live_qc` measures real LUFS and real wpm from the
+    timeline and reads emotion via the prosody proxy — every leg recording the rung it used. The
+    weights raise the ceiling on the acoustic leg; they were never a precondition for measuring."""
+    return True
 
 
 def _slice_wav(render_path: str, start_s: float, end_s: float) -> bytes:

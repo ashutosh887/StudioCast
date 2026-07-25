@@ -93,9 +93,22 @@ def test_qc_hero(client):
     assert "regenerated_line_ids" in result and result["regenerated_line_ids"] == []
 
 
-def test_qc_novel_publishes(client):
+def test_qc_holds_uncached_text_when_there_is_no_render_to_measure(client):
+    """Uncached text with no renderer measures nothing, and must therefore claim nothing.
+
+    This used to return publish with wer 0.0, 140 wpm, four "neutral" emotions and -16.0 LUFS for
+    audio that was never rendered, and the Producer quoted that LUFS back as its evidence. An
+    absence of flags is not a clean check.
+    """
     _, result = run_stage(client, "qc", {"text": NOVEL})
-    assert QCReport(**result).summary.verdict == "publish"
+    report = QCReport(**result)
+
+    assert report.summary.verdict == "hold"
+    assert report.lufs is None, "no render means no loudness figure"
+    assert report.render is None and report.timeline == []
+    assert report.line_checks == [], "a line check would assert a measurement that never happened"
+    assert result["producer"]["decision"] == "hold"
+    assert result["producer"]["source"] == "policy", "an unmeasured render is not sent to the model"
 
 
 def test_qc_hero_stage3_stretch(client):

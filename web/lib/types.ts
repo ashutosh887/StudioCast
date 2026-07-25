@@ -212,7 +212,7 @@ export interface QCReport {
   line_checks: LineCheck[];
   flags: QCFlag[];
   summary: QCSummary;
-  lufs: number;
+  lufs: number | null;
   render: string | null;
   duration_s: number | null;
   timeline: LineTiming[];

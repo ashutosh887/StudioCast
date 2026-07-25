@@ -419,7 +419,8 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
   const [pubErr, setPubErr] = useState<string | null>(null);
 
   const hold = report.summary.verdict === "hold";
-  const broadcastReady = Math.abs(report.lufs - -16) <= 1;
+  const measuredLufs = typeof report.lufs === "number" ? report.lufs : null;
+  const broadcastReady = measuredLufs !== null && Math.abs(measuredLufs - -16) <= 1;
 
   const publish = async () => {
     setPubBusy(true);
@@ -453,7 +454,9 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
               : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
           }`}
         >
-          {report.lufs} LUFS{broadcastReady ? " · broadcast-ready ✓" : ""}
+          {measuredLufs === null
+            ? "loudness not measured"
+            : `${measuredLufs} LUFS${broadcastReady ? " · broadcast-ready ✓" : ""}`}
         </span>
       </div>
       {report.summary.reasons.map((reason, i) => (

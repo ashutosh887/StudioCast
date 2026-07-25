@@ -99,11 +99,21 @@ def _generic_script(text: str) -> dict:
 
 
 def _generic_qc(text: str = "") -> dict:
+    """The no-render report. It measures nothing, so it asserts nothing.
+
+    This used to return wer 0.0, 140 wpm, four "neutral" emotions and -16.0 LUFS with a publish
+    verdict reading "loudness in range" — for audio that was never rendered. The Producer then
+    quoted that LUFS figure back as evidence. An unmeasured render cannot be cleared, so the
+    verdict holds and says why."""
     return QCReport(
-        line_checks=[LineCheck(line_id="l1", transcript_match=True, wer=0.0, directed_emotion="neutral", detected_emotion="neutral", ser_emotion="neutral", audiollm_emotion="neutral", emotion_agreement=True, wpm=140.0)],
+        line_checks=[],
         flags=[],
-        summary=QCSummary(verdict="publish", reasons=["No direction mismatches; loudness in range."], flagged_line_ids=[]),
-        lufs=-16.0,
+        summary=QCSummary(
+            verdict="hold",
+            reasons=["Nothing was rendered, so nothing was measured — no listen-back check ran."],
+            flagged_line_ids=[],
+        ),
+        lufs=None,
         render=None,
         duration_s=None,
         timeline=[],
@@ -117,6 +127,15 @@ def _planned_source(entry: dict | None) -> str:
     if entry:
         return "cache"
     return "live" if llm.available() else "offline"
+
+
+def _planned_qc_source(entry: dict | None) -> str:
+    """Stage 3 goes live on being able to render, not on having an LLM key — so it needs its own
+    label. Reusing `_planned_source` reported `live` while the stage actually ran the no-render
+    stub, which is exactly the mislabelling the source guardrail exists to prevent."""
+    if entry:
+        return "cache"
+    return "live" if (qc_live.can_render() and qc_live.can_check()) else "offline"
 
 
 async def _live_or_fallback(job: Job, schema, instructions: str, text: str, fallback) -> dict:
@@ -309,6 +328,7 @@ async def _live_qc_run(text: str, script_job_id: str | None) -> dict:
                 script = prior.result
         if script is None:
             script = _generic_script(text)
+        script["characters"] = tts.resolve_cast(script["characters"], await tts.catalogue())
         render_meta = await qc_live.render_scene(script, text or "live")
         if not render_meta:
             return _generic_qc(text)
@@ -331,7 +351,7 @@ def _analysis_for(text: str, entry: dict | None, analysis_job_id: str | None) ->
 async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, analysis_job_id: str | None = None) -> None:
     job.status = "running"
     entry = lookup(text) if text else None
-    await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": _planned_source(entry)})
+    await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": _planned_qc_source(entry)})
     await asyncio.sleep(STEP)
     if entry:
         report = QCReport(**entry["qc"]).model_dump()

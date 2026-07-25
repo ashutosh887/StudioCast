@@ -206,7 +206,9 @@ class QCReport(Strict):
     line_checks: list[LineCheck]
     flags: list[QCFlag]
     summary: QCSummary
-    lufs: float
+    # None when nothing was rendered. A required float forced the no-audio path to invent a
+    # loudness figure, which the Producer then cited as evidence.
+    lufs: float | None = None
     render: str | None = None
     duration_s: float | None = None
     timeline: list[LineTiming] = Field(default_factory=list)
