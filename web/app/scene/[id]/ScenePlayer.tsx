@@ -1,7 +1,9 @@
 "use client";
 
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
+import { Button } from "@/components/ui/button";
 
 export default function ScenePlayer({ audioUrl }: { audioUrl: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -16,9 +18,9 @@ export default function ScenePlayer({ audioUrl }: { audioUrl: string }) {
     const ws = WaveSurfer.create({
       container: containerRef.current,
       height: 88,
-      waveColor: "#71717a",
-      progressColor: "#f4f4f5",
-      cursorColor: "#f4f4f5",
+      waveColor: "#4f4f4f",
+      progressColor: "#e8e8e8",
+      cursorColor: "#ffffff",
       barWidth: 2,
       barGap: 1,
       barRadius: 2,
@@ -37,20 +39,23 @@ export default function ScenePlayer({ audioUrl }: { audioUrl: string }) {
   }, [audioUrl]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <div className="flex items-center gap-4">
-        <button
+        <Button
           onClick={() => wsRef.current?.playPause()}
           disabled={!ready || failed}
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-lg text-black disabled:opacity-40"
+          size="icon-lg"
+          className="size-13 shrink-0 rounded-full [&_svg:not([class*='size-'])]:size-5"
           aria-label={playing ? "Pause" : "Play"}
         >
-          {playing ? "❚❚" : "►"}
-        </button>
+          {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+        </Button>
         <div ref={containerRef} className="w-full" />
       </div>
       {failed && (
-        <p className="text-xs text-red-400">This render couldn&apos;t be loaded.</p>
+        <p className="font-mono text-[11px] tracking-[0.03em] text-panel-held">
+          This render couldn&apos;t be loaded.
+        </p>
       )}
     </div>
   );

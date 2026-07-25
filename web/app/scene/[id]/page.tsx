@@ -1,6 +1,8 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { brand, share } from "@/content/copy";
 import type { Scene } from "@/lib/types";
 import ScenePlayer from "./ScenePlayer";
@@ -93,8 +95,8 @@ export default async function ScenePage({
   const coverUrl = scene.cover_url ?? (scene.cover ? `${PUBLIC_BASE}${scene.cover}` : null);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-8 px-6 py-16">
-      <div className="overflow-hidden rounded-2xl bg-zinc-950 text-zinc-100 shadow-xl">
+    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center gap-8 px-5 py-16 sm:px-8">
+      <figure className="overflow-hidden rounded-2xl bg-panel ring-1 ring-panel-rule shadow-2xl shadow-black/25 dark:shadow-black/60">
         {coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -105,10 +107,12 @@ export default async function ScenePage({
             className="aspect-[1200/630] w-full object-cover"
           />
         )}
-        <div className="flex flex-col gap-5 p-6">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-xl font-semibold">{scene.title}</h1>
-            <p className="text-sm text-zinc-400">
+        <div className="flex flex-col gap-6 px-5 py-6 sm:px-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.025em] text-panel-ink">
+              {scene.title}
+            </h1>
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-panel-dim">
               {scene.characters.join(" · ")}
             </p>
           </div>
@@ -116,26 +120,32 @@ export default async function ScenePage({
           {audioUrl ? (
             <ScenePlayer audioUrl={audioUrl} />
           ) : (
-            <p className="text-sm text-zinc-500">Render not available.</p>
+            <p className="font-mono text-[11px] tracking-[0.03em] text-panel-dim">
+              Render not available.
+            </p>
           )}
 
-          <p className="text-xs text-zinc-500">{share.listenerNote}</p>
+          <p className="text-[0.8125rem] leading-relaxed text-panel-dim">
+            {share.listenerNote}
+          </p>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-            <span className="rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300">
-              {share.badge}
-            </span>
-            <a
-              href="/studio"
-              className="rounded-full bg-white px-4 py-1.5 text-xs font-medium text-black"
+          <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-panel-rule pt-5">
+            <Badge
+              variant="outline"
+              className="border-panel-rule font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-panel-dim"
             >
-              {share.remixCta}
-            </a>
-          </div>
+              {share.badge}
+            </Badge>
+            <Button asChild size="lg" className="h-9 rounded-full px-4">
+              <a href="/studio">{share.remixCta}</a>
+            </Button>
+          </figcaption>
         </div>
-      </div>
+      </figure>
 
-      <p className="text-center text-xs text-zinc-400">{brand.taglineShort}</p>
+      <p className="text-center font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        {brand.taglineShort}
+      </p>
     </main>
   );
 }

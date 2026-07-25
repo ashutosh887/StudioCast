@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import type { Scene } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -28,55 +30,67 @@ export default async function ExplorePage() {
   const scenes = await getScenes();
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">Explore</h1>
-      <p className="mt-1 text-sm text-zinc-500">
-        Scenes directed, performed, and quality-checked with StudioCast. No account needed — press play.
-      </p>
+    <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
+      <header className="flex flex-col items-start gap-5">
+        <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          <span aria-hidden="true" className="h-px w-6 bg-held" />
+          published scenes
+        </p>
+        <h1 className="font-display text-[2.125rem] font-semibold leading-[1] tracking-[-0.035em] sm:text-[2.75rem]">
+          Every one of these was checked before you hear it<span className="text-held">.</span>
+        </h1>
+        <p className="max-w-xl leading-relaxed text-muted-foreground">
+          Scenes directed, performed, and quality-checked with StudioCast. No account needed. Press
+          play.
+        </p>
+      </header>
 
       {scenes === null ? (
-        <p className="mt-10 text-sm text-zinc-500">
+        <p className="mt-14 text-muted-foreground">
           Couldn&apos;t reach the studio right now. Try again in a moment.
         </p>
       ) : scenes.length === 0 ? (
-        <p className="mt-10 text-sm text-zinc-500">
+        <p className="mt-14 text-muted-foreground">
           Nothing published yet.{" "}
-          <Link href="/studio" className="underline">
-            Direct the first scene →
+          <Link href="/studio" className="rounded-sm underline underline-offset-4">
+            Direct the first scene &rarr;
           </Link>
         </p>
       ) : (
-        <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {scenes.map((scene) => (
             <li key={scene.short_id}>
-              <Link
-                href={`/scene/${scene.short_id}`}
-                className="group block overflow-hidden rounded-xl border border-zinc-200 transition-shadow hover:shadow-lg dark:border-zinc-800"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={coverFor(scene)}
-                  alt=""
-                  className="aspect-[1200/630] w-full bg-zinc-100 object-cover dark:bg-zinc-900"
-                />
-                <div className="p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="truncate font-medium">{scene.title}</h2>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                        scene.verdict === "publish"
-                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-                          : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-                      }`}
-                    >
-                      {scene.verdict}
-                    </span>
+              <Link href={`/scene/${scene.short_id}`} className="group block rounded-xl">
+                <Card className="gap-0 py-0 transition-shadow group-hover:shadow-lg group-hover:shadow-black/10 dark:group-hover:shadow-black/40">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverFor(scene)}
+                    alt=""
+                    className="aspect-[1200/630] w-full bg-muted object-cover"
+                  />
+                  <div className="flex flex-col gap-2 px-4 py-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="truncate font-display text-[1.0625rem] font-medium tracking-[-0.015em]">
+                        {scene.title}
+                      </h2>
+                      <Badge
+                        variant="outline"
+                        className={`shrink-0 font-mono text-[9px] font-normal uppercase tracking-[0.14em] ${
+                          scene.verdict === "publish"
+                            ? "border-agreed/40 text-agreed"
+                            : "border-held/45 text-held"
+                        }`}
+                      >
+                        {scene.verdict}
+                      </Badge>
+                    </div>
+                    <p className="truncate font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
+                      {scene.characters.join(", ")}
+                      {scene.duration_s ? ` · ${scene.duration_s}s` : ""} · {scene.view_count}{" "}
+                      listens
+                    </p>
                   </div>
-                  <p className="mt-1 truncate text-sm text-zinc-500">
-                    {scene.characters.join(", ")}
-                    {scene.duration_s ? ` · ${scene.duration_s}s` : ""} · {scene.view_count} listens
-                  </p>
-                </div>
+                </Card>
               </Link>
             </li>
           ))}
