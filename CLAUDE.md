@@ -11,14 +11,14 @@ Producer's release decision above Stage 3. Built for the Pocket FM "Zero to One"
 | `api/` | FastAPI, Python 3.12, **uv**. Flat module layout — `pipeline.py` orchestrates, `producer.py` decides, `qc_live.py` / `ser.py` / `prosody.py` / `asr.py` measure, `db.py` fronts three backends. |
 | `web/` | Next.js 16, **pnpm**, Tailwind. `app/studio` is the demo surface. Read `web/AGENTS.md` first — this Next.js has breaking changes from what you remember. |
 | `api/cache/` | The offline demo. `manifest.json` is committed; `renders/*.wav` are gitignored and rebuilt by `scripts/gen_renders.py`. |
-| `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views). `databricks.yml` at the root is the asset bundle. |
+| `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views, CI grants). `databricks.yml` at the root is the asset bundle. |
 | `.github/workflows/` | `ci.yml` (tests + preflight + web build, no secrets) and `databricks.yml` (bundle validate always; deploy/ingest gated). |
 | `docs/` | Gitignored strategy dossiers — `DEMO.md`, `DECISIONS.md`, `KNOWLEDGE.md`, `todo.md`, `copy.md`. Read them before proposing anything; they carry decisions already made. |
 
 ## Commands
 
 ```bash
-cd api && uv run pytest                        # 57 tests
+cd api && uv run pytest                        # 60 tests
 cd api && uv run python scripts/preflight.py   # the gate — run before any rehearsal or commit
 cd api && uv run uvicorn main:app --reload --port 8000
 cd web && pnpm lint && pnpm build
@@ -70,8 +70,27 @@ all-Databricks-OLTP story is a plan, not a shipped fact.
 re-loads every row, because `COPY INTO` dedupes by filename and these filenames are unique per
 export. Before staging a new pair, delete what is in the Volume.
 
+The Volume currently holds `qc_events_1784976083_b7f5f0c4.parquet` and
+`qc_renders_1784976083_b7f5f0c4.parquet` — the pair behind the 30/3 row counts. Delete both before
+staging another export.
+
 `bundle deploy` creates the App and `bundle run` wakes the warehouse — both cost money, so both are
 off by default in CI and need `DATABRICKS_AUTO_DEPLOY=1` or a manual run. Don't ungate them.
+
+Spend to date, confirmed against `system.billing.usage` joined to `list_prices`: **0.118 DBU,
+$0.00**, entirely assistant usage — zero warehouse and zero Apps DBUs. Warehouse auto-stop is 10
+minutes and can't go lower; irrelevant while it's stopped.
+
+Because the bundle has never been deployed, six hosted-runtime facts are **unknown, not verified**:
+the Apps CPU/memory/disk limits, the runtime Python version, whether egress to the model APIs is
+allowed, whether the sandbox lets `imageio-ffmpeg`'s static binary execute, whether the App URL is
+public or SSO-gated, and the `app.yaml` secret-injection syntax. Don't restate guesses about these
+as facts — the README says they're unverified, and only a real deploy changes that.
+
+The `studiocast-ci` service principal **does not exist yet**; CI short-circuits at its credentials
+guard until it does. `api/databricks/grants_ci.sql` holds its grants — a service principal is a
+separate UC principal from `ashutoshj887@gmail.com`, so it inherits none of the catalog owner's
+access.
 
 ## Code style
 

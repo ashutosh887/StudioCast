@@ -35,7 +35,7 @@ Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and sw
 `.env` is populated.
 
 ```bash
-cd api && uv run pytest                    # 57 tests
+cd api && uv run pytest                    # 60 tests
 cd api && uv run python scripts/preflight.py   # one-command demo doctor
 cd web && pnpm lint && pnpm build
 ```
@@ -105,7 +105,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 StudioCast is the only stage that **hears its own output**, and the Producer layer above it makes a *judgement* rather than matching a threshold — sometimes overruling the rule, always saying why. Audio QC re-transcribes the render (WhisperX), reads its emotion two independent ways, checks pacing and loudness, and returns a **publish / hold** verdict with per-line flags. Click a flag → regenerate that one line → the verdict flips live. Generation → verification → regeneration is a closed loop, not a one-shot.
 
 ### 2 · Technical execution — a production closed loop, not a script
-Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 57 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
+Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 60 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
 
 ### 3 · Use of AI — each model justified, none a wrapper
 Honest attribution, enforced everywhere:
@@ -176,7 +176,8 @@ export and the flywheel runs green on Postgres (hot-path reads 0.31–0.33 ms me
 | **Lakebase** as the operational store | `DB_BACKEND=lakebase` + `POSTGRES_URI` | Managed Postgres, so the whole OLTP path runs on Databricks with no latency regression. Verified value-identical to SQLite — against stock Postgres, because Lakebase is not enabled on this workspace. |
 | **Databricks Apps** hosting | `api/app.yaml`, `api/app_entry.py`, `api/requirements.txt` | `databricks apps deploy studiocast --source-code-path ./api` |
 | **Asset bundle** | `databricks.yml` | Declares the app + the ingest job. `databricks bundle validate` then `databricks bundle deploy -t dev`. |
-| **Delta ingest** | `api/databricks/ingest_qc.sql` | Unity Catalog DDL for both flywheel tables + idempotent `COPY INTO` from the Volume the API exports to. |
+| **Delta ingest** | `api/databricks/ingest_qc.sql` | Unity Catalog DDL for both flywheel tables + `COPY INTO` from the Volume the API exports to. Safe to re-run unchanged; the export is a full snapshot, so clear the Volume before staging a fresh pair. |
+| **CI grants** | `api/databricks/grants_ci.sql` | The Unity Catalog privileges the `studiocast-ci` service principal needs, plus the two that only the UI can set. |
 | **Catalog health views** | `api/databricks/catalog_health.sql` | `v_catalog_health`, `v_producer_vs_rule` (where judgement departed from the rule), `v_qc_training_triples` (the labelled set the flywheel exists to collect). |
 | **MLflow tracking** | `api/tracking.py`, `MLFLOW_TRACKING_URI=databricks` | Each QC run and the eval figures logged as runs. Gated on `mlflow` being importable and deliberately not a project dependency. |
 
@@ -206,19 +207,28 @@ both cached scenes as real rows — the same `hold` verdict resolving to `publis
 transitional beat and `regenerate` (upheld) on the cliffhanger. That is one export of a demo
 database, not production traffic. The asset bundle has still **not** been deployed, and it stays
 gated in CI behind an explicit switch (below). Lakebase is **not available** on this workspace, so
-`DB_BACKEND=lakebase` remains verified against stock Postgres only. Spend to date is under 0.2 DBU.
+`DB_BACKEND=lakebase` remains verified against stock Postgres only. Spend to date is **0.118 DBU
+and $0.00** — all of it assistant usage, with zero DBUs billed against the SQL warehouse or Apps.
+
+Because the bundle has never been deployed, the hosted runtime is unverified: whether the Apps
+sandbox permits executing `imageio-ffmpeg`'s bundled static build, and whether it allows outbound
+calls to the model APIs, are both **unknown** rather than confirmed. The ducked mix, the LUFS badge
+and mp3 export are verified locally against that ffmpeg rung; hosting them is a claim this repo
+does not yet make.
 
 ### Continuous integration
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | push + PR to `main` | Rebuilds the gitignored demo audio, runs the 57 tests, then `preflight` — DEMO READY or the build fails. Lints and builds the web app. No secrets, no cloud cost. |
+| `.github/workflows/ci.yml` | push + PR to `main` | Rebuilds the gitignored demo audio, runs the 60 tests, then `preflight` — DEMO READY or the build fails. Lints and builds the web app. No secrets, no cloud cost. |
 | `.github/workflows/databricks.yml` | push to `main` touching Databricks paths, or manual | `databricks bundle validate` on every run. **Deploy and ingest are off by default** and never fire from a plain push unless the repo variable `DATABRICKS_AUTO_DEPLOY=1` is set; otherwise they need a manual run with the box ticked. |
 
 Deploy is gated deliberately: `bundle deploy` creates the App and `bundle run` wakes the warehouse,
 so an unattended push would otherwise start billing. Both skip with a warning, not a failure, when repo
-secrets are absent. Auth takes either a PAT (`DATABRICKS_HOST` + `DATABRICKS_TOKEN`) or a service
-principal (`DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET`).
+secrets are absent. Auth needs `DATABRICKS_HOST` plus **exactly one** of a service principal
+(`DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET`) or a PAT (`DATABRICKS_TOKEN`) — the CLI
+refuses to run when it finds both, so the guard step exports one and only one, preferring the
+service principal. Its grants are in `api/databricks/grants_ci.sql`.
 
 ### Deploy
 
