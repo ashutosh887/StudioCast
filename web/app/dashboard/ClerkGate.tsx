@@ -2,6 +2,7 @@
 
 import { SignInButton, useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { API_BASE } from "@/lib/api";
 import { clearToken, setToken } from "@/lib/auth";
 
@@ -33,21 +34,27 @@ export default function ClerkGate({ children }: { children: React.ReactNode }) {
   }, [isSignedIn, getToken]);
 
   if (!isLoaded) {
-    return <main className="mx-auto max-w-3xl px-6 py-24 text-zinc-500">Loading…</main>;
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+        Loading…
+      </main>
+    );
   }
 
   if (!isSignedIn) {
     return (
-      <main className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-6 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Your studio</h1>
-        <p className="text-sm text-zinc-500">Sign in to see the scenes you&apos;ve published and their QC.</p>
-        <div className="mx-auto">
-          <SignInButton mode="modal">
-            <button className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900">
-              Sign in
-            </button>
-          </SignInButton>
-        </div>
+      <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
+        <h1 className="font-display text-[1.875rem] font-semibold leading-[1.05] tracking-[-0.03em]">
+          Your studio
+        </h1>
+        <p className="leading-relaxed text-muted-foreground">
+          Sign in to see the scenes you&apos;ve published and their QC.
+        </p>
+        <SignInButton mode="modal">
+          <Button size="lg" className="h-10 rounded-full px-5">
+            Sign in
+          </Button>
+        </SignInButton>
       </main>
     );
   }
@@ -55,6 +62,8 @@ export default function ClerkGate({ children }: { children: React.ReactNode }) {
   return ready ? (
     <>{children}</>
   ) : (
-    <main className="mx-auto max-w-3xl px-6 py-24 text-zinc-500">Loading your studio…</main>
+    <main className="mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+      Loading your studio…
+    </main>
   );
 }

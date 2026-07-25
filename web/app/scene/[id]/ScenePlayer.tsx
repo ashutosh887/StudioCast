@@ -45,10 +45,14 @@ export default function ScenePlayer({ audioUrl }: { audioUrl: string }) {
           onClick={() => wsRef.current?.playPause()}
           disabled={!ready || failed}
           size="icon-lg"
-          className="size-13 shrink-0 rounded-full [&_svg:not([class*='size-'])]:size-5"
+          className="size-13 shrink-0 rounded-full"
           aria-label={playing ? "Pause" : "Play"}
         >
-          {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+          {playing ? (
+            <Pause aria-hidden="true" className="size-5" />
+          ) : (
+            <Play aria-hidden="true" className="size-5" />
+          )}
         </Button>
         <div ref={containerRef} className="w-full" />
       </div>

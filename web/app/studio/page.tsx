@@ -141,7 +141,6 @@ export default function Studio() {
   const analyze = useStage<StoryHealthReport>("analyze");
   const direct = useStage<PerformanceScript>("direct");
   const qc = useStage<QCReport>("qc");
-  const loaded = SCENES.find((s) => s.text === text);
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
@@ -177,9 +176,6 @@ export default function Studio() {
             </Button>
           ))}
         </div>
-        {loaded && (
-          <p className={`${READOUT} text-muted-foreground`}>{loaded.note}</p>
-        )}
 
         <textarea
           value={text}
@@ -276,7 +272,7 @@ function StageCard<T>({
           {state.feed.map((line, i) => (
             <li
               key={i}
-              className={`cue-in whitespace-pre-wrap break-words font-mono text-[10.5px] leading-[1.7] tracking-[0.02em] ${
+              className={`cue-in whitespace-pre-wrap break-words font-mono text-[11px] leading-[1.7] tracking-[0.02em] ${
                 i === state.feed.length - 1 ? "text-panel-ink" : "text-panel-dim"
               }`}
             >

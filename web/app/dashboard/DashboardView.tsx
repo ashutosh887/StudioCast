@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { getDashboard, updateRole } from "@/lib/auth";
 import type { DashboardData, Role } from "@/lib/types";
 
 const ROLES: Role[] = ["creator", "reviewer", "listener"];
+
+const EYEBROW =
+  "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
 
 export default function DashboardView({ onSignOut }: { onSignOut?: () => void }) {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -18,7 +24,7 @@ export default function DashboardView({ onSignOut }: { onSignOut?: () => void })
         const d = await getDashboard();
         if (!cancelled) setData(d);
       } catch {
-        if (!cancelled) setError("Could not load your studio — is the API running?");
+        if (!cancelled) setError("Could not load your studio. Is the API running?");
       }
     }
     load();
@@ -36,78 +42,112 @@ export default function DashboardView({ onSignOut }: { onSignOut?: () => void })
     }
   }
 
-  if (error) return <main className="mx-auto max-w-3xl px-6 py-24 text-sm text-red-600">{error}</main>;
-  if (!data) return <main className="mx-auto max-w-3xl px-6 py-24 text-zinc-500">Loading your studio…</main>;
+  if (error)
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] tracking-[0.02em] text-destructive">
+        {error}
+      </main>
+    );
+  if (!data)
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+        Loading your studio…
+      </main>
+    );
 
   const { user, scenes, total_scenes, total_views } = data;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{user.name || user.email}</h1>
-          <p className="mt-1 text-sm text-zinc-500">{user.email}</p>
+    <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[1.875rem] font-semibold leading-[1.05] tracking-[-0.03em]">
+            {user.name || user.email}
+          </h1>
+          <p className="font-mono text-[11px] tracking-[0.03em] text-muted-foreground">
+            {user.email}
+          </p>
         </div>
         {onSignOut && (
-          <button onClick={onSignOut} className="text-xs font-mono text-zinc-500 underline hover:text-zinc-800">
+          <Button
+            onClick={onSignOut}
+            variant="ghost"
+            size="sm"
+            className="h-8 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground"
+          >
             Sign out
-          </button>
+          </Button>
         )}
-      </div>
+      </header>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <span className="text-xs uppercase tracking-wide text-zinc-400">Role</span>
+      <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className={EYEBROW}>role</span>
         {ROLES.map((r) => (
-          <button
+          <Button
             key={r}
             onClick={() => changeRole(r)}
-            className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
-              user.role === r
-                ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
-            }`}
+            variant={user.role === r ? "default" : "outline"}
+            size="sm"
+            aria-pressed={user.role === r}
+            className="h-8 rounded-full px-3.5 capitalize"
           >
             {r}
-          </button>
+          </Button>
         ))}
-        <span className="ml-auto rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-500 dark:bg-zinc-800">
+        <Badge
+          variant="secondary"
+          className="ml-auto h-7 px-3 font-mono text-[10px] font-normal tracking-[0.04em] text-muted-foreground"
+        >
           {user.plan_tier} plan
-        </span>
+        </Badge>
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-4">
-        <div className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
-          <div className="text-3xl font-semibold">{total_scenes}</div>
-          <div className="mt-1 text-sm text-zinc-500">scenes published</div>
-        </div>
-        <div className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
-          <div className="text-3xl font-semibold">{total_views}</div>
-          <div className="mt-1 text-sm text-zinc-500">total listens</div>
-        </div>
+        <Card className="px-5 py-5">
+          <div className="flex flex-col gap-1.5">
+            <span className="font-display text-[2.25rem] font-semibold leading-none tracking-[-0.035em] tabular-nums">
+              {total_scenes}
+            </span>
+            <span className={EYEBROW}>scenes published</span>
+          </div>
+        </Card>
+        <Card className="px-5 py-5">
+          <div className="flex flex-col gap-1.5">
+            <span className="font-display text-[2.25rem] font-semibold leading-none tracking-[-0.035em] tabular-nums">
+              {total_views}
+            </span>
+            <span className={EYEBROW}>total listens</span>
+          </div>
+        </Card>
       </div>
 
-      <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-zinc-400">Your scenes</h2>
+      <h2 className={`mt-12 ${EYEBROW}`}>your scenes</h2>
       {scenes.length === 0 ? (
-        <p className="mt-3 text-sm text-zinc-500">
+        <p className="mt-4 text-muted-foreground">
           Nothing published yet.{" "}
-          <Link href="/studio" className="underline">
-            Direct a scene →
+          <Link href="/studio" className="rounded-sm underline underline-offset-4">
+            Direct a scene &rarr;
           </Link>
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className="mt-4 divide-y divide-border border-y border-border">
           {scenes.map((s) => (
-            <li key={s.short_id} className="flex items-center justify-between py-3">
-              <div>
-                <Link href={`/scene/${s.short_id}`} className="font-medium hover:underline">
+            <li key={s.short_id} className="flex items-center justify-between gap-4 py-3.5">
+              <div className="flex min-w-0 flex-col gap-1">
+                <Link
+                  href={`/scene/${s.short_id}`}
+                  className="truncate rounded-sm font-medium underline-offset-4 hover:underline"
+                >
                   {s.title}
                 </Link>
-                <div className="mt-0.5 text-xs text-zinc-500">
+                <div className="truncate font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
                   {s.characters.join(", ")} · {s.verdict}
                   {s.duration_s ? ` · ${s.duration_s}s` : ""}
                 </div>
               </div>
-              <span className="text-xs text-zinc-400">{s.view_count} listens</span>
+              <span className="shrink-0 font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
+                {s.view_count} listens
+              </span>
             </li>
           ))}
         </ul>
