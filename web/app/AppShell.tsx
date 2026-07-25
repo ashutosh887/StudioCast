@@ -14,19 +14,37 @@ import { EYEBROW } from "./dashboard/panels";
  * /studio is deliberately reachable signed out: the demo path must never meet a login wall, and it
  * therefore has no dashboard payload to render identity from.
  */
-export const SECTIONS = [
-  { href: "/studio", label: "Console", hint: "paste a chapter and run the three stages" },
-  { href: "/dashboard", label: "Overview", hint: "what you have published" },
-  { href: "/dashboard/scenes", label: "Scenes", hint: "every scene, with its verdict" },
-  { href: "/dashboard/pipelines", label: "Pipelines", hint: "three stages and the Producer" },
-  { href: "/dashboard/quality", label: "Quality", hint: "agreement figures and QC events" },
-  { href: "/dashboard/profile", label: "Profile", hint: "who you are signed in as" },
-  { href: "/dashboard/limits", label: "Plan", hint: "published allowances, and what is not metered" },
+const GROUPS = [
+  {
+    label: "workspace",
+    items: [
+      { href: "/studio", label: "Console", hint: "paste a chapter and run the three stages" },
+    ],
+  },
+  {
+    label: "published",
+    items: [
+      { href: "/dashboard", label: "Overview", hint: "what you have published" },
+      { href: "/dashboard/scenes", label: "Scenes", hint: "every scene, with its verdict" },
+      { href: "/dashboard/pipelines", label: "Pipelines", hint: "three stages and the Producer" },
+      { href: "/dashboard/quality", label: "Quality", hint: "agreement figures and QC events" },
+    ],
+  },
+  {
+    label: "account",
+    items: [
+      { href: "/dashboard/profile", label: "Profile", hint: "who you are signed in as" },
+      { href: "/dashboard/limits", label: "Plan", hint: "published allowances, and what is not metered" },
+    ],
+  },
 ];
+
+export const SECTIONS = GROUPS.flatMap((g) => g.items);
 
 export interface ShellUser {
   name: string;
   email: string;
+  image_url: string;
   role: string;
   plan_tier: string;
 }
@@ -63,57 +81,48 @@ export default function AppShell({
           </span>
         </Link>
 
-        <nav
-          aria-label="Studio sections"
-          className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3"
-        >
-          <span className={`${EYEBROW} px-2 pb-2 pt-1`}>sections</span>
-          {SECTIONS.map((s) => (
-            <SectionLink key={s.href} href={s.href} active={s.href === pathname} rail>
-              {s.label}
-            </SectionLink>
+        <nav aria-label="Studio sections" className="flex flex-1 flex-col overflow-y-auto p-3">
+          {GROUPS.map((group) => (
+            <div key={group.label} className="flex flex-col gap-0.5 pb-4 last:pb-0">
+              <span className={`${EYEBROW} px-2 pb-1.5`}>{group.label}</span>
+              {group.items.map((item) => (
+                <SectionLink
+                  key={item.href}
+                  href={item.href}
+                  active={item.href === pathname}
+                  rail
+                >
+                  {item.label}
+                </SectionLink>
+              ))}
+            </div>
           ))}
         </nav>
 
         <div className="shrink-0 border-t border-border p-3">
           {user ? (
             <>
-              <div className="flex items-center gap-2.5 px-1">
-                <span
-                  aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 font-mono text-[10px] font-medium uppercase"
-                >
-                  {initials(user.name || user.email)}
-                </span>
-                <span className="flex min-w-0 flex-col">
+              <div className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border">
+                <Avatar user={user} />
+                <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[0.8125rem] font-medium leading-tight">
                     {user.name || user.email}
                   </span>
                   <span className="truncate font-mono text-[9px] tracking-[0.04em] text-muted-foreground">
-                    {user.email}
+                    {user.role} · {user.plan_tier} plan
                   </span>
                 </span>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 px-1">
-                <Badge
-                  variant="outline"
-                  className="font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-muted-foreground"
-                >
-                  {user.role}
-                </Badge>
-                <Badge
-                  variant="secondary"
-                  className="font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-muted-foreground"
-                >
-                  {user.plan_tier} plan
-                </Badge>
+                <UserButton
+                  appearance={{ elements: { avatarBox: "size-6" } }}
+                  userProfileMode="modal"
+                />
               </div>
               {onSignOut && (
                 <Button
                   onClick={onSignOut}
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  className="mt-2 h-8 w-full justify-start px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground"
+                  className="mt-2 h-8 w-full rounded-lg text-[0.75rem]"
                 >
                   Sign out
                 </Button>
@@ -135,8 +144,8 @@ export default function AppShell({
               </span>
             </Link>
 
-            <div className="hidden min-w-0 items-baseline gap-3 md:flex">
-              <h1 className="font-display text-[1.0625rem] font-semibold tracking-[-0.02em]">
+            <div className="hidden min-w-0 flex-col justify-center md:flex">
+              <h1 className="truncate font-display text-[1.0625rem] font-semibold leading-tight tracking-[-0.02em]">
                 {section.label}
               </h1>
               <span className={`hidden truncate ${EYEBROW} lg:block`}>{section.hint}</span>
@@ -145,25 +154,17 @@ export default function AppShell({
             <div className="flex shrink-0 items-center gap-2">
               {user ? (
                 <>
-                  <span className="hidden max-w-[16rem] truncate font-mono text-[10px] tracking-[0.04em] text-muted-foreground sm:block">
-                    {user.email}
-                  </span>
                   <Badge
                     variant="outline"
-                    className="font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-muted-foreground md:hidden"
+                    className="hidden font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-muted-foreground sm:inline-flex"
                   >
-                    {user.role}
+                    {user.plan_tier} plan
                   </Badge>
-                  {onSignOut && (
-                    <Button
-                      onClick={onSignOut}
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground md:hidden"
-                    >
-                      Sign out
-                    </Button>
-                  )}
+                  <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+                  <UserButton
+                    appearance={{ elements: { avatarBox: "size-7" } }}
+                    userProfileMode="modal"
+                  />
                 </>
               ) : (
                 <SignedOutHeader />
@@ -215,12 +216,12 @@ function SignedOutFooter() {
         <p className="pb-1 text-[0.75rem] leading-relaxed text-muted-foreground">
           The console runs without an account. Sign in to keep the scenes you publish.
         </p>
-        <SignInButton>
+        <SignInButton forceRedirectUrl="/dashboard">
           <Button variant="outline" size="sm" className="h-8 w-full rounded-full px-3">
             Sign in
           </Button>
         </SignInButton>
-        <SignUpButton>
+        <SignUpButton forceRedirectUrl="/dashboard">
           <Button size="sm" className="h-8 w-full rounded-full px-3">
             Sign up
           </Button>
@@ -237,12 +238,12 @@ function SignedOutHeader() {
         <UserButton appearance={{ elements: { avatarBox: "size-7" } }} userProfileMode="modal" />
       </Show>
       <Show when="signed-out">
-        <SignInButton>
+        <SignInButton forceRedirectUrl="/dashboard">
           <Button variant="ghost" size="sm" className="h-8 rounded-full px-3">
             Sign in
           </Button>
         </SignInButton>
-        <SignUpButton>
+        <SignUpButton forceRedirectUrl="/dashboard">
           <Button size="sm" className="hidden h-8 rounded-full px-3.5 sm:inline-flex">
             Sign up
           </Button>
@@ -287,6 +288,26 @@ function SectionLink({
       )}
       {children}
     </Link>
+  );
+}
+
+function Avatar({ user }: { user: ShellUser }) {
+  if (user.image_url)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={user.image_url}
+        alt=""
+        className="size-8 shrink-0 rounded-full object-cover ring-1 ring-border"
+      />
+    );
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 font-mono text-[10px] font-medium uppercase"
+    >
+      {initials(user.name || user.email)}
+    </span>
   );
 }
 

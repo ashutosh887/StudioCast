@@ -57,12 +57,12 @@ export default function SiteNav() {
 
           <Show when="signed-out">
             <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
-            <SignInButton>
+            <SignInButton forceRedirectUrl="/dashboard">
               <Button variant="ghost" size="sm" className="h-8 rounded-full px-3">
                 Sign in
               </Button>
             </SignInButton>
-            <SignUpButton>
+            <SignUpButton forceRedirectUrl="/dashboard">
               <Button size="sm" className="hidden h-8 rounded-full px-3.5 sm:inline-flex">
                 Sign up
               </Button>

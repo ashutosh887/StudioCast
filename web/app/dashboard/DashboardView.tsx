@@ -71,14 +71,16 @@ export default function DashboardView({
 
 function Status({ children, tone }: { children: React.ReactNode; tone?: "error" }) {
   return (
-    <main
-      className={`mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] ${
-        tone === "error"
-          ? "tracking-[0.02em] text-destructive"
-          : "uppercase tracking-[0.16em] text-muted-foreground"
-      }`}
-    >
-      {children}
+    <main className="flex min-h-[60vh] flex-1 items-center justify-center px-6 py-24">
+      <p
+        className={`max-w-md text-center font-mono text-[11px] ${
+          tone === "error"
+            ? "tracking-[0.02em] text-destructive"
+            : "uppercase tracking-[0.16em] text-muted-foreground"
+        }`}
+      >
+        {children}
+      </p>
     </main>
   );
 }

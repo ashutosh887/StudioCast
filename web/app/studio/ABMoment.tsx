@@ -124,7 +124,7 @@ function ABButton({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`flex items-center gap-3 rounded-xl border border-l-2 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted/60 ${
+      className={`flex cursor-pointer items-center gap-3 rounded-xl border border-l-2 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted/60 ${
         flagged ? "border-border border-l-held" : "border-border border-l-agreed"
       } ${active ? "bg-muted/60" : ""}`}
     >

@@ -286,7 +286,7 @@ export default function Studio() {
                     type="button"
                     onClick={() => setText(s.text)}
                     aria-pressed={text === s.text}
-                    className={`flex w-full flex-col gap-1 px-3.5 py-3 text-left transition-colors ${
+                    className={`flex w-full cursor-pointer flex-col gap-1 px-3.5 py-3 text-left transition-colors ${
                       text === s.text ? "bg-muted" : "hover:bg-muted/50"
                     }`}
                   >
@@ -467,7 +467,7 @@ function Dictation({ onPhrase }: { onPhrase: (phrase: string) => void }) {
         type="button"
         onClick={toggle}
         aria-pressed={listening}
-        className="flex items-center gap-1.5 rounded-4xl border border-border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+        className="flex cursor-pointer items-center gap-1.5 rounded-4xl border border-border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
       >
         <span
           aria-hidden="true"
