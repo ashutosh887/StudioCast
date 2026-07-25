@@ -7,18 +7,20 @@ import WorkspaceMark from "@/components/WorkspaceMark";
 import { Button } from "@/components/ui/button";
 
 /**
- * The marketing header, rendered globally from the root layout. The signed-in surface brings its own
- * shell and account header, so this one steps aside under /dashboard rather than stacking two headers.
- * Studio and Explore stay reachable signed out: the demo path must never meet a login wall.
+ * The public header. The working surface brings its own shell and account header, so this one steps
+ * aside under /studio and /dashboard rather than stacking two headers. Both stay reachable signed
+ * out, because the demo path must never meet a login wall.
  */
 const LINKS = [
   { href: "/studio", label: "Studio" },
   { href: "/explore", label: "Explore" },
 ];
 
+const SHELL_ROUTES = ["/studio", "/dashboard"];
+
 export default function SiteNav() {
   const pathname = usePathname();
-  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return null;
+  if (SHELL_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">

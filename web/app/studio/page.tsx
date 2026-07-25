@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import AppShell from "../AppShell";
 import ABMoment from "./ABMoment";
 import ArcViz from "./ArcViz";
 import EvalPanel from "./EvalPanel";
@@ -70,6 +71,7 @@ function formatEvent(type: string, p: Record<string, unknown>): string | null {
 }
 
 const MAX_FEED = 200;
+const MAX_CHAPTER_BYTES = 200_000;
 
 function useStage<T>(stage: StageName) {
   const [state, setState] = useState<StageState<T>>(initial<T>());
@@ -209,6 +211,26 @@ export default function Studio() {
     setText((current) => (current.trim() ? `${current.trimEnd()} ${phrase}` : phrase));
   }, []);
 
+  const [dragging, setDragging] = useState(false);
+  const [dropError, setDropError] = useState<string | null>(null);
+
+  const onDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    setDropError(null);
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (file.size > MAX_CHAPTER_BYTES) {
+      setDropError("that file is larger than 200 KB");
+      return;
+    }
+    if (!/\.(txt|md|markdown)$/i.test(file.name) && !file.type.startsWith("text/")) {
+      setDropError("drop a .txt or .md chapter");
+      return;
+    }
+    setText((await file.text()).slice(0, 50000));
+  };
+
   const stages = [
     { step: "01", short: "read", status: analyze.status },
     { step: "02", short: "direct", status: direct.status },
@@ -216,9 +238,9 @@ export default function Studio() {
   ];
 
   return (
-    <main className="w-full pb-20">
-      <div className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 sm:px-6">
+    <AppShell wide>
+      <div className="sticky top-14 z-20 border-b border-border bg-background/85 backdrop-blur-md">
+        <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 sm:px-7">
           <span className="flex items-center gap-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             <span aria-hidden="true" className="h-px w-5 bg-held" />
             the console
@@ -253,8 +275,8 @@ export default function Studio() {
         </div>
       </div>
 
-      <div className="mx-auto grid w-full max-w-[1680px] lg:grid-cols-[minmax(19rem,22rem)_minmax(0,1fr)_minmax(0,21rem)]">
-        <aside className="flex min-w-0 flex-col gap-5 border-b border-border p-5 lg:sticky lg:top-[3.4rem] lg:h-[calc(100vh-3.4rem)] lg:overflow-y-auto lg:border-b-0">
+      <div className="grid w-full lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)_minmax(0,20rem)]">
+        <aside className="flex min-w-0 flex-col gap-5 border-b border-border p-5 lg:sticky lg:top-[6.75rem] lg:h-[calc(100dvh-6.75rem)] lg:overflow-y-auto lg:border-b-0">
           <div className="flex flex-col gap-2.5">
             <span className={EYEBROW}>source</span>
             <ul className="flex flex-col overflow-hidden rounded-lg border border-border">
@@ -286,7 +308,17 @@ export default function Studio() {
             </ul>
           </div>
 
-          <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            className={`flex min-w-0 flex-col overflow-hidden rounded-lg border transition-colors ${
+              dragging ? "border-foreground/40 bg-muted/60" : "border-border"
+            }`}
+          >
             <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
               <span className={EYEBROW}>script</span>
               <Dictation onPhrase={dictated} />
@@ -296,12 +328,16 @@ export default function Studio() {
               onChange={(e) => setText(e.target.value)}
               rows={12}
               aria-label="Chapter text to analyze, direct, and quality-check"
-              placeholder="Paste a chapter, or dictate it."
+              placeholder="Paste a chapter, drop a .txt or .md file, or dictate it."
               maxLength={50000}
               className="min-h-[15rem] w-full resize-y bg-transparent p-3.5 text-[0.875rem] leading-relaxed outline-none"
             />
-            <div className="flex items-center justify-between border-t border-border bg-muted/40 px-3 py-1.5 font-mono text-[10px] tracking-[0.06em] tabular-nums text-muted-foreground">
-              <span>{text.trim() ? text.trim().split(/\s+/).length : 0} words</span>
+            <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/40 px-3 py-1.5 font-mono text-[10px] tracking-[0.06em] tabular-nums text-muted-foreground">
+              {dropError ? (
+                <span className="text-destructive">{dropError}</span>
+              ) : (
+                <span>{text.trim() ? text.trim().split(/\s+/).length : 0} words</span>
+              )}
               <span>{text.length} / 50000</span>
             </div>
           </div>
@@ -355,7 +391,7 @@ export default function Studio() {
           <EvalPanel />
         </aside>
       </div>
-    </main>
+    </AppShell>
   );
 }
 
@@ -464,7 +500,7 @@ function StagePanel<T>({
   const done = state.status === "done";
   return (
     <section className="border-b border-border last:border-b-0">
-      <header className="sticky top-[3.4rem] z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-border bg-background/85 px-5 py-3 backdrop-blur-md">
+      <header className="sticky top-[6.75rem] z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-border bg-background/85 px-5 py-3 backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-3.5">
           <span className="font-mono text-[10px] font-medium tracking-[0.14em] tabular-nums text-muted-foreground">
             {step}
