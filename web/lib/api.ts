@@ -163,3 +163,9 @@ export interface Health {
 export function health(): Promise<Health> {
   return getJSON<Health>("/health");
 }
+
+export function lockedVoices(projectId = "demo"): Promise<Record<string, string>> {
+  return getJSON<Record<string, string>>(
+    `/voices?project_id=${encodeURIComponent(projectId)}`,
+  );
+}

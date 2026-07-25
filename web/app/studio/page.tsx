@@ -10,8 +10,9 @@ import MetricsPanel from "./MetricsPanel";
 import QCPlayer from "./QCPlayer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cliffhangerBands } from "@/content/copy";
+import { cliffhangerBands, consoleStages, demoScenes } from "@/content/copy";
 import {
+  lockedVoices,
   publishScene,
   rewriteBeat,
   startStage,
@@ -155,21 +156,9 @@ function recognizer(): (new () => Recognizer) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-const SCENES = [
-  {
-    label: "The Speckled Band",
-    note: "the flagged line is the cliffhanger, so the Producer upholds the hold",
-    text: "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a speckled band. I dare not stay in that house another evening.",
-  },
-  {
-    label: "The Red-Headed League",
-    note: "the same defect on a transitional beat, so the Producer overrules the hold",
-    text: "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us at the corner, and we went down together into the cellar beneath the shop. Holmes tapped the flagstones and listened, and said nothing at all for a long minute. Then the lantern died, and somewhere below us a stone shifted.",
-  },
-];
 
 export default function Studio() {
-  const [text, setText] = useState(SCENES[0].text);
+  const [text, setText] = useState<string>(demoScenes[0].text);
   const analyze = useStage<StoryHealthReport>("analyze");
   const direct = useStage<PerformanceScript>("direct");
   const qc = useStage<QCReport>("qc");
@@ -232,11 +221,10 @@ export default function Studio() {
     setText((await file.text()).slice(0, 50000));
   };
 
-  const stages = [
-    { step: "01", short: "read", status: analyze.status },
-    { step: "02", short: "direct", status: direct.status },
-    { step: "03", short: "listen back", status: qc.status },
-  ];
+  const stages = consoleStages.map((s, i) => ({
+    ...s,
+    status: [analyze.status, direct.status, qc.status][i],
+  }));
 
   return (
     <AppShell wide>
@@ -281,7 +269,7 @@ export default function Studio() {
           <div className="flex flex-col gap-2.5">
             <span className={EYEBROW}>source</span>
             <ul className="flex flex-col overflow-hidden rounded-lg border border-border">
-              {SCENES.map((s) => (
+              {demoScenes.map((s) => (
                 <li key={s.label} className="border-b border-border last:border-b-0">
                   <button
                     type="button"
@@ -352,7 +340,7 @@ export default function Studio() {
         <section className="min-w-0 border-border lg:border-x">
           <StagePanel
             step="01"
-            title="Story Analysis"
+            title={consoleStages[0].title}
             state={analyze}
             onRun={() => analyze.run({ text })}
             runLabel="Read the story"
@@ -362,7 +350,7 @@ export default function Studio() {
 
           <StagePanel
             step="02"
-            title="The Director"
+            title={consoleStages[1].title}
             state={direct}
             onRun={() => direct.run({ text })}
             runLabel="Direct it"
@@ -372,7 +360,7 @@ export default function Studio() {
 
           <StagePanel
             step="03"
-            title="Audio QC"
+            title={consoleStages[2].title}
             state={qc}
             onRun={() =>
               qc.run({
@@ -745,6 +733,18 @@ function HookMeter({ score }: { score: number }) {
 }
 
 function DirectResult({ r }: { r: PerformanceScript }) {
+  const [locked, setLocked] = useState<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    lockedVoices()
+      .then((v) => alive && setLocked(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
@@ -760,6 +760,9 @@ function DirectResult({ r }: { r: PerformanceScript }) {
                 <span className={`${READOUT} text-muted-foreground`}>{c.voice_id}</span>
               </div>
               {c.casting_rationale && <p className={NOTE}>{c.casting_rationale}</p>}
+              {locked?.[c.name] === c.voice_id && (
+                <p className={CHIP}>locked to this project, so later chapters reuse it</p>
+              )}
             </li>
           ))}
         </ul>

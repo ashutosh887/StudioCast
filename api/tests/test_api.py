@@ -1069,3 +1069,44 @@ def test_dead_air_and_proper_noun_cer_are_measured_not_assumed():
 
     assert qc_live._nearest("i am at my homes end", ["Holmes"]) == ["homes"]
     assert "silence" in QCFlag.model_fields["type"].annotation.__args__
+
+
+def test_job_store_evicts_stale_jobs_and_caps_the_event_log():
+    """TTL eviction, the MAX_JOBS floor and the per-job event cap were code-correct and untested, so
+    nothing stopped a refactor from turning the store into an unbounded leak."""
+    import jobs
+
+    store = jobs.JobStore()
+
+    finished = store.create("qc")
+    finished.finished_at = time.time() - jobs.JOB_TTL_S - 1
+    running = store.create("qc")
+    assert store.get(finished.id) is None, "a job past its TTL is evicted on the next create"
+    assert store.get(running.id) is not None, "an unfinished job is never evicted on age"
+
+    store2 = jobs.JobStore()
+    kept = []
+    for i in range(jobs.MAX_JOBS + 5):
+        j = store2.create("qc")
+        j.finished_at = time.time() + i
+        kept.append(j)
+    store2.create("qc")
+    assert len(store2._jobs) <= jobs.MAX_JOBS + 1
+    assert store2.get(kept[-1].id) is not None, "the oldest finished jobs go first"
+
+    job = jobs.JobStore().create("analyze")
+    for i in range(jobs.MAX_EVENTS_PER_JOB + 10):
+        jobs.JobStore._publish(jobs.JobStore(), job, {"n": i})
+    assert len(job.events) == jobs.MAX_EVENTS_PER_JOB, "the log is capped, not unbounded"
+    assert job.dropped_events == 10, "and it counts what it dropped instead of lying"
+
+
+def test_stream_sends_a_heartbeat_so_a_proxy_does_not_time_out_a_quiet_job():
+    """Without the keep-alive comment a slow stage looks dead to an intermediary."""
+    from pathlib import Path
+
+    import jobs
+
+    assert jobs.STREAM_IDLE_S > 0
+    source = Path(jobs.__file__).read_text()
+    assert ": keep-alive" in source, "SSE heartbeat must be a comment frame, not a data event"
