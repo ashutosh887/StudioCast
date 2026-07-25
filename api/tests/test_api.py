@@ -437,3 +437,44 @@ def test_cached_reports_make_no_measurement_claim(client):
         assert check["ser_basis"] is None and check["arousal"] is None, (
             "a cached report must not claim a measurement it did not take"
         )
+
+
+def test_backends_expose_the_same_interface():
+    """SQLite, Postgres/Lakebase and Mongo must stay interchangeable.
+
+    DB_BACKEND is a one-line switch, so a method added to one backend and forgotten in another
+    would only surface as a 500 in whichever environment runs it — most likely the deployed one.
+    """
+    import inspect
+
+    import db
+
+    reference = {
+        name for name, fn in inspect.getmembers(db.SQLiteBackend, inspect.isfunction)
+        if not name.startswith("_")
+    }
+    for backend in (db.PostgresBackend, db.MongoBackend):
+        implemented = {
+            name for name, fn in inspect.getmembers(backend, inspect.isfunction)
+            if not name.startswith("_")
+        }
+        assert reference <= implemented, f"{backend.__name__} is missing {sorted(reference - implemented)}"
+        for name in reference:
+            ref_args = list(inspect.signature(getattr(db.SQLiteBackend, name)).parameters)
+            got_args = list(inspect.signature(getattr(backend, name)).parameters)
+            assert ref_args == got_args, f"{backend.__name__}.{name} signature drifted: {got_args} != {ref_args}"
+
+
+def test_postgres_backend_selected_by_env(monkeypatch, tmp_path):
+    import config
+    import db
+
+    monkeypatch.setenv("DB_BACKEND", "lakebase")
+    monkeypatch.setenv("POSTGRES_URI", "postgresql://user:pw@example-lakebase:5432/studiocast")
+    config.get_settings.cache_clear()
+    db.get_db.cache_clear()
+    try:
+        assert isinstance(db.get_db(), db.PostgresBackend), "lakebase must resolve to the Postgres backend"
+    finally:
+        config.get_settings.cache_clear()
+        db.get_db.cache_clear()

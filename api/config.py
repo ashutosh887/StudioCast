@@ -13,9 +13,13 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str = ""
     sarvam_api_key: str = ""
 
+    # sqlite | postgres (a.k.a. lakebase) | mongo — all three are full-parity backends.
     db_backend: str = "sqlite"
     mongodb_uri: str = ""
     sqlite_path: str = "./studiocast.db"
+    # Databricks Lakebase is managed Postgres, so it plugs in as a DSN. Lakebase credentials are
+    # short-lived OAuth tokens: regenerate the DSN if the pool starts failing to authenticate.
+    postgres_uri: str = ""
 
     # Analytical sink (lakehouse). Operational store stays Mongo/SQLite; the QC
     # flywheel is exported as parquet to export_dir — point it at a mounted
