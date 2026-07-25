@@ -1,9 +1,9 @@
 export const brand = {
-  title: "StudioCast: The AI Story Director",
+  title: "StudioCast - The AI Story Director",
   tagline:
     "It reads your story like a listener, performs it like a full cast, and checks every line before the world hears it.",
   taglineShort: "Read. Directed. Quality-checked.",
-  positioning: "The quality layer for AI-generated entertainment.",
+  positioning: "The quality layer for AI audio drama.",
 } as const;
 
 export const pitches = {

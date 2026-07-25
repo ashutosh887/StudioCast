@@ -54,22 +54,21 @@ export default function Home() {
           <div className="flex flex-col items-start gap-6">
             <p className={`cue-in flex items-center gap-3 ${EYEBROW}`}>
               <span aria-hidden="true" className={RULE} />
-              {brand.taglineShort}
+              {brand.positioning}
             </p>
 
             <h1
               style={{ animationDelay: "70ms" }}
-              className="cue-in max-w-[20ch] font-display text-[2.875rem] font-semibold leading-[0.92] tracking-[-0.045em] text-balance sm:text-[4rem] lg:text-[5rem]"
+              className="cue-in max-w-[24ch] font-display text-[2.375rem] font-semibold leading-[0.98] tracking-[-0.04em] text-balance sm:text-[3rem] lg:text-[3.5rem]"
             >
-              It hears what it made.
+              It listens back to its own render.
             </h1>
 
             <p
               style={{ animationDelay: "150ms" }}
               className="cue-in max-w-lg text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-[1.1875rem]"
             >
-              Every generation tool stops at the render. StudioCast listens back, and holds the line
-              that came out flat.
+              {brand.tagline}
             </p>
 
             <div
