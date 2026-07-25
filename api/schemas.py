@@ -54,6 +54,22 @@ class ConsistencyBand(Strict):
     band: float = Field(ge=0.0)
 
 
+Engagement = Literal["low", "medium", "high"]
+
+
+class PersonaReaction(Strict):
+    persona: str
+    engagement: Engagement
+    confusion_points: list[str]
+    reaction: str
+
+
+class AudiencePanel(Strict):
+    reactions: list[PersonaReaction]
+    disagreement: str | None
+    note: str
+
+
 class StoryHealthReport(Strict):
     beats: list[Beat]
     cliffhanger: Cliffhanger
@@ -63,6 +79,7 @@ class StoryHealthReport(Strict):
     hook_score_0_100: int = Field(ge=0, le=100)
     consistency: ConsistencyBand | None = None
     foreshadowing: list[ForeshadowPair] = Field(default_factory=list)
+    audience: AudiencePanel | None = None
 
 
 class RewriteResult(Strict):

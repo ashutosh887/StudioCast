@@ -94,6 +94,19 @@ export interface ConsistencyBand {
   band: number;
 }
 
+export interface PersonaReaction {
+  persona: string;
+  engagement: "low" | "medium" | "high";
+  confusion_points: string[];
+  reaction: string;
+}
+
+export interface AudiencePanel {
+  reactions: PersonaReaction[];
+  disagreement: string | null;
+  note: string;
+}
+
 export interface StoryHealthReport {
   beats: Beat[];
   cliffhanger: Cliffhanger;
@@ -103,6 +116,7 @@ export interface StoryHealthReport {
   hook_score_0_100: number;
   consistency: ConsistencyBand | null;
   foreshadowing: ForeshadowPair[];
+  audience: AudiencePanel | null;
 }
 
 export interface Cast {

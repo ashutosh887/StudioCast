@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     r2_public_base_url: str = ""
 
     mode: str = "demo"
+    audience_panel: bool = False
+    producer_orchestrator: bool = False
     demo_pace_scale: float = 1.0
     public_base_url: str = "http://localhost:3000"
     admin_key: str = ""

@@ -17,17 +17,10 @@ from fastapi.testclient import TestClient
 
 import main
 
-HERO = (
-    "Holmes, I am at my wit's end. My sister died in the night, and her last "
-    "words were of a speckled band. I dare not stay in that house another evening."
-)
+from scenes import SCENES
 
-OVERRULE = (
-    "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us "
-    "at the corner, and we went down together into the cellar beneath the shop. Holmes "
-    "tapped the flagstones and listened, and said nothing at all for a long minute. Then "
-    "the lantern died, and somewhere below us a stone shifted."
-)
+HERO = SCENES[0]["text"]
+OVERRULE = SCENES[1]["text"]
 
 
 @pytest.fixture

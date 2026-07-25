@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 import arcs
+import audience
 import audiomix
 import foreshadow
 import ipa
@@ -241,6 +242,11 @@ async def analyze_run(job: Job, text: str) -> None:
         report = StoryHealthReport(**entry["analysis"]).model_dump()
     else:
         report = _augment_analysis(_generic_analysis(text), text)
+    if live and audience.enabled():
+        result = await audience.panel(text)
+        report["audience"] = result.model_dump() if result else None
+    if report.get("audience"):
+        await store.emit(job, "audience", report["audience"])
     await store.finish(job, report)
 
 
