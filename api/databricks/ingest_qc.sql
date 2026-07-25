@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS ${catalog}.${schema}.qc_renders (
   producer_confidence     STRING  COMMENT 'self-reported, NOT calibrated',
   producer_overruled_rule BOOLEAN COMMENT 'true when the Producer departed from the rule',
   producer_source         STRING  COMMENT 'live | policy',
+  producer_reasoning      STRING  COMMENT 'the written judgement, what makes the calibration view readable',
   created_at              DOUBLE
 )
 USING DELTA

@@ -171,6 +171,7 @@ def _render_row(item: dict) -> dict:
         "producer_confidence": (report.get("producer") or {}).get("confidence"),
         "producer_overruled_rule": (report.get("producer") or {}).get("overruled_rule"),
         "producer_source": (report.get("producer") or {}).get("source"),
+        "producer_reasoning": (report.get("producer") or {}).get("reasoning"),
         "created_at": item.get("created_at"),
     }
 
@@ -233,6 +234,7 @@ RENDER_SCHEMA = pa.schema([
     ("producer_confidence", pa.string()),
     ("producer_overruled_rule", pa.bool_()),
     ("producer_source", pa.string()),
+    ("producer_reasoning", pa.string()),
     ("created_at", pa.float64()),
 ])
 
