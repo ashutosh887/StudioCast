@@ -28,7 +28,7 @@ python3 api/scripts/gen_renders.py
 Offline by default: a cache-driven demo path streams the hero scene ("The Adventure of the Speckled Band") with zero external calls. Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and switch on when `.env` is populated.
 
 ```bash
-cd api && uv run pytest                    # 38 tests
+cd api && uv run pytest                    # 42 tests
 cd api && uv run python scripts/preflight.py   # one-command demo doctor
 cd web && pnpm lint && pnpm build
 ```
@@ -62,7 +62,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 
 **Studio panels** — waveform player with one clickable region per line colour-coded by flag type · arc viz with genre reference curve and stability shading · foreshadowing list · Stage-3 signals (SFX / voice / IPA / music) · QC-flywheel metrics with parquet export · eval bench with confusion-matrix heatmap.
 
-**Platform** — SSE job streaming with guaranteed failure propagation, job recovery and terminal replay · honest `cache` / `offline` / `live` source labelling on every stage · SQLite (WAL) or Mongo behind one interface · append-only QC-event flywheel exported to parquet · publish → share page with OG audio card and a mood-driven SVG cover · R2 blob offload · public explore feed · Clerk-or-dev auth with a creator dashboard · admin-gated metrics and eval endpoints.
+**Platform** — SSE job streaming with guaranteed failure propagation, job recovery and terminal replay · honest `cache` / `offline` / `live` source labelling on every stage · SQLite (WAL), Postgres/Lakebase or Mongo behind one interface · append-only QC-event flywheel exported to parquet · publish → share page with OG audio card and a mood-driven SVG cover · R2 blob offload · public explore feed · Clerk-or-dev auth with a creator dashboard · admin-gated metrics and eval endpoints.
 
 ## API surface
 
@@ -73,7 +73,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 | **Publish & share** | `POST /publish` · `GET /shares/{id}` · `GET /shares/{id}/cover.svg` · `GET /export/{id}` · `GET /explore` |
 | **Voices** | `GET /voices` (the locked cast for a project) |
 | **Auth** | `POST /auth/dev-login` · `POST /auth/sync` · `GET /auth/me` · `PATCH /profile` · `GET /dashboard` |
-| **Admin** (`x-admin-key`) | `GET /metrics/summary` · `POST /metrics/export` · `GET /evals/report` |
+| **Admin** (`x-admin-key`) | `GET /metrics/summary` · `GET /metrics/catalog` · `POST /metrics/export` · `GET /evals/report` |
 | **Ops** | `GET /health` · `/renders/*` (static, range-capable for waveform seek) |
 
 ---
@@ -84,7 +84,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 StudioCast is the only stage that **hears its own output**. Audio QC re-transcribes the render (WhisperX), reads its emotion two independent ways, checks pacing and loudness, and returns a **publish / hold** verdict with per-line flags. Click a flag → regenerate that one line → the verdict flips live. Generation → verification → regeneration is a closed loop, not a one-shot.
 
 ### 2 · Technical execution — a production closed loop, not a script
-Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL) or Mongo behind one interface; an append-only QC-event flywheel exported to parquet (lakehouse-ready). Hardened against the failure modes a real service hits — 32 tests, three independent audit passes.
+Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 42 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
 
 ### 3 · Use of AI — each model justified, none a wrapper
 Honest attribution, enforced everywhere:
