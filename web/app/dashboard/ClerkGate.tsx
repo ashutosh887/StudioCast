@@ -1,45 +1,45 @@
 "use client";
 
-import { SignInButton, useAuth } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
+import { SignInButton, useAuth, useClerk } from "@clerk/nextjs";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { API_BASE } from "@/lib/api";
-import { clearToken, setToken } from "@/lib/auth";
+import { syncUser } from "@/lib/auth";
+import DashboardView from "./DashboardView";
 
+/**
+ * Gate for every section under /dashboard, so the shell mounts once and a section route can assume it
+ * is signed in. `/auth/sync` upserts the Clerk identity into the studio's own store before anything
+ * asks for the dashboard, and a failure there is shown rather than swallowed: without the user row
+ * every later call answers 404 and the surface would look empty for no stated reason.
+ */
 export default function ClerkGate({ children }: { children: React.ReactNode }) {
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
+  const { signOut } = useClerk();
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     let cancelled = false;
-    async function sync() {
-      if (!isSignedIn) {
-        clearToken();
-        return;
-      }
-      const token = await getToken();
-      if (token) {
-        setToken(token);
-        await fetch(`${API_BASE}/auth/sync`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-        }).catch(() => {});
-      }
-      if (!cancelled) setReady(true);
-    }
-    sync();
+    syncUser()
+      .then(() => {
+        if (!cancelled) setReady(true);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const detail = err instanceof Error ? err.message : "unknown error";
+        setError(`Could not open your studio: ${detail}`);
+      });
     return () => {
       cancelled = true;
     };
-  }, [isSignedIn, getToken]);
+  }, [isLoaded, isSignedIn]);
 
-  if (!isLoaded) {
-    return (
-      <main className="mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-        Loading…
-      </main>
-    );
-  }
+  const handleSignOut = useCallback(() => {
+    void signOut({ redirectUrl: "/" });
+  }, [signOut]);
+
+  if (!isLoaded) return <Status>Loading…</Status>;
 
   if (!isSignedIn) {
     return (
@@ -50,7 +50,7 @@ export default function ClerkGate({ children }: { children: React.ReactNode }) {
         <p className="leading-relaxed text-muted-foreground">
           Sign in to see the scenes you&apos;ve published and their QC.
         </p>
-        <SignInButton mode="modal">
+        <SignInButton>
           <Button size="lg" className="h-10 rounded-full px-5">
             Sign in
           </Button>
@@ -59,11 +59,22 @@ export default function ClerkGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return ready ? (
-    <>{children}</>
-  ) : (
-    <main className="mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-      Loading your studio…
+  if (error) return <Status tone="error">{error}</Status>;
+  if (!ready) return <Status>Loading your studio…</Status>;
+
+  return <DashboardView onSignOut={handleSignOut}>{children}</DashboardView>;
+}
+
+function Status({ children, tone }: { children: React.ReactNode; tone?: "error" }) {
+  return (
+    <main
+      className={`mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] ${
+        tone === "error"
+          ? "tracking-[0.02em] text-destructive"
+          : "uppercase tracking-[0.16em] text-muted-foreground"
+      }`}
+    >
+      {children}
     </main>
   );
 }

@@ -37,21 +37,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const content = (
+  return (
     <html
       lang="en"
       className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <SiteNav />
-        {children}
+        <ClerkProvider>
+          <SiteNav />
+          {children}
+        </ClerkProvider>
       </body>
     </html>
-  );
-  // Clerk wraps the app only when its key is set; otherwise the dashboard uses the dev-login fallback.
-  return process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
-    <ClerkProvider>{content}</ClerkProvider>
-  ) : (
-    content
   );
 }

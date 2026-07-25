@@ -1,26 +1,17 @@
+/**
+ * Authenticated calls for the studio surface. The bearer is read from Clerk per request rather than
+ * cached: a session token expires in about a minute, so a copy kept in storage starts answering 401
+ * while the user is still signed in.
+ */
+
+import { getToken } from "@clerk/nextjs";
 import { API_BASE } from "./api";
 import type { DashboardData, Role, User } from "./types";
 
-const TOKEN_KEY = "studiocast_token";
 const TIMEOUT_MS = 15000;
 
-export const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
-
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token: string): void {
-  localStorage.setItem(TOKEN_KEY, token);
-}
-
-export function clearToken(): void {
-  localStorage.removeItem(TOKEN_KEY);
-}
-
 async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getToken();
+  const token = await getToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
@@ -34,23 +25,14 @@ async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function devLogin(
-  email: string,
-  name: string,
-  password = "",
-): Promise<{ token: string; user: User }> {
-  const result = await authed<{ token: string; user: User }>("/auth/dev-login", {
-    method: "POST",
-    body: JSON.stringify({ email, name, password }),
-  });
-  setToken(result.token);
-  return result;
+export async function syncUser(): Promise<User> {
+  return authed<User>("/auth/sync", { method: "POST" });
 }
 
 export async function getDashboard(): Promise<DashboardData> {
   return authed<DashboardData>("/dashboard");
 }
 
-export async function updateRole(role: Role): Promise<User> {
-  return authed<User>("/profile", { method: "PATCH", body: JSON.stringify({ role }) });
+export async function updateProfile(patch: { name?: string; role?: Role }): Promise<User> {
+  return authed<User>("/profile", { method: "PATCH", body: JSON.stringify(patch) });
 }

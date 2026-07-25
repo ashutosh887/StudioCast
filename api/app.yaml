@@ -7,9 +7,7 @@ env:
     value: "sqlite"
   - name: PUBLIC_BASE_URL
     value: "https://studiocast.vercel.app"
-  - name: DEV_LOGIN_EMAIL
-    value: "admin@studiocast.vercel.app"
-  - name: DEV_LOGIN_PASSWORD
-    valueFrom: dev_login_password
+  - name: CLERK_JWT_ISSUER
+    value: "https://free-kodiak-67.clerk.accounts.dev"
   - name: AUTH_DEV_SECRET
     valueFrom: auth_dev_secret
