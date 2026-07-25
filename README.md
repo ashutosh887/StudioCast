@@ -111,7 +111,7 @@ Strict-schema structured outputs on every stage; SSE streaming with guaranteed f
 Honest attribution, enforced everywhere:
 - **GPT-5.6** — the Director *and* the story critic (text reasoning only).
 - **ElevenLabs v3** — performance render.
-- **Audio QC is deliberately not one model:** an LLM audio judge (`gpt-audio`) **paired with a non-LLM acoustic emotion model** — a line is flagged only when *both* disagree with the direction. Neither is trusted alone.
+- **Audio QC is deliberately not one model:** an LLM audio judge (`gpt-audio`) **paired with a non-LLM acoustic emotion model** — a line is flagged only when *both* disagree with the direction. Neither is trusted alone, and the audio judge in particular has earned that: asked twice about the same clip it can answer differently. It is one opinion, not a measurement, which is the whole argument for making two independent paths agree before anything is flagged.
 - **WhisperX** — transcript diff (WER + proper-noun CER).
 
 We built the loop *around* the models — the rubric-anchored critic, the dual-path agreement logic, the schema contracts, the mixing pipeline.
@@ -142,6 +142,14 @@ The shipped classifiers are scored against a hand-labeled public-domain set (`ap
 Everything demoable runs offline from cache today. Every live integration is **wired and gated** — built, not dropped — and activates on config alone: live GPT-5.6 · ElevenLabs v3 render + ffmpeg mix · WhisperX + SER on real audio · Mongo Atlas or Databricks Lakebase · Cloudflare R2 blob storage · Databricks parquet sink (`EXPORT_DIR`) · Clerk auth · mp3+ID3 export (ffmpeg).
 
 Each one degrades a rung at a time instead of failing the stage. The render falls from ElevenLabs to a **local model** (Chatterbox, else Kokoro) so a fresh paste can still be performed with no network; the acoustic emotion leg falls from the SER model to a **dependency-free prosody arousal proxy** and only then to a text proxy — and every line records which rung it used, so a text-derived reading is never shown as if it had heard the audio. Copy `.env.example` → `.env` (and `web/.env.example` → `web/.env.local`), set `DEMO_MODE=0`, and the same code paths go live.
+
+Two things to know before you flip it. The audio critic is `OPENAI_AUDIO_MODEL`, default `gpt-audio`
+— `gpt-4o-audio-preview` returns 404 on a current key, and `/v1/models` omits models that do work,
+so confirm any replacement with a real call rather than the listing. And an ElevenLabs free plan
+renders only the account's own and `premade` voices: shared **library** voice ids return
+`402 paid_plan_required`, so the Director casts strictly from the catalogue `tts.catalogue()`
+fetches, and a voice it cannot use is reassigned with the substitution disclosed in the rationale
+rather than silently swapped.
 
 ### Data layer — one switch, three backends
 
@@ -246,35 +254,3 @@ degraded**; the degrade-to-WAV branches stay for a runtime where even the wheel 
 
 One real constraint remains in the Apps runtime: no local ML weights, so Stage 3 uses the prosody
 proxy plus the audio-LLM leg instead of local SER.
-
----
-
-## Live seams — what has actually been called
-
-Keys are set locally and each seam has been exercised against the real API, one at a time:
-
-| Seam | Verified | Note |
-|---|---|---|
-| Director / story critic | `gpt-5.6` and `gpt-5.6-luna` both answer | Neither appears in `/v1/models`; the completion call is the only reliable check |
-| Audio critic | `gpt-audio` returns a valid emotion word from a real render | `gpt-4o-audio-preview` is **404 / no access** on this account, and `gpt-audio-1.5` intermittently 500s on the one-word task |
-| Render | Eleven **v3** renders on the free plan | Only the 21 `premade` voices work; shared **library** voices (Rachel and friends) return `402 paid_plan_required`, so casting is constrained to the fetched catalogue |
-| Lakehouse | `COPY INTO` loaded 30 + 3 rows, views return them | Warehouse stopped again immediately |
-| Asset bundle | `databricks bundle validate` → **Validation OK** against the live workspace | CLI v1.9.0, authenticated as the workspace owner. `deploy`/`run` remain ungated-by-default because both bill |
-| CI | `ci` and `databricks` workflows both green on `main` | `DATABRICKS_HOST`/`DATABRICKS_TOKEN` secrets set; no `DATABRICKS_AUTO_DEPLOY` variable, so deploy stays off |
-
-The audio critic is a single noisy reading, not a measurement: asked twice about the same clip it
-can answer twice differently. That is exactly why a line is flagged only when **both** the acoustic
-path and the audio LLM disagree with the direction, and why neither is trusted alone.
-
----
-
-## What still needs a human
-
-Everything in this README is built and verified as described. These are the steps only an operator
-with credentials or admin rights can take, and none of them block the cached demo:
-
-| Step | Why it's open |
-|---|---|
-| Enable Lakebase | Not available on this workspace; needs preview enrolment from the Account Console or Databricks support. Without it the "all-Databricks OLTP" claim stays hypothetical and SQLite/Postgres carries the demo. |
-| An end-to-end live rehearsal | The seams are individually live-verified (below), but no single run has gone paste → live Director → live render → live QC with `DEMO_MODE=0`. |
-| Rehearsals | The 90-second choreography is written (`docs/DEMO.md`); the reps are yours. Run `preflight` before each one. |
