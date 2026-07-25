@@ -1,0 +1,83 @@
+# StudioCast — working agreement
+
+The quality layer for AI audio drama: **Story Analysis → The Director → Audio QC**, with the
+Producer's release decision above Stage 3. Built for the Pocket FM "Zero to One" hackathon
+(IIM Bangalore). `README.md` is the product truth; this file is how to work in the repo.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `api/` | FastAPI, Python 3.12, **uv**. Flat module layout — `pipeline.py` orchestrates, `producer.py` decides, `qc_live.py` / `ser.py` / `prosody.py` / `asr.py` measure, `db.py` fronts three backends. |
+| `web/` | Next.js 16, **pnpm**, Tailwind. `app/studio` is the demo surface. Read `web/AGENTS.md` first — this Next.js has breaking changes from what you remember. |
+| `api/cache/` | The offline demo. `manifest.json` is committed; `renders/*.wav` are gitignored and rebuilt by `scripts/gen_renders.py`. |
+| `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views). `databricks.yml` at the root is the asset bundle. |
+| `docs/` | Gitignored strategy dossiers — `DEMO.md`, `DECISIONS.md`, `KNOWLEDGE.md`, `todo.md`, `copy.md`. Read them before proposing anything; they carry decisions already made. |
+
+## Commands
+
+```bash
+cd api && uv run pytest                        # 57 tests
+cd api && uv run python scripts/preflight.py   # the gate — run before any rehearsal or commit
+cd api && uv run uvicorn main:app --reload --port 8000
+cd web && pnpm lint && pnpm build
+python3 api/scripts/gen_renders.py --verify    # rebuild the gitignored demo audio
+```
+
+`preflight` is authoritative. It runs the three beats in-process with no network and checks the
+honesty guardrails, the eval figures, the data layer and both cached scenes. **DEMO READY + exit 0
+is the bar.** Optional live seams reporting `○` is expected, not a failure.
+
+Gotcha: `uv` wants to re-lock, and re-locking while a dev server holds the venv fails. Stop the
+server first, or expect a confusing error.
+
+## Code style
+
+- **No comments.** Prune existing ones on every pass. Pre-existing modules carry 0–1 inline
+  comments each; match that. Load-bearing reasoning belongs in the **module docstring** and
+  `docs/DECISIONS.md`, not sprayed through the body. A surviving comment must mark something a
+  future cleanup would break — e.g. `pyarrow` must be imported on the main thread, `view_count` is
+  preserved on republish. Check yourself before claiming compliance: `grep -c '^\s*#' <file>`
+  against a pre-existing module.
+- **No bloat.** No new file, dependency or abstraction that isn't needed. Named constants over
+  explanatory prose. Delete dead code as you find it.
+- **Latest versions**; verify actual latest before pinning.
+
+## Honesty guardrails — non-negotiable
+
+These are enforced by tests and by `preflight`, and they are also the answer to the judges' hardest
+questions. Never weaken one to make a demo smoother.
+
+- **Never claim a measurement that wasn't taken.** Every emotion reading records its rung
+  (`ser_basis` = `model` / `prosody` / `text`, `audiollm_basis` = `audio_llm` / `text`), and a
+  text-derived reading is never presented as if it heard the audio. Cached fixtures assert no basis
+  and no arousal at all.
+- **The planted flaw is real.** The flagged line is acoustically flat in the samples; `preflight`
+  measures it. There is no "always flag this line" detector, and never add one.
+- **The Producer reads measurements, never audio.** The audio critics stay the SER model and
+  `gpt-4o-audio`. Its confidence is labelled self-reported and uncalibrated. It never replaces the
+  rule's verdict — both are returned so a reviewer can disagree with either. Unknown stakes block.
+- **Source labelling** on every stage: `cache` / `offline` / `live`. Offline decisions are labelled
+  `policy`, not dressed up as a model.
+- **Banned claims** (churn %, pay %, conversion numbers, "absolute suspense", 95% emotion) appear
+  nowhere in shipped copy or README; `preflight` greps for them. Classifier numbers are reported as
+  **agreement** (accuracy / κ / macro-F1), never as absolute quality.
+- Model attribution stays exact: GPT-5.6 is the Director and story critic, **not** the audio judge.
+- Stay all-OpenAI on the stage path. Don't swap providers near a demo.
+
+## Scope
+
+Build everything the docs commit to; never silently drop a feature. If something can't be finished,
+finish everything else and say plainly what was left and why — scaling down is the user's call.
+Prefer wiring a live integration and **gating it on config** over cutting it.
+
+Tests are lower priority than shipping features during the build push — but a test that locks a
+demo-critical behaviour (like the two scenes resolving differently) is worth writing.
+
+## Git
+
+- **Never `commit` or `push` without asking first, every time.** Approval doesn't carry forward.
+- Conventional commits, human voice, no AI attribution or co-author trail. Author is `ashutosh887`.
+- Commit per feature / sub-feature / fix, with real timestamps.
+- Push with **plain `git`** over the `github-ashutosh887` SSH alias. The `gh` CLI on this machine is
+  authenticated as a different account — using it commits under the wrong identity.

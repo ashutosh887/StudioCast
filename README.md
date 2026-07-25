@@ -14,6 +14,10 @@ The listen-back check is the part nobody else ships. Generation tools stop at th
 
 ## Run it
 
+Needs `python3.12`, `uv`, `node` + `pnpm`, and `ffmpeg` (`brew install ffmpeg` — without it the
+mix degrades to dialogue-only WAV, the LUFS badge goes quiet and export falls back from mp3 to
+WAV; the cached demo path still runs). `preflight` tells you which of these are missing.
+
 ```bash
 # API (FastAPI, Python 3.12, uv)
 cd api && uv run uvicorn main:app --reload --port 8000
@@ -25,10 +29,12 @@ cd web && pnpm install && pnpm dev   # http://localhost:3000/studio
 python3 api/scripts/gen_renders.py
 ```
 
-Offline by default: a cache-driven demo path streams the hero scene ("The Adventure of the Speckled Band") with zero external calls. Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and switch on when `.env` is populated.
+Offline by default: a cache-driven demo path streams two cached scenes with zero external calls.
+Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and switch on when
+`.env` is populated.
 
 ```bash
-cd api && uv run pytest                    # 55 tests
+cd api && uv run pytest                    # 57 tests
 cd api && uv run python scripts/preflight.py   # one-command demo doctor
 cd web && pnpm lint && pnpm build
 ```
@@ -37,6 +43,18 @@ cd web && pnpm lint && pnpm build
 the demo assets, the honesty guardrails and the published eval figures, checks the data layer,
 and reports which live seams are configured. Critical failures exit non-zero; unconfigured live
 seams never fail, because the demo is designed to run offline.
+
+### The two cached scenes
+
+`/studio` ships both behind a one-click picker. They exist to show the same defect resolving two
+ways — and the difference comes from the analysed beats, not from the fixtures:
+
+| Scene | Flagged line sits on | Rule | Producer |
+|---|---|---|---|
+| **The Speckled Band** (hero) | the cliffhanger, tension 0.95 | hold | **regenerate** — upholds the hold |
+| **The Red-Headed League** | a transitional beat, tension 0.15 | hold | **publish**, `overruled_rule` — *"a flat reading there costs less than delaying the episode"* |
+
+Both are gated in `preflight`, which fails if the two ever resolve the same way.
 
 ### Screens
 
@@ -60,7 +78,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 
 **Stage 3 · Audio QC** — WhisperX transcript diff (per-line WER + proper-noun CER) · **dual-path emotion**: a non-LLM acoustic SER model *and* an audio-LLM, a line flagged only when **both** disagree with the direction (with a dependency-free prosody arousal proxy as the offline acoustic leg) · pacing (wpm) · LUFS loudness badge · voice-distinctiveness cosine between characters · IPA pronunciation guide for proper nouns · per-line **publish / hold** verdict · click a flag → regenerate that one line → the verdict flips live · A/B toggle of the flagged take vs the re-rendered one.
 
-**The Producer · the release decision** — above the rule sits a decision layer that weighs each flagged line against *what the beat is carrying*, using the Shadow Reader's own tension and cliffhanger read. It returns **publish / hold / regenerate** with its reasoning, and when it lands somewhere the mechanical rule wouldn't it says so: *"the rule says hold, and I am overruling it — that line sits on a transitional beat, where a flat reading costs less than delaying the episode."* Both verdicts are always shown, so a reviewer can disagree with either. It reasons over **measurements, never audio** (the audio critics stay the SER model and gpt-4o-audio), its confidence is labelled self-reported and uncalibrated, and with no key it runs a deterministic policy over the same inputs — labelled `policy`, not dressed up as a model. Every decision becomes a flywheel event and a column in the lakehouse export.
+**The Producer · the release decision** — above the rule sits a decision layer that weighs each flagged line against *what the beat is carrying*, using the Shadow Reader's own tension and cliffhanger read. It returns **publish / hold / regenerate** with its reasoning, and when it lands somewhere the mechanical rule wouldn't it says so: *"the rule says hold, and I am overruling it — that line sits on a transitional beat, where a flat reading costs less than delaying the episode."* Both verdicts are always shown, so a reviewer can disagree with either. It reasons over **measurements, never audio** (the audio critics stay the SER model and gpt-4o-audio), its confidence is labelled self-reported and uncalibrated, and with no key it runs a deterministic policy over the same inputs — labelled `policy`, not dressed up as a model. Every decision becomes a flywheel event and a column in the lakehouse export. Both outcomes are demoable offline from cache — see [the two cached scenes](#the-two-cached-scenes).
 
 **Studio panels** — waveform player with one clickable region per line colour-coded by flag type · arc viz with genre reference curve and stability shading · foreshadowing list · Stage-3 signals (SFX / voice / IPA / music) · QC-flywheel metrics with parquet export · eval bench with confusion-matrix heatmap.
 
@@ -86,7 +104,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 StudioCast is the only stage that **hears its own output**, and the Producer layer above it makes a *judgement* rather than matching a threshold — sometimes overruling the rule, always saying why. Audio QC re-transcribes the render (WhisperX), reads its emotion two independent ways, checks pacing and loudness, and returns a **publish / hold** verdict with per-line flags. Click a flag → regenerate that one line → the verdict flips live. Generation → verification → regeneration is a closed loop, not a one-shot.
 
 ### 2 · Technical execution — a production closed loop, not a script
-Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 55 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
+Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 57 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
 
 ### 3 · Use of AI — each model justified, none a wrapper
 Honest attribution, enforced everywhere:
@@ -101,7 +119,7 @@ We built the loop *around* the models — the rubric-anchored critic, the dual-p
 Sits **after** Pocket FM's authoring suite, before publish — the verification gap in the stack. It strengthens the mechanisms retention is known to depend on (cliffhanger structure, defect-free delivery). It does **not** predict churn or claim a conversion number — those are unvalidatable, and we never state them. Every flagged line and human accept/reject becomes an append-only training triple: a QC-data flywheel that compounds into a defensible quality layer.
 
 ### 5 · Working demo — 90 seconds, live, with a net
-Three beats: (1) paste → live Shadow Reader reactions → weak cliffhanger → one-click fix; (2) Direct → a cinematic multi-voice scene plays (the felt moment); (3) Audio QC reveal → a line flagged *directed one way, delivered flat* → regenerate live → publish. An A/B toggle (flat single-voice vs directed) is the comprehension device. A cached offline path and backup video cover a dead network.
+Three beats: (1) paste → live Shadow Reader reactions → weak cliffhanger → one-click fix; (2) Direct → a cinematic multi-voice scene plays (the felt moment); (3) Audio QC reveal → a line flagged *directed one way, delivered flat* → regenerate live → publish. An A/B toggle (flat single-voice vs directed) is the comprehension device. If there is time for a fourth beat, the second cached scene shows the Producer overruling the rule on the same class of defect. A cached offline path and backup video cover a dead network.
 
 ---
 
@@ -180,5 +198,19 @@ by accident. Two honest constraints in the Apps runtime: no `ffmpeg` (the mix de
 dialogue-only WAV and export falls back from mp3 to WAV — both already guarded), and no local ML
 weights (Stage-3 uses the prosody proxy plus the audio-LLM leg instead of local SER). For the
 full-fidelity path, run the API on a machine with `ffmpeg` and expose it with a Cloudflare Tunnel.
+
+---
+
+## What still needs a human
+
+Everything in this README is built and verified as described. These are the steps only an operator
+with credentials or admin rights can take, and none of them block the cached demo:
+
+| Step | Why it's open |
+|---|---|
+| `brew install ffmpeg` | Not installable from inside the repo. Until it's there: no ducked mix, no LUFS badge, mp3 export falls back to WAV. `preflight` reports it as an optional seam. |
+| Populate `.env` with real keys | No live model call has been exercised end to end — the offline and cached paths are what's tested. Set the keys, `DEMO_MODE=0`, then rerun `preflight` to see the seams flip green. |
+| `databricks bundle validate` | The workspace-side artifacts (bundle, Delta DDL, MLflow) are written but unrun; no Databricks profile exists on the build machine. Every SQL statement is parse-checked under a Databricks dialect parser, which is as far as verification goes without a workspace. |
+| Rehearsals | The 90-second choreography is written (`docs/DEMO.md`); the reps are yours. Run `preflight` before each one. |
 
 *One product, one name: StudioCast. Stages: Story Analysis · The Director · Audio QC.*
