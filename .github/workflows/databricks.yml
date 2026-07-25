@@ -1,7 +1,9 @@
 name: databricks
 
+# Validation and the ingest job. Deploying the App is deploy-api.yml's job, so this no longer
+# fires on every push and cannot slow a bugfix down.
 on:
-  push:
+  pull_request:
     branches: [main]
     paths:
       - databricks.yml

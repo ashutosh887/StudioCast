@@ -1,10 +1,11 @@
 name: ci
 
+# PRs and manual runs only. Pushes to main go straight to the deploy workflows so a fix reaches
+# the App and Vercel without waiting on the suite; run this before a rehearsal, or on demand.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

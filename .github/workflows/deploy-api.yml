@@ -1,0 +1,62 @@
+name: deploy-api
+
+# Deploy only. No tests, no preflight, no web build — those live in ci.yml so a bugfix push
+# reaches the running App in a couple of minutes instead of waiting on the suite.
+on:
+  push:
+    branches: [main]
+    paths:
+      - api/**
+      - databricks.yml
+      - .github/workflows/deploy-api.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Without credentials this is a no-op rather than a red build.
+    if: github.repository == 'ashutosh887/StudioCast'
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Skip when the service principal is not configured
+        id: guard
+        run: |
+          if [ -z "$DATABRICKS_HOST" ] || [ -z "$DATABRICKS_CLIENT_ID" ] || [ -z "$DATABRICKS_CLIENT_SECRET" ]; then
+            echo "::warning::Databricks credentials absent — skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: databricks/setup-cli@main
+        if: steps.guard.outputs.ready == 'true'
+
+      - name: Upload the bundle
+        if: steps.guard.outputs.ready == 'true'
+        run: databricks bundle deploy -t dev
+
+      - name: Roll the new code onto the App
+        if: steps.guard.outputs.ready == 'true'
+        run: databricks bundle run studiocast_api -t dev
+
+      - name: Confirm the App answers
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          TOKEN=$(curl -sS --max-time 30 -X POST "$DATABRICKS_HOST/oidc/v1/token" \
+            -u "$DATABRICKS_CLIENT_ID:$DATABRICKS_CLIENT_SECRET" \
+            -d 'grant_type=client_credentials&scope=all-apis' \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+          CODE=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $TOKEN" \
+            "https://studiocast-api-7474657451186636.aws.databricksapps.com/health")
+          echo "health: $CODE $(cat /tmp/health.json)"
+          test "$CODE" = "200"

@@ -225,10 +225,17 @@ ffmpeg rung; hosting them is not yet a claim this repo makes.
 
 ### Continuous integration
 
+Deploys and verification are deliberately separate, so a bugfix push reaches production without
+waiting on the suite:
+
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | push + PR to `main` | Rebuilds the gitignored demo audio, runs the 60 tests, then `preflight` — DEMO READY or the build fails. Lints and builds the web app. No secrets, no cloud cost. |
-| `.github/workflows/databricks.yml` | push to `main` touching Databricks paths, or manual | `databricks bundle validate` on every run. **Deploy and ingest are off by default** and never fire from a plain push unless the repo variable `DATABRICKS_AUTO_DEPLOY=1` is set; otherwise they need a manual run with the box ticked. |
+| `.github/workflows/deploy-api.yml` | push to `main` touching `api/**` or `databricks.yml` | Deploy only. `bundle deploy` → `bundle run` → an authenticated `/health` check that fails the run if the App does not answer 200. No tests, no preflight, no web build. |
+| Vercel Git integration | push to `main` touching `web/**` | Builds and promotes the frontend. Native rather than an Action: no token to rotate and no runner queue. Root Directory is `web`. |
+| `.github/workflows/ci.yml` | **PR only**, or manual | The 60 tests, `preflight` (DEMO READY or fail), web lint + build. No secrets, no cloud cost. Run it before a rehearsal. |
+| `.github/workflows/databricks.yml` | PR touching Databricks paths, or manual | `bundle validate`, plus the Delta ingest behind an explicit manual tick because it wakes the warehouse. |
+
+Both deploy paths are path-filtered, so an API fix does not rebuild the frontend and vice versa.
 
 Deploy is gated deliberately: `bundle deploy` creates the App and `bundle run` wakes the warehouse,
 so an unattended push would otherwise start billing. Both skip with a warning, not a failure, when repo
@@ -239,15 +246,45 @@ service principal. Its grants are in `api/databricks/grants_ci.sql`.
 
 ### Deploy
 
-The demo runs local by design. For a hosted instance:
+**Live now:** frontend at **https://studiocast.vercel.app**, API on Databricks Apps.
 
-```bash
-# Backend — Databricks Apps (app.yaml + requirements.txt are in api/)
-databricks apps deploy studiocast --source-code-path ./api
-
-# Frontend — Vercel (set NEXT_PUBLIC_API_BASE to the hosted API URL)
-cd web && vercel deploy --prod
 ```
+browser ──▶ studiocast.vercel.app ──▶ /api/db/[...path] (server-side) ──▶ Databricks App
+   public              public                 holds the OAuth token          SSO-gated
+```
+
+That middle hop is not decoration. **Databricks Apps cannot be made public** — anonymous access and
+SSO bypass are unsupported — so a browser calling the App directly is bounced to the workspace OIDC
+endpoint, taking every `fetch` and the SSE stream with it. `web/app/api/db/[...path]/route.ts`
+authenticates as the `studiocast-ci` service principal with OAuth client credentials, caches the
+token until a minute before expiry, and passes the upstream body through unbuffered so the QC stages
+still stream. Verified end to end: a public request to `/api/db/health` returns the App's real JSON.
+
+Env split, all set:
+
+| Where | Variables |
+|---|---|
+| Vercel (production) | `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`, `DATABRICKS_APP_URL`, `NEXT_PUBLIC_API_BASE_URL=/api/db`, `API_INTERNAL_URL=https://studiocast.vercel.app/api/db` |
+| Databricks App (`api/app.yaml`) | `DEMO_MODE=1`, `DB_BACKEND=sqlite`, `PUBLIC_BASE_URL` |
+| Local | `.env` and `web/.env.local` — the browser talks to `localhost:8000` directly, no proxy |
+
+Only the four `DATABRICKS_*` values are server-side on Vercel; the client bundle sees just the
+relative `/api/db`, so no credential reaches the browser.
+
+### Schema and data persistence
+
+There is **no migration tool** and deliberately so: `db.py` runs `CREATE TABLE IF NOT EXISTS` for
+every table on connect, for all three backends. It is idempotent, additive-only, and needs no deploy
+step — pointing at an empty Postgres or Mongo is enough. The tradeoff is explicit: it cannot express
+a destructive change. Renaming or retyping a column needs hand-written SQL, and adding a **non-null**
+column without a default would break an existing row, so new columns are added nullable.
+
+**The hosted API's SQLite is ephemeral.** An Apps container has no persistent volume, so
+`studiocast.db` is lost on every restart and redeploy: published scenes, share links, voice locks and
+flywheel rows written on the hosted instance do not survive. That is fine for the cached demo path
+(`DEMO_MODE=1`) and wrong for anything durable. Making it durable is one variable — `DB_BACKEND` with
+`POSTGRES_URI` or `MONGODB_URI`, both already full-parity — and no schema step, because of the
+bootstrap above. Until one is set, treat hosted publishes as disposable.
 
 `api/app_entry.py` resolves the injected port (`DATABRICKS_APP_PORT` / `PORT`) and binds `0.0.0.0`.
 `app.yaml` ships `DEMO_MODE=1` so a hosted instance serves the cached path and cannot burn credits
