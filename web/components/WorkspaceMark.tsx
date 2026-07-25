@@ -1,14 +1,16 @@
-const MARK_BARS = ["h-2.5", "h-1", "h-3"];
+import Image from "next/image";
 
-export default function WorkspaceMark() {
+export default function WorkspaceMark({ size = 24 }: { size?: number }) {
   return (
-    <span aria-hidden="true" className="flex h-4 items-end gap-[2px]">
-      {MARK_BARS.map((height, i) => (
-        <span
-          key={i}
-          className={`w-[3px] rounded-[1px] ${height} ${i === 1 ? "bg-held" : "bg-foreground/35"}`}
-        />
-      ))}
-    </span>
+    <Image
+      src="/logo.png"
+      alt=""
+      aria-hidden="true"
+      width={size}
+      height={size}
+      priority
+      className="shrink-0 rounded-full"
+      style={{ width: size, height: size }}
+    />
   );
 }
