@@ -1,8 +1,8 @@
 """Freeze a real live run into the demo cache. Every cached value is captured pipeline output, never authored.
 
-The planted flaw is configuration, not a detector: one line is rendered at maximum stability with no style,
-so the audio really is delivered flat while the script still asks for the emotion. Stripping the audio tags
-was not enough, because v3 infers emotion from the words. The corrected take renders the same line normally.
+The planted flaw is configuration, not a detector: one line is rendered with expression suppressed, so the
+audio really is delivered flat while the script still asks for the emotion. Clearing the audio tags was not
+enough, because the renderers infer emotion from the words. The corrected take renders that line normally.
 """
 
 import argparse
@@ -19,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pipeline  # noqa: E402
 import qc_live  # noqa: E402
-import tts  # noqa: E402
 from cache import MANIFEST, RENDERS_DIR, key  # noqa: E402
 from jobs import store  # noqa: E402
 from scenes import SCENES  # noqa: E402
@@ -74,7 +73,9 @@ async def capture(slug: str, title: str, text: str) -> tuple[str, dict]:
     print(f"  script: {len(script['characters'])} voices, {len(script['lines'])} lines", flush=True)
 
     flaw_id = _pick_flaw(script)
-    script["characters"] = tts.resolve_cast(script["characters"], await tts.catalogue())
+    engine = qc_live.renderer()
+    script["characters"] = engine.resolve_cast(script["characters"], await engine.catalogue())
+    print(f"  renderer: {engine.__name__}, cast {[(c['name'], c['voice_id']) for c in script['characters']]}", flush=True)
 
     meta = await qc_live.render_scene(script, f"{slug}-flawed", flat={flaw_id})
     if not meta:
@@ -150,6 +151,8 @@ async def main() -> None:
 
     picked = [s for s in SCENES if not args.only or s["slug"] in args.only]
     manifest = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"version": 1, "entries": {}}
+    if not args.only:
+        manifest["entries"] = {}
 
     done = 0
     for scene in picked:

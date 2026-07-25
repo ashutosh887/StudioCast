@@ -18,6 +18,7 @@ import ser
 import sfxmatch
 import tts
 import tts_local
+import tts_openai
 import voice
 from cache import RENDERS_DIR, key
 from config import get_settings
@@ -29,8 +30,17 @@ DEAD_AIR_S = 1.5
 PROPER_NOUN_CER_LIMIT = 0.2
 
 
+def renderer():
+    """The module that will actually render, so casting resolves against voices that exist."""
+    if tts.available():
+        return tts
+    if tts_openai.available():
+        return tts_openai
+    return tts_local
+
+
 def can_render() -> bool:
-    return tts.available() or tts_local.available()
+    return tts.available() or tts_openai.available() or tts_local.available()
 
 
 def can_check() -> bool:
@@ -56,24 +66,30 @@ def _slice_wav(render_path: str, start_s: float, end_s: float) -> bytes:
 
 async def render_scene(script: dict, text_key: str, takes: dict[str, int] | None = None,
                        flat: set[str] | None = None) -> dict | None:
-    """Render then mix. ElevenLabs first, a local model as fallback so a fresh paste survives a dead network.
-    None only when neither renderer exists.
+    """Render then mix, down a ladder: ElevenLabs, then OpenAI speech, then a local model. Each rung is a real
+    renderer, so a dead key or an exhausted quota costs quality and never invents audio. None only when no
+    renderer exists at all.
     """
     if not can_render():
         return None
     suffix = "".join(f"-{lid}{n}" for lid, n in sorted((takes or {}).items()))
     stem = f"{key(text_key)[:16]}{suffix}"
     dialogue_path = RENDERS_DIR / f"live-{stem}-dialogue.wav"
+    rendered = None
     if tts.available():
         try:
             rendered = await tts.render_script(script, dialogue_path, takes=takes, flat=flat)
         except Exception:
-            logger.exception("ElevenLabs render failed; trying the local renderer")
-            if not tts_local.available():
-                return None
-            rendered = await tts_local.render_script(script, dialogue_path)
-    else:
-        logger.info("rendering locally with %s (no ElevenLabs key)", tts_local.backend_name())
+            logger.exception("ElevenLabs render failed; dropping to the OpenAI speech rung")
+    if rendered is None and tts_openai.available():
+        try:
+            rendered = await tts_openai.render_script(script, dialogue_path, takes=takes, flat=flat)
+        except Exception:
+            logger.exception("OpenAI speech render failed; dropping to the local renderer")
+    if rendered is None:
+        if not tts_local.available():
+            return None
+        logger.info("rendering locally with %s", tts_local.backend_name())
         rendered = await tts_local.render_script(script, dialogue_path)
     final_path = RENDERS_DIR / f"live-{stem}.wav"
     bed, sfx, sfx_at = _mix_assets(script, rendered["timeline"])

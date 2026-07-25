@@ -1,0 +1,148 @@
+"""OpenAI speech render seam, the rung below ElevenLabs. Same contract as `tts`, 16 kHz mono PCM.
+
+`gpt-4o-mini-tts` takes a delivery instruction, so the Director's emotion and delivery note are what the
+renderer is actually told, rather than being dropped into the words.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import audioop
+import logging
+import wave
+from functools import lru_cache
+from pathlib import Path
+
+from config import get_settings, mode
+
+logger = logging.getLogger("studiocast.tts_openai")
+
+SR = 16000
+NATIVE_SR = 24000
+MODEL = "gpt-4o-mini-tts"
+TIMEOUT_S = 60.0
+
+VOICES = [
+    {"voice_id": "alloy", "name": "Alloy", "description": "Alloy - neutral, even, unhurried"},
+    {"voice_id": "ash", "name": "Ash", "description": "Ash - warm baritone, grounded"},
+    {"voice_id": "ballad", "name": "Ballad", "description": "Ballad - lyrical, wistful, soft"},
+    {"voice_id": "coral", "name": "Coral", "description": "Coral - bright, younger, expressive"},
+    {"voice_id": "echo", "name": "Echo", "description": "Echo - dry, measured, male"},
+    {"voice_id": "fable", "name": "Fable", "description": "Fable - storyteller, animated"},
+    {"voice_id": "nova", "name": "Nova", "description": "Nova - clear, higher, urgent"},
+    {"voice_id": "onyx", "name": "Onyx", "description": "Onyx - deep, authoritative, male"},
+    {"voice_id": "sage", "name": "Sage", "description": "Sage - calm, reassuring, older"},
+    {"voice_id": "shimmer", "name": "Shimmer", "description": "Shimmer - light, breathy, anxious"},
+]
+
+FLAT_INSTRUCTION = (
+    "Read this completely flat. No emotion, no emphasis, no dynamic range. A monotone read of the words, "
+    "at an even pace, as if reading an unfamiliar list aloud."
+)
+
+
+class TTSUnavailable(RuntimeError):
+    pass
+
+
+def available() -> bool:
+    return bool(get_settings().openai_api_key) and mode() == "live"
+
+
+@lru_cache
+def _client():
+    from openai import AsyncOpenAI
+
+    return AsyncOpenAI(api_key=get_settings().openai_api_key)
+
+
+async def catalogue() -> list[dict]:
+    return list(VOICES)
+
+
+def resolve_cast(characters: list[dict], available_voices: list[dict] | None = None) -> list[dict]:
+    """Recast anything the Director invented onto a real voice, one per character so they stay distinct."""
+    known = {v["voice_id"] for v in (available_voices or VOICES)}
+    pool = [v["voice_id"] for v in (available_voices or VOICES)]
+    taken: set[str] = set()
+    for c in characters:
+        if c["voice_id"] in known and c["voice_id"] not in taken:
+            taken.add(c["voice_id"])
+            continue
+        spare = next((v for v in pool if v not in taken), pool[0])
+        c["casting_rationale"] = (
+            f"{c.get('casting_rationale', '').rstrip('.')}. Voice {c['voice_id']!r} is not available on this "
+            f"account, so the cast resolved to {spare!r}."
+        ).lstrip(". ")
+        c["voice_id"] = spare
+        taken.add(spare)
+    return characters
+
+
+def _instruction(line: dict, flat: bool) -> str:
+    if flat:
+        return FLAT_INSTRUCTION
+    delivery = (line.get("delivery") or "").strip()
+    tags = ", ".join(t.strip("[]") for t in line.get("audio_tags") or [])
+    parts = [f"Perform this line as {line['emotion']}."]
+    if delivery:
+        parts.append(f"Delivery: {delivery}.")
+    if tags:
+        parts.append(f"Performance notes: {tags}.")
+    return " ".join(parts)
+
+
+async def _render_line_pcm(voice_id: str, text: str, instructions: str) -> bytes:
+    async def _collect() -> bytes:
+        response = await _client().audio.speech.create(
+            model=MODEL,
+            voice=voice_id,
+            input=text,
+            instructions=instructions,
+            response_format="pcm",
+        )
+        return response.content
+
+    raw = await asyncio.wait_for(_collect(), timeout=TIMEOUT_S)
+    converted, _ = audioop.ratecv(raw, 2, 1, NATIVE_SR, SR, None)
+    return converted
+
+
+async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None,
+                        flat: set[str] | None = None) -> dict:
+    """Render each line with its character's voice into one 16 kHz mono WAV, mirroring the ElevenLabs seam."""
+    if not available():
+        raise TTSUnavailable("OPENAI_API_KEY unset or MODE is not live")
+
+    resolve_cast(script["characters"])
+    voices = {c["name"]: c["voice_id"] for c in script["characters"]}
+    gap = b"\x00\x00" * int(gap_s * SR)
+
+    pcm = bytearray()
+    timeline: list[dict] = []
+    for line in script["lines"]:
+        voice_id = voices.get(line["character"])
+        if not voice_id:
+            raise TTSUnavailable(f"no voice cast for character {line['character']!r}")
+        start_s = len(pcm) / 2 / SR
+        pcm += await _render_line_pcm(voice_id, line["text"], _instruction(line, line["id"] in (flat or set())))
+        end_s = len(pcm) / 2 / SR
+        timeline.append(
+            {
+                "line_id": line["id"],
+                "character": line["character"],
+                "text": line["text"],
+                "start_s": round(start_s, 2),
+                "end_s": round(end_s, 2),
+            }
+        )
+        pcm += gap
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out_path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(bytes(pcm))
+
+    return {"render": out_path.name, "duration_s": round(len(pcm) / 2 / SR, 2), "timeline": timeline}
