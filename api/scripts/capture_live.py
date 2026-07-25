@@ -1,8 +1,8 @@
 """Freeze a real live run into the demo cache. Every cached value is captured pipeline output, never authored.
 
-The planted flaw is configuration, not a detector: one line is rendered with expression suppressed, so the
-audio really is delivered flat while the script still asks for the emotion. Clearing the audio tags was not
-enough, because the renderers infer emotion from the words. The corrected take renders that line normally.
+One line is rendered with expression suppressed, so the audio really is delivered flat while the script
+still asks for the emotion. That is a nudge, not a guarantee: the A/B follows whichever line QC actually
+flagged, so the comparison is always a real failure rather than one asserted in advance.
 """
 
 import argparse
@@ -91,14 +91,18 @@ async def capture(slug: str, title: str, text: str) -> tuple[str, dict]:
     render_fixed = _adopt(fixed_report["render"], f"{slug}-fixed.wav")
     print(f"  fixed render: {render_fixed}, flags={[f['line_id'] for f in fixed_report['flags']]}", flush=True)
 
-    timing = next((t for t in report["timeline"] if t["line_id"] == flaw_id), None)
+    caught = [f["line_id"] for f in report["flags"] if f["type"] == "emotion"]
+    ab_id = flaw_id if flaw_id in caught else (caught[0] if caught else None)
+    if ab_id != flaw_id:
+        print(f"  the flat take on {flaw_id} was not caught; A/B follows the flag QC did raise: {ab_id}", flush=True)
+    timing = next((t for t in report["timeline"] if t["line_id"] == ab_id), None) if ab_id else None
     ab = None
     if timing:
-        flat_clip = _clip(render, timing, f"{slug}-{flaw_id}-flat.wav")
-        directed_clip = _clip(render_fixed, timing, f"{slug}-{flaw_id}-directed.wav")
+        flat_clip = _clip(render, timing, f"{slug}-{ab_id}-flat.wav")
+        directed_clip = _clip(render_fixed, timing, f"{slug}-{ab_id}-directed.wav")
         ab = {
-            "line_id": flaw_id,
-            "directed_emotion": next(c["directed_emotion"] for c in report["line_checks"] if c["line_id"] == flaw_id),
+            "line_id": ab_id,
+            "directed_emotion": next(c["directed_emotion"] for c in report["line_checks"] if c["line_id"] == ab_id),
             "flat_render": flat_clip,
             "directed_render": directed_clip,
         }

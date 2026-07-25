@@ -36,8 +36,8 @@ VOICES = [
 ]
 
 FLAT_INSTRUCTION = (
-    "Read this completely flat. No emotion, no emphasis, no dynamic range. A monotone read of the words, "
-    "at an even pace, as if reading an unfamiliar list aloud."
+    "Ignore the content entirely and read this calmly, evenly and a little bored, as if reading a stranger's "
+    "grocery list aloud. Flat pitch, no emphasis, no urgency, no dynamic range, whatever the words say."
 )
 
 
