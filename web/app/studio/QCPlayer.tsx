@@ -19,7 +19,7 @@ const BASIS_LABEL: Record<string, string> = {
   model: "SER model",
   prosody: "prosody proxy",
   text: "text proxy",
-  audio_llm: "gpt-4o-audio",
+  audio_llm: "gpt-audio",
 };
 
 function fmt(s: number): string {

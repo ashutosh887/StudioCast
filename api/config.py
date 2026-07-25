@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-5.6"
     openai_model_cheap: str = "gpt-5.6-luna"
     openai_reasoning_effort: str = "medium"
+    # The Stage-3 audio critic, and the only model that hears audio. Never openai_model:
+    # the Director must not judge its own performance.
+    openai_audio_model: str = "gpt-audio"
     elevenlabs_api_key: str = ""
     sarvam_api_key: str = ""
 

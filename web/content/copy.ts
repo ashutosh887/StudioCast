@@ -37,7 +37,7 @@ export const stages = [
 
 export const modelRoles = [
   { model: "GPT-5.6 (Sol)", role: "Director and story critic; reads the chapter, writes the PerformanceScript." },
-  { model: "gpt-4o-audio-preview", role: "Audio emotion judge; one leg of the QC dual path." },
+  { model: "gpt-audio", role: "Audio emotion judge; one leg of the QC dual path." },
   { model: "emotion2vec / wav2vec2 SER", role: "Acoustic emotion; the non-LLM leg of the QC dual path." },
   { model: "ElevenLabs Eleven v3", role: "Multi-speaker dialogue render." },
   { model: "whisper / WhisperX (local)", role: "Transcription and word-level alignment for the round-trip diff." },
@@ -45,7 +45,7 @@ export const modelRoles = [
 ] as const;
 
 export const modelHonesty =
-  "GPT-5.6 is the director and the story critic. The audio QC deliberately pairs OpenAI's gpt-4o-audio-preview with a non-LLM acoustic emotion model — an LLM judge plus an acoustic check — because neither is trustworthy on its own.";
+  "GPT-5.6 is the director and the story critic. The audio QC deliberately pairs OpenAI's gpt-audio with a non-LLM acoustic emotion model — an LLM judge plus an acoustic check — because neither is trustworthy on its own.";
 
 export const judgeFramings = {
   technical:
@@ -75,7 +75,7 @@ export const hostileQA = [
   },
   {
     q: "Why ElevenLabs at an OpenAI event?",
-    a: "OpenAI TTS is one voice per call — it can't do multi-speaker drama. Eleven v3 is the only production API that renders a true multi-speaker scene in one call. GPT-5.6 is the brain — director and story critic — and the audio QC runs on gpt-4o-audio-preview; ElevenLabs is one actor. Pocket FM already runs on ElevenLabs too.",
+    a: "OpenAI TTS is one voice per call — it can't do multi-speaker drama. Eleven v3 is the only production API that renders a true multi-speaker scene in one call. GPT-5.6 is the brain — director and story critic — and the audio QC runs on gpt-audio; ElevenLabs is one actor. Pocket FM already runs on ElevenLabs too.",
   },
   {
     q: "Isn't the story critic just an LLM opinion?",

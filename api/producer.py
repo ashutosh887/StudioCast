@@ -13,7 +13,7 @@ mechanical rule wouldn't, it says so and says why. That disagreement is the poin
 judgement is being made rather than a threshold matched.
 
 Honesty, because this is the layer most tempting to overclaim:
-  * The Producer reads MEASUREMENTS, never audio. The audio critics stay `ser` + gpt-4o-audio.
+  * The Producer reads MEASUREMENTS, never audio. The audio critics stay `ser` + gpt-audio.
   * `confidence` is self-reported, not calibrated. We say so wherever it is shown.
   * The decision never silently replaces the rule's verdict — both are returned, so a reviewer
     sees the rule said hold and the Producer said publish, and can disagree with either.

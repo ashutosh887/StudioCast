@@ -3,7 +3,7 @@
 Wires the gated seams into one QCReport: render (`tts`, else `tts_local`) -> `audiomix` mix ->
 `asr` transcript-diff + dual-path emotion + LUFS. Every backend is independently gated and
 degrades one rung at a time rather than failing the stage; with none available the caller stays
-on the offline/cached path. GPT-5.6 never enters here (audio critic = gpt-4o-audio + local SER).
+on the offline/cached path. GPT-5.6 never enters here (audio critic = gpt-audio + local SER).
 
 The acoustic leg degrades SER model -> `prosody` proxy -> text proxy, recording which rung it
 used so a text-derived reading is never presented as if it had heard the audio.
@@ -182,7 +182,7 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
         )
         if verdict["should_flag"]:
             heard = {"model": "the SER model", "prosody": "the prosody proxy", "text": "a text proxy"}[ser_basis]
-            judged = "gpt-4o-audio" if audiollm_basis == "audio_llm" else "a text proxy"
+            judged = "gpt-audio" if audiollm_basis == "audio_llm" else "a text proxy"
             flags.append(
                 QCFlag(
                     line_id=tl["line_id"], type="emotion",

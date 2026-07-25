@@ -3,15 +3,19 @@
 Two independent emotion readings of the rendered line:
 - `acoustic_emotion` — a LOCAL SER model (emotion2vec / wav2vec2-IEMOCAP), gated on the
   backend being importable (no key, runs on the Mac).
-- `audiollm_emotion` — `gpt-4o-audio-preview`. This is the ONLY LLM in Stage-3 QC;
-  GPT-5.6 is the director/critic and is NEVER the audio critic (guardrail).
+- `audiollm_emotion` — OpenAI's audio model, `openai_audio_model` (default `gpt-audio`).
+  This is the ONLY LLM in Stage-3 QC; GPT-5.6 is the director/critic and is NEVER the
+  audio critic (guardrail).
 
 `reconcile()` is pure and encodes the locked rule (DECISIONS #10): flag a line ONLY when
 BOTH paths disagree with the directed emotion — one agreeing path clears it. The offline
 fallback for either path is `emo.py` over the line text (a text proxy, honestly labelled).
 
-EVENT-DAY (confirm on the machine): the SER loader + its label set mapping, and the
-gpt-4o-audio model id.
+`gpt-4o-audio-preview` was the planned id and returns 404 on this account; `gpt-audio-1.5`
+answers this one-word task with intermittent 500s. Confirm the id against `/v1/models` before
+changing it — an unreachable audio model silently costs the leg its audio basis.
+
+EVENT-DAY (confirm on the machine): the SER loader + its label set mapping.
 """
 
 from __future__ import annotations
@@ -82,7 +86,7 @@ async def acoustic_emotion(audio_path: str) -> str:
     return await asyncio.to_thread(_run)
 
 
-async def audiollm_emotion(audio_bytes: bytes, fmt: str = "wav", model: str = "gpt-4o-audio-preview") -> str:
+async def audiollm_emotion(audio_bytes: bytes, fmt: str = "wav", model: str | None = None) -> str:
     import llm
 
     if not llm.available():
@@ -91,7 +95,9 @@ async def audiollm_emotion(audio_bytes: bytes, fmt: str = "wav", model: str = "g
 
     from config import get_settings
 
-    client = AsyncOpenAI(api_key=get_settings().openai_api_key)
+    settings = get_settings()
+    model = model or settings.openai_audio_model
+    client = AsyncOpenAI(api_key=settings.openai_api_key)
     prompt = "Identify the performed emotion. Reply with exactly ONE word from: " + ", ".join(EMOTIONS) + "."
     resp = await client.chat.completions.create(
         model=model,
