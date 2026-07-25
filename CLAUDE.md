@@ -61,9 +61,14 @@ Real, and these identifiers are load-bearing: don't invent alternatives.
 | Warehouse | `4d93f02c204761f2`, serverless 2X-Small — **leave it STOPPED**, it bills while awake |
 | MLflow | `/Users/…/studiocast-eval`, id `3840440823616297` |
 
-Tables exist but are at **0 rows** — the Volume is empty until parquet is uploaded. The bundle has
-never been deployed. Say that plainly; never imply a populated lakehouse. **Lakebase is not
-available** on this workspace, so the all-Databricks-OLTP story is a plan, not a shipped fact.
+Ingested 2026-07-25: `qc_events` **30 rows**, `qc_renders` **3 rows**, from one exported parquet
+pair. That is one demo database's flywheel, not production traffic — say it that way. The bundle has
+still never been deployed. **Lakebase is not available** on this workspace, so the
+all-Databricks-OLTP story is a plan, not a shipped fact.
+
+`export_parquet` writes **full snapshots, not deltas**. Upload exactly one pair; a second upload
+re-loads every row, because `COPY INTO` dedupes by filename and these filenames are unique per
+export. Before staging a new pair, delete what is in the Volume.
 
 `bundle deploy` creates the App and `bundle run` wakes the warehouse — both cost money, so both are
 off by default in CI and need `DATABRICKS_AUTO_DEPLOY=1` or a manual run. Don't ungate them.
@@ -92,7 +97,7 @@ questions. Never weaken one to make a demo smoother.
 - **The planted flaw is real.** The flagged line is acoustically flat in the samples; `preflight`
   measures it. There is no "always flag this line" detector, and never add one.
 - **The Producer reads measurements, never audio.** The audio critics stay the SER model and
-  `gpt-4o-audio`. Its confidence is labelled self-reported and uncalibrated. It never replaces the
+  `gpt-audio`. Its confidence is labelled self-reported and uncalibrated. It never replaces the
   rule's verdict — both are returned so a reviewer can disagree with either. Unknown stakes block.
 - **Source labelling** on every stage: `cache` / `offline` / `live`. Offline decisions are labelled
   `policy`, not dressed up as a model.

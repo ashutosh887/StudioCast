@@ -79,7 +79,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 
 **Stage 3 · Audio QC** — WhisperX transcript diff (per-line WER + proper-noun CER) · **dual-path emotion**: a non-LLM acoustic SER model *and* an audio-LLM, a line flagged only when **both** disagree with the direction (with a dependency-free prosody arousal proxy as the offline acoustic leg) · pacing (wpm) · LUFS loudness badge · voice-distinctiveness cosine between characters · IPA pronunciation guide for proper nouns · per-line **publish / hold** verdict · click a flag → regenerate that one line → the verdict flips live · A/B toggle of the flagged take vs the re-rendered one.
 
-**The Producer · the release decision** — above the rule sits a decision layer that weighs each flagged line against *what the beat is carrying*, using the Shadow Reader's own tension and cliffhanger read. It returns **publish / hold / regenerate** with its reasoning, and when it lands somewhere the mechanical rule wouldn't it says so: *"the rule says hold, and I am overruling it — that line sits on a transitional beat, where a flat reading costs less than delaying the episode."* Both verdicts are always shown, so a reviewer can disagree with either. It reasons over **measurements, never audio** (the audio critics stay the SER model and gpt-4o-audio), its confidence is labelled self-reported and uncalibrated, and with no key it runs a deterministic policy over the same inputs — labelled `policy`, not dressed up as a model. Every decision becomes a flywheel event and a column in the lakehouse export. Both outcomes are demoable offline from cache — see [the two cached scenes](#the-two-cached-scenes).
+**The Producer · the release decision** — above the rule sits a decision layer that weighs each flagged line against *what the beat is carrying*, using the Shadow Reader's own tension and cliffhanger read. It returns **publish / hold / regenerate** with its reasoning, and when it lands somewhere the mechanical rule wouldn't it says so: *"the rule says hold, and I am overruling it — that line sits on a transitional beat, where a flat reading costs less than delaying the episode."* Both verdicts are always shown, so a reviewer can disagree with either. It reasons over **measurements, never audio** (the audio critics stay the SER model and gpt-audio), its confidence is labelled self-reported and uncalibrated, and with no key it runs a deterministic policy over the same inputs — labelled `policy`, not dressed up as a model. Every decision becomes a flywheel event and a column in the lakehouse export. Both outcomes are demoable offline from cache — see [the two cached scenes](#the-two-cached-scenes).
 
 **Studio panels** — waveform player with one clickable region per line colour-coded by flag type · arc viz with genre reference curve and stability shading · foreshadowing list · Stage-3 signals (SFX / voice / IPA / music) · QC-flywheel metrics with parquet export · eval bench with confusion-matrix heatmap.
 
@@ -111,7 +111,7 @@ Strict-schema structured outputs on every stage; SSE streaming with guaranteed f
 Honest attribution, enforced everywhere:
 - **GPT-5.6** — the Director *and* the story critic (text reasoning only).
 - **ElevenLabs v3** — performance render.
-- **Audio QC is deliberately not one model:** an LLM audio judge (`gpt-4o-audio-preview`) **paired with a non-LLM acoustic emotion model** — a line is flagged only when *both* disagree with the direction. Neither is trusted alone.
+- **Audio QC is deliberately not one model:** an LLM audio judge (`gpt-audio`) **paired with a non-LLM acoustic emotion model** — a line is flagged only when *both* disagree with the direction. Neither is trusted alone.
 - **WhisperX** — transcript diff (WER + proper-noun CER).
 
 We built the loop *around* the models — the rubric-anchored critic, the dual-path agreement logic, the schema contracts, the mixing pipeline.
@@ -192,11 +192,13 @@ A real Unity Catalog workspace now backs this (AWS `us-east-2`,
 
 **Honest status:** the Lakebase backend and the parquet export are verified end to end against a
 real Postgres and on disk. The catalog, schema, volume, both Delta tables and all three views exist
-in the workspace and `COPY INTO` ran clean — against an **empty** Volume, so the tables are at
-**0 rows** and no parquet has been ingested yet. The asset bundle has **not** been deployed and the
-ingest job has **not** been run; both are wired into CI behind an explicit switch (below). Lakebase
-is **not available** on this workspace, so `DB_BACKEND=lakebase` remains verified against stock
-Postgres only. Provisioning cost under 0.01 DBU.
+in the workspace, and the flywheel has been ingested: **30 rows in `qc_events`, 3 in `qc_renders`**,
+loaded by `COPY INTO` from one exported parquet pair with 0 errors. `v_producer_vs_rule` returns
+both cached scenes as real rows — the same `hold` verdict resolving to `publish` (overruled) on the
+transitional beat and `regenerate` (upheld) on the cliffhanger. That is one export of a demo
+database, not production traffic. The asset bundle has still **not** been deployed, and it stays
+gated in CI behind an explicit switch (below). Lakebase is **not available** on this workspace, so
+`DB_BACKEND=lakebase` remains verified against stock Postgres only. Spend to date is under 0.2 DBU.
 
 ### Continuous integration
 
@@ -247,6 +249,23 @@ proxy plus the audio-LLM leg instead of local SER.
 
 ---
 
+## Live seams — what has actually been called
+
+Keys are set locally and each seam has been exercised against the real API, one at a time:
+
+| Seam | Verified | Note |
+|---|---|---|
+| Director / story critic | `gpt-5.6` and `gpt-5.6-luna` both answer | Neither appears in `/v1/models`; the completion call is the only reliable check |
+| Audio critic | `gpt-audio` returns a valid emotion word from a real render | `gpt-4o-audio-preview` is **404 / no access** on this account, and `gpt-audio-1.5` intermittently 500s on the one-word task |
+| Render | Eleven **v3** renders on the free plan | Only the 21 `premade` voices work; shared **library** voices (Rachel and friends) return `402 paid_plan_required`, so casting is constrained to the fetched catalogue |
+| Lakehouse | `COPY INTO` loaded 30 + 3 rows, views return them | Warehouse stopped again immediately |
+
+The audio critic is a single noisy reading, not a measurement: asked twice about the same clip it
+can answer twice differently. That is exactly why a line is flagged only when **both** the acoustic
+path and the audio LLM disagree with the direction, and why neither is trusted alone.
+
+---
+
 ## What still needs a human
 
 Everything in this README is built and verified as described. These are the steps only an operator
@@ -254,11 +273,8 @@ with credentials or admin rights can take, and none of them block the cached dem
 
 | Step | Why it's open |
 |---|---|
-| Populate `.env` with real keys | No live model call has been exercised end to end — the offline and cached paths are what's tested. Set the keys, `DEMO_MODE=0`, then rerun `preflight` to see the seams flip green. |
-| Install the Databricks CLI, then `databricks bundle validate` | The catalog side is live, but no CLI or auth profile exists on the build machine, so the bundle itself is still parse-checked only. `brew tap databricks/tap && brew install databricks`, then `databricks auth login --host …`. |
-| Upload parquet, rerun `COPY INTO` | `POST /metrics/export` writes the flywheel locally; the Volume is empty until someone copies it up. Until then both Delta tables sit at 0 rows. |
+| Install the Databricks CLI, then `databricks bundle validate` | The catalog side is live and driven over the REST API, but no CLI or auth profile exists on the build machine, so the bundle itself is still parse-checked only. `brew tap databricks/tap && brew install databricks`, then `databricks auth login --host …`. |
 | Set `DATABRICKS_HOST` / `DATABRICKS_TOKEN` repo secrets | The Databricks workflow skips with a warning without them. Deploy additionally needs the `DATABRICKS_AUTO_DEPLOY=1` repo variable or a manual run — by design, so a push can't start billing. |
 | Enable Lakebase | Not available on this workspace; needs preview enrolment from the Account Console or Databricks support. Without it the "all-Databricks OLTP" claim stays hypothetical and SQLite/Postgres carries the demo. |
+| An end-to-end live rehearsal | The seams are individually live-verified (below), but no single run has gone paste → live Director → live render → live QC with `DEMO_MODE=0`. |
 | Rehearsals | The 90-second choreography is written (`docs/DEMO.md`); the reps are yours. Run `preflight` before each one. |
-
-*One product, one name: StudioCast. Stages: Story Analysis · The Director · Audio QC.*
