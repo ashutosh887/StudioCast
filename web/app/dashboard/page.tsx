@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useStudio } from "./DashboardView";
 import { Empty, Panel, READOUT, Stat, VerdictBadge } from "./panels";
@@ -54,10 +55,19 @@ export default function OverviewPage() {
       >
         {recent.length === 0 ? (
           <Empty>
-            Nothing published yet.{" "}
-            <Link href="/studio" className="rounded-sm underline underline-offset-4">
-              Direct a scene &rarr;
-            </Link>
+            <span className="flex flex-col items-start gap-3">
+              <span className="text-[0.9375rem] font-medium text-foreground">
+                Nothing published yet.
+              </span>
+              <span className="max-w-md">
+                Open the console, load one of the two demo scenes or paste your own chapter, then run
+                the three stages. Anything the Producer clears to publish lands here with a share
+                link.
+              </span>
+              <Button asChild size="sm" className="h-8 rounded-full px-3.5">
+                <Link href="/studio">Open the console</Link>
+              </Button>
+            </span>
           </Empty>
         ) : (
           <ul className="divide-y divide-border">
