@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { syncUser } from "@/lib/auth";
 import DashboardView from "./DashboardView";
+import { Status } from "./panels";
 
 /**
  * Gate for every section under /dashboard, so the shell mounts once and a section route can assume it
@@ -74,16 +75,3 @@ export default function ClerkGate({ children }: { children: React.ReactNode }) {
   return <DashboardView onSignOut={handleSignOut}>{children}</DashboardView>;
 }
 
-function Status({ children, tone }: { children: React.ReactNode; tone?: "error" }) {
-  return (
-    <main
-      className={`mx-auto max-w-3xl px-6 py-24 font-mono text-[11px] ${
-        tone === "error"
-          ? "tracking-[0.02em] text-destructive"
-          : "uppercase tracking-[0.16em] text-muted-foreground"
-      }`}
-    >
-      {children}
-    </main>
-  );
-}

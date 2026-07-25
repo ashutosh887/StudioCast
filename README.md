@@ -1,14 +1,11 @@
 # StudioCast
 
-**The quality layer for AI audio drama.** Paste a chapter; StudioCast reads it like an impatient listener, directs it into a performed multi-voice scene, and then **listens back to its own render before publish** — flagging where the delivery drifted from the direction, so nothing ships flat.
-
-One pipeline, three stages:
+**The quality layer for AI audio drama.** Paste a chapter. StudioCast reads it, directs it into a
+multi-voice scene, then **listens back to its own render** and holds any line that came out flat.
 
 **Story Analysis → The Director → Audio QC**
 
-The listen-back check is the part nobody else ships. Generation tools stop at the render; StudioCast verifies it.
-
-> Pocket FM "Zero to One" · IIM Bangalore · theme **Creator Tools & Copilots** (the brief names "quality-check automation" — that is StudioCast).
+> Pocket FM "Zero to One" · IIM Bangalore · theme **Creator Tools & Copilots**.
 
 ---
 

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { getDashboard } from "@/lib/auth";
 import type { DashboardData, User } from "@/lib/types";
 import AppShell from "../AppShell";
+import { Status } from "./panels";
 
 /**
  * The data half of the studio shell. The chrome lives in AppShell, which the console also renders,
@@ -69,18 +70,3 @@ export default function DashboardView({
   );
 }
 
-function Status({ children, tone }: { children: React.ReactNode; tone?: "error" }) {
-  return (
-    <main className="flex min-h-[60vh] flex-1 items-center justify-center px-6 py-24">
-      <p
-        className={`max-w-md text-center font-mono text-[11px] ${
-          tone === "error"
-            ? "tracking-[0.02em] text-destructive"
-            : "uppercase tracking-[0.16em] text-muted-foreground"
-        }`}
-      >
-        {children}
-      </p>
-    </main>
-  );
-}

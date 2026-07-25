@@ -15,7 +15,7 @@ export default function SignInPage() {
         <div className="mx-auto flex w-full max-w-md flex-col gap-8">
           <div className="flex flex-col items-start gap-4">
             <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              <span aria-hidden="true" className="h-px w-6 bg-held" />
+              <span aria-hidden="true" className="h-px w-6 bg-primary" />
               your studio
             </p>
             <h1 className="font-display text-[1.875rem] font-semibold leading-[1.05] tracking-[-0.03em]">
