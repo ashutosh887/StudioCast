@@ -154,7 +154,9 @@ demo-critical behaviour (like the two scenes resolving differently) is worth wri
 - **Never `commit` or `push` without asking first, every time.** Approval doesn't carry forward.
 - Conventional commits, human voice, no AI attribution or co-author trail. Author is `ashutosh887`.
 - Commit per feature / sub-feature / fix, with real timestamps.
-- **`ashutosh887` is the only identity for this repo.** `gh` is off-limits here — it can default to
-  another account on this machine and would commit, and set secrets, as the wrong user.
-- Push with **plain `git`** over the `github-ashutosh887` SSH alias. Repo secrets and variables are
-  the user's to set, in the web UI or after `gh auth switch --user ashutosh887`.
+- **`ashutosh887` is the only identity for this repo.** This machine has two `gh` accounts
+  (`ashutosh887`, `ashutosh-ie`), so check `gh auth status` before any `gh` write and switch with
+  `gh auth switch --user ashutosh887` if the active one is wrong. With that verified, `gh` is fine
+  for secrets, workflow runs and PRs — it was the inactive-account hazard that was off-limits, not
+  the tool.
+- Push with **plain `git`** over the `github-ashutosh887` SSH alias.
