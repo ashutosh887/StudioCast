@@ -58,16 +58,37 @@ driver. Reporting it as done would be a fabricated result.
 | Item | State | Note |
 |---|---|---|
 | Cache rebuilt from a real live run | done | `scripts/capture_live.py`; no value is hand-authored |
-| Hero scene, multi-voice, ≤1500 chars | done | 11 lines, ~85s, two cast voices |
+| Hero scene, multi-voice, ≤1500 chars | **reverted, deliberately** | see "the flaw does not survive neural TTS" below |
 | Music bed ducked, SFX placed, mixed | done | `ASSETS_DIR` enabled; `audiomix` sidechain duck |
-| Genuinely cinematic | **partial** | now real speech rather than the synthetic tones it shipped with, but rendered by OpenAI speech, not Eleven v3 (see below) |
-| Flawed line plus corrected re-render | done | flawed take rendered with expression suppressed; A/B follows the line QC actually flagged |
+| Genuinely cinematic | **partial** | four captured scenes are real multi-voice speech with bed and SFX; the two demo scenes keep the `say` stand-in, for the reason below |
+| Flawed line plus corrected re-render | done, on the demo pair only | the captured scenes raise no emotion flag at all, so they claim no A/B |
 | Full story health report | done | beats, valence, arc overlay, stability band, foreshadowing, hook band, confusion hotspots, one-click rewrite |
 | Full QC report | done | per-line dual path, WER/CER (whisperx installed), LUFS, voice distinctiveness, verdict, Producer verdict with reasoning |
 | Explore feed, 5-6 scenes | done | `scripts/seed_explore.py` publishes all six through the real publish path |
 | Listen counts | **deliberately not done** | fabricating engagement numbers would breach the honesty guardrails; view counts are left at their real value |
 | Populated share page | done | publish writes a share per scene with cover and metadata |
 | Every cached asset validates through the live schemas | done | `capture_live` writes only `model_dump()` output; test asserts each entry parses |
+
+### The flaw does not survive neural TTS
+
+Recapturing the hero on neural TTS silently removed the moment the whole demo turns on, and it took
+three captured scenes to notice. The dual-path check raises an emotion flag only when the acoustic leg
+reads **low** arousal against a **high**-arousal direction. Measured against the 0.42 threshold:
+
+| Take | Arousal | Both legs |
+|---|---|---|
+| directed, as the script asks | 0.472 - 0.698 | agree |
+| instructed monotone and flat | 0.531, 0.591 | agree |
+| instructed cheerful, a deliberate misdirection | 0.752 | agree |
+
+Neural TTS does not go below the threshold on demand, and the misdirected take measured *higher* than
+the directed one, because the prosody leg reads arousal and cheerful is as aroused as afraid. Across
+three captured scenes not one emotion flag was raised: every flag was pacing or a proper noun.
+
+`gen_renders` drives `say` prosody directly and can produce a genuinely flat line, which is why
+`preflight` can measure it. So the two demo scenes are marked `capture: False` and keep those renders,
+and the four captured scenes stand alongside them for the feed and the share pages. Widening the
+arousal threshold would have made the demo pass by making the check unable to fail.
 
 **ElevenLabs quota is exhausted** (`quota_exceeded`, 10000 limit). The render ladder now falls to
 OpenAI `gpt-4o-mini-tts`, which is why the capture completes at all. When credits return, rerun
@@ -78,9 +99,9 @@ OpenAI `gpt-4o-mini-tts`, which is why the capture completes at all. When credit
 | Item | State | Note |
 |---|---|---|
 | 4.1 Writers Room roster | done | `WritersRoom` names all nine agents across four stages with a status light per stage |
-| 4.1 README diagram and pitch copy match | **missing** | the roster is in the UI only; `README.md` and `ARCHITECTURE.md` still describe stages, not named agents |
-| 4.2 Producer as up-front orchestrator (`PRODUCER_ORCHESTRATOR`) | **missing** | not started |
-| 4.3 Persona-ensemble audience simulator (`AUDIENCE_PANEL`) | **missing** | not started |
+| 4.1 README diagram and pitch copy match | done | README carries the four-stage agent table |
+| 4.2 Producer as up-front orchestrator (`PRODUCER_ORCHESTRATOR`) | **partial** | `orchestrator.py` plans the run over a fixed routine catalogue and cannot invent a step; the Agents SDK trace view is not built |
+| 4.3 Persona-ensemble audience simulator (`AUDIENCE_PANEL`) | done | five personas react concurrently on the cheap model; disagreement is surfaced first |
 | 4.4 Cliffhanger labelled a diagnostic everywhere | done | studio panel and `copy.ts`; no binge-probability number anywhere |
 
 ## Workstream 5 — this audit
@@ -112,7 +133,7 @@ the moment the OpenAI rung shipped.
 | Strict JSON schemas, enums, nullable unions, `additionalProperties:false` | done, `Strict` sets `extra="forbid"` |
 | Three-beat 90-second demo, no fourth beat | holds |
 | Demo endpoints unauthenticated | holds: `/analyze`, `/direct`, `/qc`, `/publish` take no auth |
-| Docs current with the build | **partial** — `README.md` and `ARCHITECTURE.md` do not yet describe the two-mode switch, the render ladder or the capture tool |
+| Docs current with the build | done — README and ARCHITECTURE describe the two modes, the render ladder, the capture tool and the roster |
 
 ## Ranked follow-ups
 
