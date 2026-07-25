@@ -103,9 +103,13 @@ async def _render_line_pcm(text: str, speaker_index: int, timeout: float = 120.0
     return await asyncio.wait_for(asyncio.to_thread(_run), timeout=timeout)
 
 
-async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None) -> dict:
+async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None,
+                        flat: set[str] | None = None) -> dict:
     """Render the script locally into one 16 kHz mono WAV. Mirrors `tts.render_script` so the QC stage cannot
-    tell which renderer ran. Local backends are not seeded per take, so `takes` is accepted and ignored.
+    tell which renderer ran.
+
+    Local backends take neither a per-take seed nor a delivery instruction, so `takes` and `flat` are
+    accepted and ignored. A run on this rung therefore cannot produce a deliberately underplayed take.
     """
     if not available():
         raise LocalTTSUnavailable("no local TTS backend installed (chatterbox / kokoro)")

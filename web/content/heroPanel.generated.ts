@@ -4,119 +4,39 @@ export const heroPanel = {
   "scene": {
     "title": "The Speckled Band",
     "section": "confrontation",
-    "durationS": 84.5
+    "durationS": 11.5
   },
   "verdict": "hold",
   "lines": [
     {
-      "id": "L1",
-      "character": "Helen Stoner",
-      "text": "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a speckled band.",
-      "startS": 0.0,
-      "endS": 8.7,
+      "id": "l1",
+      "character": "Helen",
+      "text": "Holmes, I am at my wit's end.",
+      "startS": 0.5,
+      "endS": 3.3,
       "directed": "fear",
       "heard": "fear",
       "held": false
     },
     {
-      "id": "L2",
-      "character": "Helen Stoner",
-      "text": "I dare not stay in that house another evening.",
-      "startS": 9.1,
-      "endS": 13.75,
-      "directed": "fear",
-      "heard": "fear",
-      "held": false
-    },
-    {
-      "id": "L3",
-      "character": "Sherlock Holmes",
-      "text": "You have come in by train this morning, I see. You must have started early, and yet you had a good drive in a dog cart along heavy roads before you reached the station.",
-      "startS": 14.15,
-      "endS": 26.2,
+      "id": "l2",
+      "character": "Holmes",
+      "text": "You have come in by train this morning, I see.",
+      "startS": 4.7,
+      "endS": 8.3,
       "directed": "neutral",
       "heard": "neutral",
       "held": false
     },
     {
-      "id": "L4",
-      "character": "Helen Stoner",
+      "id": "l3",
+      "character": "Helen",
       "text": "You know me, then?",
-      "startS": 26.6,
-      "endS": 29.5,
+      "startS": 9.0,
+      "endS": 10.8,
       "directed": "surprise",
-      "heard": "surprise",
-      "held": false
-    },
-    {
-      "id": "L5",
-      "character": "Sherlock Holmes",
-      "text": "There is no mystery, my dear madam. The left arm of your jacket is spattered with mud in no fewer than seven places. The marks are perfectly fresh.",
-      "startS": 29.9,
-      "endS": 39.6,
-      "directed": "neutral",
       "heard": "neutral",
-      "held": false
-    },
-    {
-      "id": "L6",
-      "character": "Sherlock Holmes",
-      "text": "There is no vehicle save a dog cart which throws up mud in that way, and then only when you sit on the left of the driver.",
-      "startS": 40.0,
-      "endS": 47.4,
-      "directed": "neutral",
-      "heard": "neutral",
-      "held": false
-    },
-    {
-      "id": "L7",
-      "character": "Helen Stoner",
-      "text": "Whatever your reasons may be, you are perfectly correct. I started from home before six.",
-      "startS": 47.8,
-      "endS": 54.85,
-      "directed": "surprise",
-      "heard": "surprise",
-      "held": false
-    },
-    {
-      "id": "L8",
-      "character": "Helen Stoner",
-      "text": "But sir, I can stand this strain no longer. I shall go mad if it continues.",
-      "startS": 55.25,
-      "endS": 62.85,
-      "directed": "fear",
-      "heard": "fear",
-      "held": false
-    },
-    {
-      "id": "L9",
-      "character": "Helen Stoner",
-      "text": "I have no one to turn to, none, save only one who cares for me, and he can be of little aid.",
-      "startS": 63.25,
-      "endS": 71.2,
-      "directed": "sad",
-      "heard": "sad",
-      "held": false
-    },
-    {
-      "id": "L10",
-      "character": "Sherlock Holmes",
-      "text": "Do not fear. We shall soon set matters right.",
-      "startS": 71.6,
-      "endS": 75.45,
-      "directed": "neutral",
-      "heard": "neutral",
-      "held": false
-    },
-    {
-      "id": "L11",
-      "character": "Sherlock Holmes",
-      "text": "You have come in by the morning train, and you will go back by the evening one, and by then I shall know what killed your sister.",
-      "startS": 75.85,
-      "endS": 84.1,
-      "directed": "neutral",
-      "heard": "neutral",
-      "held": false
+      "held": true
     }
   ]
 } as const;

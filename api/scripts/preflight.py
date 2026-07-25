@@ -347,22 +347,38 @@ def main() -> int:
             assert f'"startS": {line["startS"]}' in body, f"generated panel has drifted on {line['id']}"
         return f"{len(expected['lines'])} lines generated from the hero fixture"
 
-    @check("reported pace is the timeline's own, and in band")
+    @check("reported pace is the timeline's own, and out of band means flagged")
     def _():
+        """Two different claims. The stand-in scenes are built to sit in band, because the demo turns on one
+        planted flaw and nothing else. A captured scene is real speech and its pace genuinely varies, so what
+        must hold there is that QC caught it rather than that it never happened.
+        """
         import qc_live
+        from cache import key
+        from scenes import SCENES
 
-        seen = []
-        for entry in manifest["entries"].values():
+        stand_ins = {key(sc["text"]) for sc in SCENES if not sc.get("capture", True)}
+        seen, caught = [], 0
+        for k, entry in manifest["entries"].items():
             qc = entry.get("qc") or {}
+            paced = {f["line_id"] for f in qc.get("flags") or [] if f["type"] == "pacing"}
             for t in qc.get("timeline") or []:
                 dur = max(0.01, t["end_s"] - t["start_s"])
                 wpm = round(len(t["text"].split()) / dur * 60, 1)
-                assert qc_live.WPM_LOW <= wpm <= qc_live.WPM_HIGH, (
-                    f"{qc.get('render')} {t['line_id']} speaks at {wpm} wpm, outside the "
-                    f"{qc_live.WPM_LOW} to {qc_live.WPM_HIGH} band, so QC would flag it for pacing"
-                )
+                in_band = qc_live.WPM_LOW <= wpm <= qc_live.WPM_HIGH
+                if k in stand_ins:
+                    assert in_band, (
+                        f"{qc.get('render')} {t['line_id']} speaks at {wpm} wpm, outside the "
+                        f"{qc_live.WPM_LOW} to {qc_live.WPM_HIGH} band, so QC would flag it for pacing"
+                    )
+                elif not in_band:
+                    assert t["line_id"] in paced, (
+                        f"{qc.get('render')} {t['line_id']} speaks at {wpm} wpm and carries no pacing flag, "
+                        "so the report hides a defect the timeline states"
+                    )
+                    caught += 1
                 seen.append(wpm)
-        return f"{len(seen)} cached lines, {min(seen)} to {max(seen)} wpm"
+        return f"{len(seen)} cached lines, {min(seen)} to {max(seen)} wpm, {caught} out of band and flagged"
 
     @check("reported loudness matches the file it describes")
     def _():

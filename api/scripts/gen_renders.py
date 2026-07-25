@@ -4,7 +4,8 @@
 
 Every file the manifest refers to is built from the manifest itself, so a captured scene needs no edit
 here. Timings match the timeline, so every start_s/end_s stays literally true, and the flagged line is
-rendered genuinely flat; nothing hardcodes which line gets flagged.
+rendered genuinely flat; nothing hardcodes which line gets flagged. `--verify` checks what this run
+wrote, never a captured render it deliberately kept.
 
 This writes stand-ins. An existing file is kept unless --force, so it cannot overwrite a real capture.
 """
@@ -42,7 +43,11 @@ MERRYWEATHER = "Rocko (English (UK))"
 
 
 def _monotone(text: str, pbas: int) -> list[str]:
-    return [f"[[pbas {pbas}]] {word}" for word in text.split()]
+    """One pitch per word, punctuation stripped. `say` intones a comma or a question mark even under
+    [[pbas]], which is enough to carry the flat take back over the arousal threshold.
+    """
+    bare = "".join(c for c in text if c.isalnum() or c.isspace())
+    return [f"[[pbas {pbas}]] {word}" for word in bare.split()]
 
 
 
@@ -191,6 +196,20 @@ def _load_manifest() -> dict:
     return json.loads((RENDERS_DIR.parent / "manifest.json").read_text())
 
 
+def _stand_in_entries() -> list[dict]:
+    """Only the scenes this script is the renderer for. A captured scene's audio came from a real model
+    and cannot be reproduced here, so it is never a candidate, with or without --force.
+    """
+    import sys as _sys
+
+    _sys.path.insert(0, str(RENDERS_DIR.parents[1]))
+    from cache import key
+    from scenes import SCENES
+
+    wanted = {key(s["text"]) for s in SCENES if not s.get("capture", True)}
+    return [e for k, e in _load_manifest()["entries"].items() if k in wanted]
+
+
 def _cast(entry: dict) -> dict[str, int]:
     """A stable voice slot per character, so a rebuild casts the stand-in the same way every time."""
     names = sorted({t["character"] for t in entry["qc"]["timeline"] if t.get("character")})
@@ -217,7 +236,8 @@ def _scene(entry: dict, *, directed: bool) -> list[float]:
         if SPEECH:
             voice = VOICE_POOL[slot]
             chunks = _monotone(tl["text"], 50) if flat else [tl["text"]]
-            _place(buf, tl["start_s"], (dur, voice, 150, 0.16 if flat else 0.30, chunks))
+            rate, peak = (140, 0.14) if flat else (150, 0.30)
+            _place(buf, tl["start_s"], (dur, voice, rate, peak, chunks))
         else:
             base = BASE_FREQ[slot]
             _segment(buf, tl["start_s"], tl["end_s"], base,
@@ -233,7 +253,7 @@ def _slice(buf: list[float], t0: float, t1: float) -> list[float]:
 def _plan() -> dict[str, tuple[list[float], int]]:
     """Every file the manifest refers to, with the frame count the manifest implies."""
     out: dict[str, tuple[list[float], int]] = {}
-    for entry in _load_manifest()["entries"].values():
+    for entry in _stand_in_entries():
         flawed, fixed = _scene(entry, directed=False), _scene(entry, directed=True)
         out[entry["render"]] = (flawed, len(flawed))
         if entry.get("render_fixed"):
@@ -258,15 +278,17 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     print(f"dialogue source: {'macOS say (local offline stand-in)' if SPEECH else 'synthetic tone beds'}")
     plan = _plan()
-    for name, (buf, _) in plan.items():
+    written: dict[str, int] = {}
+    for name, (buf, frames) in plan.items():
         target = args.out / name
         if target.exists() and not args.force:
             print(f"kept {target} (already rendered; --force to replace)")
             continue
         _write(target, buf, normalize=not SPEECH)
+        written[name] = frames
         print(f"wrote {target}")
     if args.verify:
-        for name, (_, frames) in plan.items():
+        for name, frames in written.items():
             with wave.open(str(args.out / name), "rb") as w:
                 assert w.getnchannels() == 1 and w.getframerate() == SR and w.getsampwidth() == 2, name
                 assert w.getnframes() == frames, (name, w.getnframes(), frames)

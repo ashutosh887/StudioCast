@@ -1,6 +1,2940 @@
 {
   "version": 1,
   "entries": {
+    "afc97fabffafbeac0de82acd1aad371f3bc83d1dfad19491fc3578f6dc5e6c3c": {
+      "title": "Silver Blaze: the missing favourite",
+      "text": "The horse is gone, Mr. Holmes, and the trainer is dead on the moor with his head beaten in. I have telegraphed you because there is not a soul in Devonshire who can make sense of it. Is there any point to which you would wish to draw my attention? To the curious incident of the dog in the night time. The dog did nothing in the night time. That was the curious incident. A dog was kept in the stables, and yet, though someone had been in and fetched out a horse, he had not barked. Whoever came was someone the dog knew well. You mean that the thief was one of our own people. I mean that we shall find Silver Blaze alive, and that the man who took him never meant murder at all. But something happened on that moor that he did not plan, and he has been running from it ever since.",
+      "analysis": {
+        "beats": [
+          {
+            "index": 1,
+            "summary": "The disappearance of Silver Blaze and the trainer's brutal death establish immediate crisis and dread.",
+            "valence": -0.85,
+            "tension": 0.9
+          },
+          {
+            "index": 2,
+            "summary": "Holmes redirects attention to the watchdog's silence, creating an intriguing puzzle inside the larger mystery.",
+            "valence": -0.15,
+            "tension": 0.82
+          },
+          {
+            "index": 3,
+            "summary": "The silence yields a sharp deduction: the person who removed the horse was familiar to the dog.",
+            "valence": 0.15,
+            "tension": 0.78
+          },
+          {
+            "index": 4,
+            "summary": "Suspicion turns inward toward someone connected to the stables, adding betrayal and narrowing the suspect field.",
+            "valence": -0.45,
+            "tension": 0.86
+          },
+          {
+            "index": 5,
+            "summary": "Holmes confidently predicts that Silver Blaze is alive and reframes the killing as unintended.",
+            "valence": 0.25,
+            "tension": 0.88
+          },
+          {
+            "index": 6,
+            "summary": "The unexplained event on the moor and the culprit's continuing flight leave the scene on a dark unresolved threat.",
+            "valence": -0.55,
+            "tension": 0.95
+          }
+        ],
+        "cliffhanger": {
+          "band": "Strong",
+          "strength_0_100": 86,
+          "rationale": "Relative to a typical serialized mystery scene, this ending is strong because it answers one question while opening a more urgent one. Holmes supplies a satisfying deduction about access, then asserts that the horse lives, the killing was not planned, and an unknown event on the moor terrified the culprit. That combination of revelation, confidence, and withheld explanation creates a clear reason to continue listening.",
+          "citations": [
+            "The dog did nothing in the night time.",
+            "Whoever came was someone the dog knew well.",
+            "we shall find Silver Blaze alive",
+            "something happened on that moor that he did not plan",
+            "he has been running from it ever since"
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "Throughout the dialogue",
+            "issue": "There are no speaker tags or paragraph breaks. In audio, the exchange could become difficult to follow unless distinct voices make every turn unmistakable.",
+            "severity": "high"
+          },
+          {
+            "location": "The transition from the dog's silence to the thief being an insider",
+            "issue": "The deduction establishes familiarity with the dog, but not necessarily that the person was formally one of the stable's own people. A familiar visitor remains possible.",
+            "severity": "medium"
+          },
+          {
+            "location": "Holmes's final deduction",
+            "issue": "The claims that Silver Blaze is alive, that murder was unintended, and that the culprit is running from an event arrive without visible supporting steps. The confidence is compelling, but may feel abrupt.",
+            "severity": "medium"
+          },
+          {
+            "location": "Final sentence",
+            "issue": "The pronoun in running from it can refer either to the unplanned event, the death, or its consequences.",
+            "severity": "low"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "Dialogue clarity",
+            "suggestion": "Add minimal attribution at key handoffs, especially before Holmes introduces the dog and before the other speaker interprets the clue."
+          },
+          {
+            "target": "Insider deduction",
+            "suggestion": "Change one of our own people to someone known at the stables, or add evidence showing that only staff could approach the dog without provoking a bark."
+          },
+          {
+            "target": "Holmes's final claim",
+            "suggestion": "Include one compact supporting clue, such as missing tack, tracks, or evidence that the horse left under control, to make his certainty feel earned without revealing the whole solution."
+          },
+          {
+            "target": "Closing line",
+            "suggestion": "Name what the culprit fears. For example: he has been running from what he saw on that moor ever since. This preserves the mystery while sharpening the threat."
+          },
+          {
+            "target": "Audio pacing",
+            "suggestion": "Pause after The dog did nothing in the night time and again before we shall find Silver Blaze alive so both reversals land cleanly."
+          }
+        ],
+        "arc_name": "Icarus",
+        "hook_score_0_100": 90,
+        "consistency": {
+          "arc": "Icarus",
+          "fit": 0.48,
+          "stability": 0.7,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "The horse is gone, Mr.",
+            "payoff": "A dog was kept in the stables, and yet, though someone had been in and fetched out a horse, he had not barked.",
+            "status": "paid_off"
+          },
+          {
+            "setup": "Holmes, and the trainer is dead on the moor with his head beaten in.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "Holmes, and the trainer is dead on the moor with his head beaten in.",
+            "payoff": null,
+            "status": "open"
+          }
+        ]
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Inspector Gregory",
+            "voice_id": "alloy",
+            "casting_rationale": "A clipped, gravelly tenor conveys an experienced investigator shaken by a case beyond his understanding. Voice 'baritone_devon_authority_01' is not available on this account, so the cast resolved to 'alloy'."
+          },
+          {
+            "name": "Sherlock Holmes",
+            "voice_id": "ash",
+            "casting_rationale": "A precise, cool baritone gives Holmes intellectual authority, restraint, and quiet certainty. Voice 'tenor_precise_cerebral_02' is not available on this account, so the cast resolved to 'ash'."
+          }
+        ],
+        "lines": [
+          {
+            "id": "L1",
+            "character": "Inspector Gregory",
+            "text": "The horse is gone, Mr. Holmes, and the trainer is dead on the moor with his head beaten in.",
+            "emotion": "fear",
+            "delivery": "Urgent and grim, beginning abruptly and stressing gone, dead, and beaten in.",
+            "audio_tags": [
+              "[low moor wind]",
+              "[distant thunder]"
+            ]
+          },
+          {
+            "id": "L2",
+            "character": "Inspector Gregory",
+            "text": "I have telegraphed you because there is not a soul in Devonshire who can make sense of it.",
+            "emotion": "sad",
+            "delivery": "Lower the voice with weary frustration, allowing a slight pause before who can make sense of it.",
+            "audio_tags": [
+              "[paper rustle]",
+              "[wind against window]"
+            ]
+          },
+          {
+            "id": "L3",
+            "character": "Inspector Gregory",
+            "text": "Is there any point to which you would wish to draw my attention?",
+            "emotion": "neutral",
+            "delivery": "Formal and cautious, with restrained hope that Holmes has noticed something decisive.",
+            "audio_tags": [
+              "[room falls quiet]"
+            ]
+          },
+          {
+            "id": "L4",
+            "character": "Sherlock Holmes",
+            "text": "To the curious incident of the dog in the night time.",
+            "emotion": "neutral",
+            "delivery": "Measured and almost casual, placing subtle emphasis on curious incident and dog.",
+            "audio_tags": [
+              "[fireplace crackle]"
+            ]
+          },
+          {
+            "id": "L5",
+            "character": "Inspector Gregory",
+            "text": "The dog did nothing in the night time.",
+            "emotion": "surprise",
+            "delivery": "Puzzled and slightly incredulous, as if stating an obvious objection.",
+            "audio_tags": [
+              "[brief silence]"
+            ]
+          },
+          {
+            "id": "L6",
+            "character": "Sherlock Holmes",
+            "text": "That was the curious incident.",
+            "emotion": "neutral",
+            "delivery": "Quiet, exact, and conclusive, with a deliberate pause before curious incident.",
+            "audio_tags": [
+              "[single clock tick]"
+            ]
+          },
+          {
+            "id": "L7",
+            "character": "Sherlock Holmes",
+            "text": "A dog was kept in the stables, and yet, though someone had been in and fetched out a horse, he had not barked. Whoever came was someone the dog knew well.",
+            "emotion": "neutral",
+            "delivery": "Build the deduction step by step, then land the final sentence with controlled certainty.",
+            "audio_tags": [
+              "[subtle stable ambience]",
+              "[horse shifts in stall]"
+            ]
+          },
+          {
+            "id": "L8",
+            "character": "Inspector Gregory",
+            "text": "You mean that the thief was one of our own people.",
+            "emotion": "surprise",
+            "delivery": "Speak slowly as realization dawns, sharpening the phrase our own people.",
+            "audio_tags": [
+              "[chair creak]",
+              "[quick intake of breath]"
+            ]
+          },
+          {
+            "id": "L9",
+            "character": "Sherlock Holmes",
+            "text": "I mean that we shall find Silver Blaze alive, and that the man who took him never meant murder at all. But something happened on that moor that he did not plan, and he has been running from it ever since.",
+            "emotion": "neutral",
+            "delivery": "Begin with firm reassurance, then darken the tone at something happened, ending in a low, ominous certainty.",
+            "audio_tags": [
+              "[moor wind rises]",
+              "[distant horse whinny]"
+            ]
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "L2",
+            "description": "A faint telegraph sound clicks briefly, then fades beneath the room tone."
+          },
+          {
+            "after_line_id": "L4",
+            "description": "The wind drops away for a pointed moment of silence."
+          },
+          {
+            "after_line_id": "L6",
+            "description": "A dog collar gives a faint metallic jingle in the imagined stable, but no bark follows."
+          },
+          {
+            "after_line_id": "L9",
+            "description": "A distant horse gallops across wet ground and disappears into the moor wind."
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "L1",
+            "mood": "Low strings establish grim Victorian mystery and danger on the moor."
+          },
+          {
+            "at_line_id": "L4",
+            "mood": "Sparse plucked strings introduce the central clue with restrained curiosity."
+          },
+          {
+            "at_line_id": "L7",
+            "mood": "A subtle analytical pulse gathers as Holmes connects the evidence."
+          },
+          {
+            "at_line_id": "L9",
+            "mood": "Dark strings swell beneath the revelation, ending on an unresolved, ominous chord."
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "L1",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": 0.167,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 198.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L2",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 166.2,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L3",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 219.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L4",
+            "transcript_match": true,
+            "wer": 0.182,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 145.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L5",
+            "transcript_match": true,
+            "wer": 0.375,
+            "proper_noun_cer": null,
+            "directed_emotion": "surprise",
+            "detected_emotion": "surprise",
+            "ser_emotion": "surprise",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 204.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L6",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 133.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L7",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 156.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L8",
+            "transcript_match": true,
+            "wer": 0.091,
+            "proper_noun_cer": null,
+            "directed_emotion": "surprise",
+            "detected_emotion": "surprise",
+            "ser_emotion": "surprise",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 240.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L9",
+            "transcript_match": true,
+            "wer": 0.024,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 159.2,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "L1",
+            "type": "pacing",
+            "detail": "198.3 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L3",
+            "type": "pacing",
+            "detail": "219.7 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L5",
+            "type": "pacing",
+            "detail": "204.3 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L8",
+            "type": "pacing",
+            "detail": "240.0 wpm is outside the 110-180 band.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "198.3 wpm is outside the 110-180 band.",
+            "219.7 wpm is outside the 110-180 band.",
+            "204.3 wpm is outside the 110-180 band.",
+            "240.0 wpm is outside the 110-180 band."
+          ],
+          "flagged_line_ids": [
+            "L1",
+            "L3",
+            "L5",
+            "L8"
+          ]
+        },
+        "lufs": null,
+        "render": "silver-blaze.wav",
+        "duration_s": 58.65,
+        "timeline": [
+          {
+            "line_id": "L1",
+            "character": "Inspector Gregory",
+            "text": "The horse is gone, Mr. Holmes, and the trainer is dead on the moor with his head beaten in.",
+            "start_s": 0.0,
+            "end_s": 5.75
+          },
+          {
+            "line_id": "L2",
+            "character": "Inspector Gregory",
+            "text": "I have telegraphed you because there is not a soul in Devonshire who can make sense of it.",
+            "start_s": 6.15,
+            "end_s": 12.65
+          },
+          {
+            "line_id": "L3",
+            "character": "Inspector Gregory",
+            "text": "Is there any point to which you would wish to draw my attention?",
+            "start_s": 13.05,
+            "end_s": 16.6
+          },
+          {
+            "line_id": "L4",
+            "character": "Sherlock Holmes",
+            "text": "To the curious incident of the dog in the night time.",
+            "start_s": 17.0,
+            "end_s": 21.55
+          },
+          {
+            "line_id": "L5",
+            "character": "Inspector Gregory",
+            "text": "The dog did nothing in the night time.",
+            "start_s": 21.95,
+            "end_s": 24.3
+          },
+          {
+            "line_id": "L6",
+            "character": "Sherlock Holmes",
+            "text": "That was the curious incident.",
+            "start_s": 24.7,
+            "end_s": 26.95
+          },
+          {
+            "line_id": "L7",
+            "character": "Sherlock Holmes",
+            "text": "A dog was kept in the stables, and yet, though someone had been in and fetched out a horse, he had not barked. Whoever came was someone the dog knew well.",
+            "start_s": 27.35,
+            "end_s": 39.25
+          },
+          {
+            "line_id": "L8",
+            "character": "Inspector Gregory",
+            "text": "You mean that the thief was one of our own people.",
+            "start_s": 39.65,
+            "end_s": 42.4
+          },
+          {
+            "line_id": "L9",
+            "character": "Sherlock Holmes",
+            "text": "I mean that we shall find Silver Blaze alive, and that the man who took him never meant murder at all. But something happened on that moor that he did not plan, and he has been running from it ever since.",
+            "start_s": 42.8,
+            "end_s": 58.25
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [],
+        "regenerated_line_ids": [],
+        "sfx_matches": [
+          {
+            "after_line_id": "L2",
+            "description": "A faint telegraph sound clicks briefly, then fades beneath the room tone.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L4",
+            "description": "The wind drops away for a pointed moment of silence.",
+            "matched_asset": "wind_howl.wav",
+            "score": 0.5,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L6",
+            "description": "A dog collar gives a faint metallic jingle in the imagined stable, but no bark follows.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L9",
+            "description": "A distant horse gallops across wet ground and disappears into the moor wind.",
+            "matched_asset": "wind_howl.wav",
+            "score": 0.48,
+            "method": "lexical"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "L1",
+            "mood": "Low strings establish grim Victorian mystery and danger on the moor.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L4",
+            "mood": "Sparse plucked strings introduce the central clue with restrained curiosity.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L7",
+            "mood": "A subtle analytical pulse gathers as Holmes connects the evidence.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L9",
+            "mood": "Dark strings swell beneath the revelation, ending on an unresolved, ominous chord.",
+            "matched_bed": "tension_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Inspector Gregory",
+            "lines": 5,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Sherlock Holmes",
+            "lines": 4,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [
+          {
+            "line_id": null,
+            "term": "Holmes",
+            "ipa": "ho\u028amz",
+            "respelling": "HOHMZ"
+          }
+        ],
+        "producer": {
+          "decision": "regenerate",
+          "confidence": "high",
+          "reasoning": "Regenerate all four flagged lines before release. Each sits in a high stakes beat, so the pacing defects carry meaningful story risk. L1 is moderately above the pacing band and also has conflicting emotion readings. L3 is substantially fast at 219.7 wpm despite matching the directed neutral emotion. L5 has both excessive speed and the most serious intelligibility issue, with WER 0.375. L8 is the fastest at 240.0 wpm and also has nonzero WER. The clean lines do not offset defects across four high tension beats. This supports the rule's decision not to publish the current render.",
+          "overruled_rule": false,
+          "regenerate_line_ids": [
+            "L1",
+            "L3",
+            "L5",
+            "L8"
+          ],
+          "basis": "model"
+        }
+      },
+      "render": "silver-blaze.wav",
+      "render_fixed": "silver-blaze-fixed.wav",
+      "cover": "/shares/afc97fabffafbeac/cover.svg",
+      "duration_s": 58.65,
+      "rewrite": {
+        "target": "I mean that we shall find Silver Blaze alive, and that the man who took him never meant murder at all. But something happened on that moor that he did not plan, and he has been running from it ever since.",
+        "rewrite": "I mean that he entered the stable as no thief. Silver Blaze is alive, and the man who led him out had no thought of murder. The question is not why they went onto the moor, but what awaited them there.",
+        "rationale": "The revision withholds Holmes's full deduction, reverses the apparent theft, and ends on the more ominous mystery waiting on the moor.",
+        "source": "live"
+      }
+    },
+    "942560a6da9ea3ecf2ada8e3c3aa957795476e293580804c14aa807921e5d312": {
+      "title": "The Dancing Men: the cipher",
+      "text": "My wife has begged me never to ask, and I have kept my word for a year. But these figures are chalked on my own windowsill, and now she will not leave the house. Little dancing men. Children's scrawls, you would say. I would not say so at all. This is a cipher, and whoever wrote it means to be understood by one person only. Every language of that kind can be broken, given enough of it. Then break it, and tell me what it says. It says that she is to come. And the next one, chalked two nights later, says that he is prepared. Mr. Cubitt, I must ask you to take the very next train back, and I must ask you not to leave your wife alone for one hour after you arrive. You frighten me. I mean to. We are already two days behind a man who has stopped asking.",
+      "analysis": {
+        "beats": [
+          {
+            "index": 1,
+            "summary": "A husband reveals that he has honored his wife's plea for silence for a year, establishing loyalty, secrecy, and strain.",
+            "valence": -0.25,
+            "tension": 0.5
+          },
+          {
+            "index": 2,
+            "summary": "The dancing figures appear on the family windowsill, turning a private mystery into an immediate intrusion.",
+            "valence": -0.5,
+            "tension": 0.68
+          },
+          {
+            "index": 3,
+            "summary": "The figures are identified as a cipher meant for a single recipient, implying deliberate contact with the wife.",
+            "valence": -0.58,
+            "tension": 0.77
+          },
+          {
+            "index": 4,
+            "summary": "The first message is decoded as a summons for the wife to come, confirming that the threat or caller knows how to reach her.",
+            "valence": -0.72,
+            "tension": 0.86
+          },
+          {
+            "index": 5,
+            "summary": "A second message says an unnamed man is prepared, escalating the summons into a poised action.",
+            "valence": -0.84,
+            "tension": 0.93
+          },
+          {
+            "index": 6,
+            "summary": "Cubitt is ordered home immediately and warned not to leave his wife alone, closing on the revelation that the adversary has moved beyond negotiation.",
+            "valence": -0.95,
+            "tension": 1.0
+          }
+        ],
+        "cliffhanger": {
+          "band": "Strong",
+          "strength_0_100": 91,
+          "rationale": "Relative to a routine mystery reveal, this ending is strong because the cipher has already been partly solved, the danger is personal, and the response must be immediate. The final line reframes the unseen man as active rather than merely threatening, while withholding what he intends to do. The urgency is especially effective for audio because the exchange accelerates through short commands and ends on a compact menace.",
+          "citations": [
+            "It says that she is to come.",
+            "And the next one, chalked two nights later, says that he is prepared.",
+            "I must ask you not to leave your wife alone for one hour after you arrive.",
+            "We are already two days behind a man who has stopped asking."
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "Across the rapid dialogue after the cipher is identified",
+            "issue": "Speaker changes are untagged. On the page, context may distinguish Cubitt from the investigator, but an audio listener could briefly lose track of who decoded the messages and who is frightened.",
+            "severity": "medium"
+          },
+          {
+            "location": "The phrase \"she is to come\"",
+            "issue": "The destination and intended recipient are withheld simultaneously. The mystery is useful, but one small spatial cue could clarify whether she is being summoned outside, to a meeting place, or back to someone from her past.",
+            "severity": "low"
+          },
+          {
+            "location": "The phrase \"he is prepared\"",
+            "issue": "The pronoun introduces an unnamed male threat without clarifying what he is prepared to do. This creates menace, but paired with the unclear destination it risks feeling abstract rather than visual.",
+            "severity": "medium"
+          },
+          {
+            "location": "The final statement about being \"two days behind\"",
+            "issue": "The exact inference behind the two day delay is not explicit. A listener may wonder whether the second message was discovered late, whether travel consumed the time, or whether the investigator delayed decoding it.",
+            "severity": "low"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "Dialogue clarity for audio",
+            "suggestion": "Add one or two brief speaker anchors at the critical handoffs, such as \"Cubitt leaned forward\" before \"Then break it\" and \"the investigator said\" before the order to take the next train."
+          },
+          {
+            "target": "The decoded summons",
+            "suggestion": "Give one concrete fragment from the cipher, even if the full destination remains hidden. For example, clarify that the wife is ordered to meet, return, or step outside. This preserves mystery while making the danger easier to picture."
+          },
+          {
+            "target": "The second message",
+            "suggestion": "Sharpen \"he is prepared\" with a reaction or interpretive detail. A pause, a change in the investigator's voice, or a note that the wording signals action would make the escalation land harder without revealing the plan."
+          },
+          {
+            "target": "Final urgency",
+            "suggestion": "Clarify why they are two days behind in a few words, such as noting when the second message appeared or when it was brought for decoding."
+          },
+          {
+            "target": "Closing image",
+            "suggestion": "Consider ending with a brief physical image of the empty house, the chalked figures, or the wife alone at a window. The current final line is strong, but one concrete image could make the threat more memorable in audio."
+          }
+        ],
+        "arc_name": "Tragedy",
+        "hook_score_0_100": 93,
+        "consistency": {
+          "arc": "Tragedy",
+          "fit": 0.99,
+          "stability": 1.0,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "My wife has begged me never to ask, and I have kept my word for a year.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "My wife has begged me never to ask, and I have kept my word for a year.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "But these figures are chalked on my own windowsill, and now she will not leave the house.",
+            "payoff": null,
+            "status": "open"
+          }
+        ]
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Hilton Cubitt",
+            "voice_id": "alloy",
+            "casting_rationale": "A grounded English baritone with plainspoken warmth, mounting dread, and the urgency of a devoted husband. Voice 'warm_english_baritone' is not available on this account, so the cast resolved to 'alloy'."
+          },
+          {
+            "name": "Sherlock Holmes",
+            "voice_id": "ash",
+            "casting_rationale": "A crisp, controlled English tenor whose analytical restraint sharpens into unmistakable alarm. Voice 'precise_english_tenor' is not available on this account, so the cast resolved to 'ash'."
+          }
+        ],
+        "lines": [
+          {
+            "id": "L01",
+            "character": "Hilton Cubitt",
+            "text": "My wife has begged me never to ask, and I have kept my word for a year.",
+            "emotion": "sad",
+            "delivery": "Low and confessional, with a slight pause before admitting how long he has stayed silent.",
+            "audio_tags": [
+              "close_mic",
+              "quiet_room_tone",
+              "restrained_breath"
+            ]
+          },
+          {
+            "id": "L02",
+            "character": "Hilton Cubitt",
+            "text": "But these figures are chalked on my own windowsill, and now she will not leave the house.",
+            "emotion": "fear",
+            "delivery": "Tighten the pace as private concern becomes an immediate threat.",
+            "audio_tags": [
+              "paper_handling",
+              "faint_fireplace",
+              "voice_tremor"
+            ]
+          },
+          {
+            "id": "L03",
+            "character": "Sherlock Holmes",
+            "text": "Little dancing men.",
+            "emotion": "neutral",
+            "delivery": "Soft, intent, and absorbed, as if naming a specimen under examination.",
+            "audio_tags": [
+              "brief_pause_before",
+              "paper_inspection",
+              "dry_close_voice"
+            ]
+          },
+          {
+            "id": "L04",
+            "character": "Hilton Cubitt",
+            "text": "Children's scrawls, you would say.",
+            "emotion": "sad",
+            "delivery": "Tentative and hopeful, inviting a harmless explanation he does not truly believe.",
+            "audio_tags": [
+              "uneasy_exhale",
+              "subdued_room_tone"
+            ]
+          },
+          {
+            "id": "L05",
+            "character": "Sherlock Holmes",
+            "text": "I would not say so at all. This is a cipher, and whoever wrote it means to be understood by one person only.",
+            "emotion": "neutral",
+            "delivery": "Precise and decisive, emphasizing cipher and one person only without theatricality.",
+            "audio_tags": [
+              "measured_pacing",
+              "paper_tap",
+              "analytical_focus"
+            ]
+          },
+          {
+            "id": "L06",
+            "character": "Sherlock Holmes",
+            "text": "Every language of that kind can be broken, given enough of it.",
+            "emotion": "neutral",
+            "delivery": "Calmly assured, with the final phrase carrying a note of caution.",
+            "audio_tags": [
+              "quiet_confidence",
+              "faint_clock_tick"
+            ]
+          },
+          {
+            "id": "L07",
+            "character": "Hilton Cubitt",
+            "text": "Then break it, and tell me what it says.",
+            "emotion": "angry",
+            "delivery": "Urgent rather than hostile, the words forced out by helpless frustration.",
+            "audio_tags": [
+              "chair_shift",
+              "sharpened_volume",
+              "strained_breath"
+            ]
+          },
+          {
+            "id": "L08",
+            "character": "Sherlock Holmes",
+            "text": "It says that she is to come.",
+            "emotion": "fear",
+            "delivery": "Grave and spare, with a short pause before come.",
+            "audio_tags": [
+              "clock_tick_foreground",
+              "low_room_hush",
+              "ominous_pause"
+            ]
+          },
+          {
+            "id": "L09",
+            "character": "Sherlock Holmes",
+            "text": "And the next one, chalked two nights later, says that he is prepared.",
+            "emotion": "fear",
+            "delivery": "Controlled but darker, stressing he and prepared as the danger takes shape.",
+            "audio_tags": [
+              "paper_unfold",
+              "measured_emphasis",
+              "fireplace_fade"
+            ]
+          },
+          {
+            "id": "L10",
+            "character": "Sherlock Holmes",
+            "text": "Mr. Cubitt, I must ask you to take the very next train back, and I must ask you not to leave your wife alone for one hour after you arrive.",
+            "emotion": "fear",
+            "delivery": "Firm, rapid, and commanding, with no room for debate.",
+            "audio_tags": [
+              "urgent_pacing",
+              "chair_scrape",
+              "clock_tick_accelerated"
+            ]
+          },
+          {
+            "id": "L11",
+            "character": "Hilton Cubitt",
+            "text": "You frighten me.",
+            "emotion": "fear",
+            "delivery": "Barely above a whisper, stunned by the certainty in Holmes's warning.",
+            "audio_tags": [
+              "hushed_voice",
+              "shallow_breath",
+              "room_silence"
+            ]
+          },
+          {
+            "id": "L12",
+            "character": "Sherlock Holmes",
+            "text": "I mean to. We are already two days behind a man who has stopped asking.",
+            "emotion": "angry",
+            "delivery": "Cold and deliberate at first, then intensely urgent on the final sentence.",
+            "audio_tags": [
+              "hard_consonants",
+              "low_impact_sting",
+              "final_silence"
+            ]
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "L02",
+            "description": "A sheet of paper slides across a wooden desk, followed by the faint scrape of a fingertip tracing chalk figures."
+          },
+          {
+            "after_line_id": "L07",
+            "description": "A chair shifts abruptly as Cubitt leans forward."
+          },
+          {
+            "after_line_id": "L09",
+            "description": "A mantel clock ticks into sudden prominence beneath the silence."
+          },
+          {
+            "after_line_id": "L12",
+            "description": "A distant steam train whistle sounds, then cuts to silence."
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "L01",
+            "mood": "Sparse low strings, restrained and uneasy beneath the confession."
+          },
+          {
+            "at_line_id": "L08",
+            "mood": "A dark sustained cello tone enters as the decoded message is revealed."
+          },
+          {
+            "at_line_id": "L10",
+            "mood": "Muted rhythmic pulse builds urgency without overpowering the warning."
+          },
+          {
+            "at_line_id": "L12",
+            "mood": "A brief ominous chord resolves into unresolved silence."
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "L01",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 217.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L02",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 156.9,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L03",
+            "transcript_match": true,
+            "wer": 0.333,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 70.6,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L04",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 89.6,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L05",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 172.5,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L06",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 148.5,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L07",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "angry",
+            "detected_emotion": "angry",
+            "ser_emotion": "angry",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 130.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L08",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 115.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L09",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 122.8,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L10",
+            "transcript_match": true,
+            "wer": 0.1,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 159.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L11",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "fear",
+            "emotion_agreement": true,
+            "wpm": 133.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L12",
+            "transcript_match": true,
+            "wer": 0.133,
+            "proper_noun_cer": null,
+            "directed_emotion": "angry",
+            "detected_emotion": "angry",
+            "ser_emotion": "angry",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 125.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "L01",
+            "type": "pacing",
+            "detail": "217.0 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L03",
+            "type": "pacing",
+            "detail": "70.6 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L04",
+            "type": "pacing",
+            "detail": "89.6 wpm is outside the 110-180 band.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "217.0 wpm is outside the 110-180 band.",
+            "70.6 wpm is outside the 110-180 band.",
+            "89.6 wpm is outside the 110-180 band."
+          ],
+          "flagged_line_ids": [
+            "L01",
+            "L03",
+            "L04"
+          ]
+        },
+        "lufs": null,
+        "render": "dancing-men.wav",
+        "duration_s": 68.75,
+        "timeline": [
+          {
+            "line_id": "L01",
+            "character": "Hilton Cubitt",
+            "text": "My wife has begged me never to ask, and I have kept my word for a year.",
+            "start_s": 0.0,
+            "end_s": 4.7
+          },
+          {
+            "line_id": "L02",
+            "character": "Hilton Cubitt",
+            "text": "But these figures are chalked on my own windowsill, and now she will not leave the house.",
+            "start_s": 5.1,
+            "end_s": 11.6
+          },
+          {
+            "line_id": "L03",
+            "character": "Sherlock Holmes",
+            "text": "Little dancing men.",
+            "start_s": 12.0,
+            "end_s": 14.55
+          },
+          {
+            "line_id": "L04",
+            "character": "Hilton Cubitt",
+            "text": "Children's scrawls, you would say.",
+            "start_s": 14.95,
+            "end_s": 18.3
+          },
+          {
+            "line_id": "L05",
+            "character": "Sherlock Holmes",
+            "text": "I would not say so at all. This is a cipher, and whoever wrote it means to be understood by one person only.",
+            "start_s": 18.7,
+            "end_s": 26.7
+          },
+          {
+            "line_id": "L06",
+            "character": "Sherlock Holmes",
+            "text": "Every language of that kind can be broken, given enough of it.",
+            "start_s": 27.1,
+            "end_s": 31.95
+          },
+          {
+            "line_id": "L07",
+            "character": "Hilton Cubitt",
+            "text": "Then break it, and tell me what it says.",
+            "start_s": 32.35,
+            "end_s": 36.5
+          },
+          {
+            "line_id": "L08",
+            "character": "Sherlock Holmes",
+            "text": "It says that she is to come.",
+            "start_s": 36.9,
+            "end_s": 40.55
+          },
+          {
+            "line_id": "L09",
+            "character": "Sherlock Holmes",
+            "text": "And the next one, chalked two nights later, says that he is prepared.",
+            "start_s": 40.95,
+            "end_s": 47.3
+          },
+          {
+            "line_id": "L10",
+            "character": "Sherlock Holmes",
+            "text": "Mr. Cubitt, I must ask you to take the very next train back, and I must ask you not to leave your wife alone for one hour after you arrive.",
+            "start_s": 47.7,
+            "end_s": 59.0
+          },
+          {
+            "line_id": "L11",
+            "character": "Hilton Cubitt",
+            "text": "You frighten me.",
+            "start_s": 59.4,
+            "end_s": 60.75
+          },
+          {
+            "line_id": "L12",
+            "character": "Sherlock Holmes",
+            "text": "I mean to. We are already two days behind a man who has stopped asking.",
+            "start_s": 61.15,
+            "end_s": 68.35
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [],
+        "regenerated_line_ids": [],
+        "sfx_matches": [
+          {
+            "after_line_id": "L02",
+            "description": "A sheet of paper slides across a wooden desk, followed by the faint scrape of a fingertip tracing chalk figures.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L07",
+            "description": "A chair shifts abruptly as Cubitt leans forward.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L09",
+            "description": "A mantel clock ticks into sudden prominence beneath the silence.",
+            "matched_asset": "clock_chime.wav",
+            "score": 0.5,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L12",
+            "description": "A distant steam train whistle sounds, then cuts to silence.",
+            "matched_asset": "train_whistle.wav",
+            "score": 0.7,
+            "method": "lexical"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "L01",
+            "mood": "Sparse low strings, restrained and uneasy beneath the confession.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L08",
+            "mood": "A dark sustained cello tone enters as the decoded message is revealed.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L10",
+            "mood": "Muted rhythmic pulse builds urgency without overpowering the warning.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L12",
+            "mood": "A brief ominous chord resolves into unresolved silence.",
+            "matched_bed": "tension_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Hilton Cubitt",
+            "lines": 5,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Sherlock Holmes",
+            "lines": 7,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [],
+        "producer": {
+          "decision": "regenerate",
+          "confidence": "high",
+          "reasoning": "Regenerate L03. It is a high stakes beat with 0.333 WER and a very slow 70.6 WPM, so both intelligibility and pacing could undermine the tension. I am overruling the blanket hold. L01 is low stakes, has zero WER, and matches the directed emotion in the prosody reading, so its fast pace does not justify blocking release. L04 is slow, but zero WER and matching sad prosody make that pace defensible for the performance despite the audio LLM reading it as neutral. The overall loudness is acceptable based on the supplied measurement.",
+          "overruled_rule": false,
+          "regenerate_line_ids": [
+            "L03"
+          ],
+          "basis": "model"
+        }
+      },
+      "render": "dancing-men.wav",
+      "render_fixed": "dancing-men-fixed.wav",
+      "cover": "/shares/942560a6da9ea3ec/cover.svg",
+      "duration_s": 68.75,
+      "rewrite": {
+        "target": "It says that she is to come. And the next one, chalked two nights later, says that he is prepared.",
+        "rewrite": "The first is a summons. The second, chalked two nights later, is not meant for her at all. It is meant for the man who has been watching the house.",
+        "rationale": "The revision turns the cipher into evidence of an unseen watcher while withholding his method and intent, widening the unanswered threat before the urgent warning.",
+        "source": "live"
+      }
+    },
+    "b59885d074113d4879141ce94a904c24fe822d9562ef1a605cdb72906670e044": {
+      "title": "The Final Problem: Reichenbach",
+      "text": "You have probably never heard of Professor Moriarty. He is the Napoleon of crime, Watson. He is the organiser of half that is evil and of nearly all that is undetected in this great city. And you have crossed him. I have done more than cross him. In three days the net closes, and he knows it. He came to my rooms this morning and stood exactly where you are standing. What did he say? He said that if I was clever enough to bring destruction upon him, I might rest assured that I should do as much myself. I told him that I would cheerfully accept the terms. Holmes, come away. Leave England until it is done. The fall of Reichenbach is a fearful place, Watson, and I have a feeling I shall see it before the week is out. But do not look so grave. We have had many happy days, and I would not exchange one of them.",
+      "analysis": {
+        "beats": [
+          {
+            "index": 1,
+            "summary": "Holmes introduces Moriarty as the hidden architect of London crime, sharply expanding the scale of the threat.",
+            "valence": -0.55,
+            "tension": 0.68
+          },
+          {
+            "index": 2,
+            "summary": "Holmes reveals that Moriarty's defeat is only three days away and that Moriarty knows the trap is closing.",
+            "valence": 0.1,
+            "tension": 0.82
+          },
+          {
+            "index": 3,
+            "summary": "Moriarty's personal visit and threat turn the strategic conflict into an immediate danger to Holmes.",
+            "valence": -0.72,
+            "tension": 0.94
+          },
+          {
+            "index": 4,
+            "summary": "Holmes calmly accepts mutual destruction, projecting courage but also fatalism.",
+            "valence": -0.42,
+            "tension": 0.96
+          },
+          {
+            "index": 5,
+            "summary": "Watson urges escape, exposing fear and loyalty while offering a brief possibility of survival.",
+            "valence": -0.18,
+            "tension": 0.88
+          },
+          {
+            "index": 6,
+            "summary": "Holmes predicts Reichenbach and closes with gratitude for their shared happiness, giving the scene the emotional shape of a farewell.",
+            "valence": -0.78,
+            "tension": 0.91
+          }
+        ],
+        "cliffhanger": {
+          "band": "Strong",
+          "strength_0_100": 91,
+          "rationale": "Strong relative to a typical chapter ending because the conflict has a three day deadline, Moriarty has issued a direct threat of mutual destruction, and Holmes names a fearful location where he expects to arrive before the week ends. The final reflection on happy days sounds like a farewell, leaving both his survival and the coming confrontation unresolved.",
+          "citations": [
+            "In three days the net closes, and he knows it.",
+            "I might rest assured that I should do as much myself.",
+            "I have a feeling I shall see it before the week is out.",
+            "We have had many happy days, and I would not exchange one of them."
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "Throughout the dialogue",
+            "issue": "There are no speaker labels or action cues. An audio listener may briefly lose track of whether Holmes or Watson is speaking, especially around the exchange about crossing Moriarty.",
+            "severity": "high"
+          },
+          {
+            "location": "Opening sentence",
+            "issue": "The claim that Watson has probably never heard of Moriarty lacks context and may feel abrupt if this follows material in which Watson has encountered the name or the investigation.",
+            "severity": "medium"
+          },
+          {
+            "location": "Reference to Reichenbach",
+            "issue": "Holmes suddenly names the fall of Reichenbach without explaining why that distant place is connected to Moriarty or the three day deadline.",
+            "severity": "medium"
+          },
+          {
+            "location": "The net closes in three days",
+            "issue": "The nature of the net is unspecified, so the audience understands the deadline but not what action or evidence will actually defeat Moriarty.",
+            "severity": "low"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "Speaker clarity",
+            "suggestion": "Add sparse dialogue tags or vocal actions at each turn, particularly before \u201cAnd you have crossed him,\u201d \u201cWhat did he say?\u201d and \u201cHolmes, come away.\u201d"
+          },
+          {
+            "target": "Moriarty's visit",
+            "suggestion": "Add one concrete sensory detail from the encounter, such as Moriarty's stillness, voice, or position by the fire, to make the threat feel present rather than summarized."
+          },
+          {
+            "target": "Three day deadline",
+            "suggestion": "Give one concise detail about what closes the net, such as arrests, documents, or coordinated police action, without fully revealing Holmes's plan."
+          },
+          {
+            "target": "Reichenbach transition",
+            "suggestion": "Insert a brief connective line explaining why Holmes associates Moriarty with Reichenbach, or frame the name as an uncanny intuition that Watson also finds puzzling."
+          },
+          {
+            "target": "Farewell emotion",
+            "suggestion": "Give Watson a small physical reaction before Holmes's final reassurance so the closing tenderness lands as a response to visible fear."
+          }
+        ],
+        "arc_name": "Tragedy",
+        "hook_score_0_100": 93,
+        "consistency": {
+          "arc": "Tragedy",
+          "fit": 0.35,
+          "stability": 0.5,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "You have probably never heard of Professor Moriarty.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "You have probably never heard of Professor Moriarty.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "You have probably never heard of Professor Moriarty.",
+            "payoff": null,
+            "status": "open"
+          }
+        ]
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Sherlock Holmes",
+            "voice_id": "alloy",
+            "casting_rationale": "A precise, cool baritone conveys formidable intellect, controlled danger, and quiet acceptance of fate. Voice 'holmes_cool_tenor' is not available on this account, so the cast resolved to 'alloy'."
+          },
+          {
+            "name": "Dr. John Watson",
+            "voice_id": "ash",
+            "casting_rationale": "A warm, grounded tenor provides emotional openness, loyalty, and a strong contrast to Holmes's reserve. Voice 'watson_warm_baritone' is not available on this account, so the cast resolved to 'ash'."
+          }
+        ],
+        "lines": [
+          {
+            "id": "L01",
+            "character": "Sherlock Holmes",
+            "text": "You have probably never heard of Professor Moriarty.",
+            "emotion": "neutral",
+            "delivery": "Quietly measured, introducing the name with ominous significance.",
+            "audio_tags": [
+              "low voice",
+              "deliberate pause after Moriarty"
+            ]
+          },
+          {
+            "id": "L02",
+            "character": "Sherlock Holmes",
+            "text": "He is the Napoleon of crime, Watson.",
+            "emotion": "fear",
+            "delivery": "Controlled and grave, stressing Napoleon of crime without melodrama.",
+            "audio_tags": [
+              "hushed emphasis",
+              "subtle room ambience"
+            ]
+          },
+          {
+            "id": "L03",
+            "character": "Sherlock Holmes",
+            "text": "He is the organiser of half that is evil and of nearly all that is undetected in this great city.",
+            "emotion": "disgust",
+            "delivery": "Analytical and clipped, with restrained contempt beneath the precision.",
+            "audio_tags": [
+              "measured cadence",
+              "fireplace crackle"
+            ]
+          },
+          {
+            "id": "L04",
+            "character": "Dr. John Watson",
+            "text": "And you have crossed him.",
+            "emotion": "fear",
+            "delivery": "Low and incredulous, as the danger becomes personal.",
+            "audio_tags": [
+              "sharp intake of breath",
+              "brief pause"
+            ]
+          },
+          {
+            "id": "L05",
+            "character": "Sherlock Holmes",
+            "text": "I have done more than cross him.",
+            "emotion": "neutral",
+            "delivery": "Calmly corrective, with a trace of grim satisfaction.",
+            "audio_tags": [
+              "firm emphasis",
+              "close microphone presence"
+            ]
+          },
+          {
+            "id": "L06",
+            "character": "Sherlock Holmes",
+            "text": "In three days the net closes, and he knows it.",
+            "emotion": "happy",
+            "delivery": "Quietly triumphant, but never relaxed.",
+            "audio_tags": [
+              "restrained confidence",
+              "clock ticking softly"
+            ]
+          },
+          {
+            "id": "L07",
+            "character": "Sherlock Holmes",
+            "text": "He came to my rooms this morning and stood exactly where you are standing.",
+            "emotion": "fear",
+            "delivery": "Intimate and chilling, slowing on exactly where you are standing.",
+            "audio_tags": [
+              "ominous pause",
+              "chair creak"
+            ]
+          },
+          {
+            "id": "L08",
+            "character": "Dr. John Watson",
+            "text": "What did he say?",
+            "emotion": "fear",
+            "delivery": "Urgent and hushed, barely containing alarm.",
+            "audio_tags": [
+              "quick breath",
+              "room tone drops"
+            ]
+          },
+          {
+            "id": "L09",
+            "character": "Sherlock Holmes",
+            "text": "He said that if I was clever enough to bring destruction upon him, I might rest assured that I should do as much myself.",
+            "emotion": "neutral",
+            "delivery": "Recount the threat with icy composure and exact diction.",
+            "audio_tags": [
+              "cold delivery",
+              "faint clock ticking"
+            ]
+          },
+          {
+            "id": "L10",
+            "character": "Sherlock Holmes",
+            "text": "I told him that I would cheerfully accept the terms.",
+            "emotion": "happy",
+            "delivery": "Dryly amused, with fearless finality on accept the terms.",
+            "audio_tags": [
+              "faint ironic smile",
+              "fire crackle"
+            ]
+          },
+          {
+            "id": "L11",
+            "character": "Dr. John Watson",
+            "text": "Holmes, come away.",
+            "emotion": "fear",
+            "delivery": "Immediate and heartfelt, allowing professional restraint to break.",
+            "audio_tags": [
+              "voice tight with concern",
+              "chair shifts"
+            ]
+          },
+          {
+            "id": "L12",
+            "character": "Dr. John Watson",
+            "text": "Leave England until it is done.",
+            "emotion": "fear",
+            "delivery": "Pleading but practical, spoken with urgent loyalty.",
+            "audio_tags": [
+              "rising urgency",
+              "soft fabric movement"
+            ]
+          },
+          {
+            "id": "L13",
+            "character": "Sherlock Holmes",
+            "text": "The fall of Reichenbach is a fearful place, Watson, and I have a feeling I shall see it before the week is out.",
+            "emotion": "sad",
+            "delivery": "Distant and prophetic, as though glimpsing an unavoidable destination.",
+            "audio_tags": [
+              "soft reflective tone",
+              "faint imagined waterfall"
+            ]
+          },
+          {
+            "id": "L14",
+            "character": "Sherlock Holmes",
+            "text": "But do not look so grave.",
+            "emotion": "happy",
+            "delivery": "Gently reassuring, with affectionate humor softening the warning.",
+            "audio_tags": [
+              "small warm smile",
+              "music begins to lift"
+            ]
+          },
+          {
+            "id": "L15",
+            "character": "Sherlock Holmes",
+            "text": "We have had many happy days, and I would not exchange one of them.",
+            "emotion": "sad",
+            "delivery": "Tender and sincere, ending quietly with complete acceptance.",
+            "audio_tags": [
+              "voice softens",
+              "long final pause",
+              "fireplace crackle"
+            ]
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": null,
+            "description": "A quiet Victorian sitting room with a low fireplace, faint clock ticking, and muted London traffic beyond the windows."
+          },
+          {
+            "after_line_id": "L07",
+            "description": "A subtle floorboard creak suggests the remembered presence of Moriarty in the room."
+          },
+          {
+            "after_line_id": "L12",
+            "description": "The room ambience fades as a distant, spectral waterfall slowly emerges."
+          },
+          {
+            "after_line_id": "L15",
+            "description": "Hold the fireplace and distant waterfall together for several seconds, then fade to silence."
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "L01",
+            "mood": "Sparse low strings introduce restrained menace."
+          },
+          {
+            "at_line_id": "L06",
+            "mood": "A quiet pulse adds momentum as Holmes reveals that his plan is nearing completion."
+          },
+          {
+            "at_line_id": "L13",
+            "mood": "Dark strings widen into a tragic, prophetic theme."
+          },
+          {
+            "at_line_id": "L14",
+            "mood": "The theme warms briefly with gentle piano and subdued strings."
+          },
+          {
+            "at_line_id": "L15",
+            "mood": "A bittersweet final chord sustains beneath Holmes's last words and fades slowly."
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "L01",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 97.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L02",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": 0.167,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 123.5,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L03",
+            "transcript_match": true,
+            "wer": 0.05,
+            "proper_noun_cer": null,
+            "directed_emotion": "disgust",
+            "detected_emotion": "disgust",
+            "ser_emotion": "disgust",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 156.9,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L04",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 101.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L05",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 158.5,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L06",
+            "transcript_match": true,
+            "wer": 0.1,
+            "proper_noun_cer": null,
+            "directed_emotion": "happy",
+            "detected_emotion": "happy",
+            "ser_emotion": "happy",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 144.6,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L07",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 163.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L08",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 94.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L09",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 180.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L10",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "happy",
+            "detected_emotion": "happy",
+            "ser_emotion": "happy",
+            "audiollm_emotion": "happy",
+            "emotion_agreement": true,
+            "wpm": 173.9,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L11",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": 0.167,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 75.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L12",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 141.2,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L13",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": 0.167,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "fear",
+            "emotion_agreement": true,
+            "wpm": 210.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L14",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "happy",
+            "detected_emotion": "happy",
+            "ser_emotion": "happy",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 144.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L15",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 215.4,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "L01",
+            "type": "pacing",
+            "detail": "97.0 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L04",
+            "type": "pacing",
+            "detail": "101.7 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L08",
+            "type": "pacing",
+            "detail": "94.1 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L11",
+            "type": "pacing",
+            "detail": "75.0 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L13",
+            "type": "pacing",
+            "detail": "210.7 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L15",
+            "type": "pacing",
+            "detail": "215.4 wpm is outside the 110-180 band.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "97.0 wpm is outside the 110-180 band.",
+            "101.7 wpm is outside the 110-180 band.",
+            "94.1 wpm is outside the 110-180 band.",
+            "75.0 wpm is outside the 110-180 band.",
+            "210.7 wpm is outside the 110-180 band.",
+            "215.4 wpm is outside the 110-180 band."
+          ],
+          "flagged_line_ids": [
+            "L01",
+            "L04",
+            "L08",
+            "L11",
+            "L13",
+            "L15"
+          ]
+        },
+        "lufs": null,
+        "render": "final-problem.wav",
+        "duration_s": 68.8,
+        "timeline": [
+          {
+            "line_id": "L01",
+            "character": "Sherlock Holmes",
+            "text": "You have probably never heard of Professor Moriarty.",
+            "start_s": 0.0,
+            "end_s": 4.95
+          },
+          {
+            "line_id": "L02",
+            "character": "Sherlock Holmes",
+            "text": "He is the Napoleon of crime, Watson.",
+            "start_s": 5.35,
+            "end_s": 8.75
+          },
+          {
+            "line_id": "L03",
+            "character": "Sherlock Holmes",
+            "text": "He is the organiser of half that is evil and of nearly all that is undetected in this great city.",
+            "start_s": 9.15,
+            "end_s": 16.8
+          },
+          {
+            "line_id": "L04",
+            "character": "Dr. John Watson",
+            "text": "And you have crossed him.",
+            "start_s": 17.2,
+            "end_s": 20.15
+          },
+          {
+            "line_id": "L05",
+            "character": "Sherlock Holmes",
+            "text": "I have done more than cross him.",
+            "start_s": 20.55,
+            "end_s": 23.2
+          },
+          {
+            "line_id": "L06",
+            "character": "Sherlock Holmes",
+            "text": "In three days the net closes, and he knows it.",
+            "start_s": 23.6,
+            "end_s": 27.75
+          },
+          {
+            "line_id": "L07",
+            "character": "Sherlock Holmes",
+            "text": "He came to my rooms this morning and stood exactly where you are standing.",
+            "start_s": 28.15,
+            "end_s": 33.3
+          },
+          {
+            "line_id": "L08",
+            "character": "Dr. John Watson",
+            "text": "What did he say?",
+            "start_s": 33.7,
+            "end_s": 36.25
+          },
+          {
+            "line_id": "L09",
+            "character": "Sherlock Holmes",
+            "text": "He said that if I was clever enough to bring destruction upon him, I might rest assured that I should do as much myself.",
+            "start_s": 36.65,
+            "end_s": 44.65
+          },
+          {
+            "line_id": "L10",
+            "character": "Sherlock Holmes",
+            "text": "I told him that I would cheerfully accept the terms.",
+            "start_s": 45.05,
+            "end_s": 48.5
+          },
+          {
+            "line_id": "L11",
+            "character": "Dr. John Watson",
+            "text": "Holmes, come away.",
+            "start_s": 48.9,
+            "end_s": 51.3
+          },
+          {
+            "line_id": "L12",
+            "character": "Dr. John Watson",
+            "text": "Leave England until it is done.",
+            "start_s": 51.7,
+            "end_s": 54.25
+          },
+          {
+            "line_id": "L13",
+            "character": "Sherlock Holmes",
+            "text": "The fall of Reichenbach is a fearful place, Watson, and I have a feeling I shall see it before the week is out.",
+            "start_s": 54.65,
+            "end_s": 61.2
+          },
+          {
+            "line_id": "L14",
+            "character": "Sherlock Holmes",
+            "text": "But do not look so grave.",
+            "start_s": 61.6,
+            "end_s": 64.1
+          },
+          {
+            "line_id": "L15",
+            "character": "Sherlock Holmes",
+            "text": "We have had many happy days, and I would not exchange one of them.",
+            "start_s": 64.5,
+            "end_s": 68.4
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [],
+        "regenerated_line_ids": [],
+        "sfx_matches": [
+          {
+            "after_line_id": null,
+            "description": "A quiet Victorian sitting room with a low fireplace, faint clock ticking, and muted London traffic beyond the windows.",
+            "matched_asset": "fire_crackle.wav",
+            "score": 0.46,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L07",
+            "description": "A subtle floorboard creak suggests the remembered presence of Moriarty in the room.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L12",
+            "description": "The room ambience fades as a distant, spectral waterfall slowly emerges.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L15",
+            "description": "Hold the fireplace and distant waterfall together for several seconds, then fade to silence.",
+            "matched_asset": "fire_crackle.wav",
+            "score": 0.47,
+            "method": "lexical"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "L01",
+            "mood": "Sparse low strings introduce restrained menace.",
+            "matched_bed": "tension_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L06",
+            "mood": "A quiet pulse adds momentum as Holmes reveals that his plan is nearing completion.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L13",
+            "mood": "Dark strings widen into a tragic, prophetic theme.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L14",
+            "mood": "The theme warms briefly with gentle piano and subdued strings.",
+            "matched_bed": "warmth_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L15",
+            "mood": "A bittersweet final chord sustains beneath Holmes's last words and fades slowly.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Sherlock Holmes",
+            "lines": 11,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Dr. John Watson",
+            "lines": 4,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [
+          {
+            "line_id": null,
+            "term": "Watson",
+            "ipa": "\u02c8w\u0252ts\u0259n",
+            "respelling": "WOT-suhn"
+          },
+          {
+            "line_id": null,
+            "term": "Holmes",
+            "ipa": "ho\u028amz",
+            "respelling": "HOHMZ"
+          }
+        ],
+        "producer": {
+          "decision": "regenerate",
+          "confidence": "medium",
+          "reasoning": "I am overruling the blanket hold in favor of targeted regeneration. L11 is extremely slow at 75.0 wpm on a high tension fear beat. L13 and L15 are extremely fast at 210.7 and 215.4 wpm on high stakes sad beats, creating a material risk that the emotional turns will feel rushed. L01, L04, and L08 are moderately slow, but they have zero WER and their prosodic readings match the directed emotions, so the measurements alone do not justify replacing them. The disagreement from the audio LLM is insufficient to outweigh the matching prosody readings.",
+          "overruled_rule": false,
+          "regenerate_line_ids": [
+            "L11",
+            "L13",
+            "L15"
+          ],
+          "basis": "model"
+        }
+      },
+      "render": "final-problem.wav",
+      "render_fixed": "final-problem-fixed.wav",
+      "cover": "/shares/b59885d074113d48/cover.svg",
+      "duration_s": 68.8,
+      "rewrite": {
+        "target": "The fall of Reichenbach is a fearful place, Watson, and I have a feeling I shall see it before the week is out. But do not look so grave. We have had many happy days, and I would not exchange one of them.",
+        "rewrite": "Holmes, come away. Leave England until it is done.\n\nI shall leave tonight, Watson, but not to escape him. Moriarty has chosen the place where this business must end.\n\nWhat place?\n\nHolmes looked toward the shuttered window. Before he could answer, three soft taps sounded upon the glass.",
+        "rationale": "The rewrite turns Holmes's retreat into a concealed counterstroke, then interrupts the answer with an unexplained signal that widens the suspense gap.",
+        "source": "live"
+      }
+    },
+    "2329aaf3e777481d4afd867da80563c5d0ac52a018671d269a0e47b36fc68e5b": {
+      "title": "A Scandal in Bohemia: the photograph",
+      "text": "You will find the photograph in a recess behind a sliding panel, just above the right bell pull. She went to it the instant she believed the house to be on fire. A woman will save the one thing she cannot replace. Then we have her. We have nothing at all. Listen. My dear Mr. Sherlock Holmes. You really did it very well. You took me in completely. I had been warned against you months ago. Yet you made me reveal what you wanted to know. She has gone. She has gone, and she has left the photograph behind her, and a letter in its place, and she is married to a better man than the king she is accused of threatening. The King may keep his crown. I should very much like to keep the letter.",
+      "analysis": {
+        "beats": [
+          {
+            "index": 1,
+            "summary": "Holmes confidently identifies the photograph's hiding place and explains how the false fire exposed it.",
+            "valence": 0.35,
+            "tension": 0.7
+          },
+          {
+            "index": 2,
+            "summary": "His declaration, \"Then we have her,\" creates a sharp sense of imminent victory and moral menace.",
+            "valence": -0.15,
+            "tension": 0.82
+          },
+          {
+            "index": 3,
+            "summary": "The victory collapses instantly with the revelation that the woman and photograph are gone.",
+            "valence": -0.65,
+            "tension": 0.92
+          },
+          {
+            "index": 4,
+            "summary": "Her letter reveals that she recognized Holmes's trap, despite being convincingly deceived at first.",
+            "valence": -0.25,
+            "tension": 0.86
+          },
+          {
+            "index": 5,
+            "summary": "She leaves the photograph, rejects the implied accusation of blackmail, and declares herself married to a better man than the King.",
+            "valence": 0.45,
+            "tension": 0.55
+          },
+          {
+            "index": 6,
+            "summary": "Holmes dismisses the royal reward and asks to keep her letter, ending on admiration, humility, and personal fascination.",
+            "valence": 0.55,
+            "tension": 0.28
+          }
+        ],
+        "cliffhanger": {
+          "band": "Moderate",
+          "strength_0_100": 64,
+          "rationale": "Relative to a threat based serialized ending, this closes the immediate problem rather than launching a new danger. Its pull comes from the reversal of Holmes's apparent victory and his emotionally suggestive final request. The mystery of why the letter matters to him adds resonance, but there is little urgent external action left unresolved.",
+          "citations": [
+            "\"Then we have her. We have nothing at all. Listen.\"",
+            "\"You took me in completely.\"",
+            "\"I should very much like to keep the letter.\""
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "Transition from \"Then we have her\" to \"We have nothing at all\"",
+            "issue": "The speaker and the physical discovery are not identified, so an audio listener may briefly miss who has realized the plan failed and what was found.",
+            "severity": "high"
+          },
+          {
+            "location": "Beginning of \"My dear Mr. Sherlock Holmes\"",
+            "issue": "The text shifts into a letter without an explicit cue such as \"he read aloud.\" In audio, the change may sound like a new live speaker entering the scene.",
+            "severity": "high"
+          },
+          {
+            "location": "References to \"the photograph,\" \"the King,\" and the alleged threat",
+            "issue": "The stakes depend on prior context. As a standalone passage, it is unclear what the photograph depicts, why the King fears it, and what the woman has supposedly threatened.",
+            "severity": "medium"
+          },
+          {
+            "location": "Final sentence about keeping the letter",
+            "issue": "The emotional significance is compelling but implicit. Without a reaction beat, some listeners may not register that Holmes values acknowledgment from the woman more than a royal reward.",
+            "severity": "low"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "Discovery reversal",
+            "suggestion": "Add one brief physical cue before \"We have nothing at all,\" such as the panel sliding open to reveal an empty recess and a folded letter."
+          },
+          {
+            "target": "Letter transition",
+            "suggestion": "Introduce the quoted letter with a clear audio friendly tag, such as \"Holmes unfolded the page and read aloud.\""
+          },
+          {
+            "target": "Speaker clarity",
+            "suggestion": "Add minimal dialogue attribution around the deduction, the King's response, and Holmes's final request. Avoid interrupting the rapid reversal with long exposition."
+          },
+          {
+            "target": "Standalone stakes",
+            "suggestion": "Insert a compact reminder that the photograph could compromise the King and that he believes the woman means to use it against him."
+          },
+          {
+            "target": "Final emotional beat",
+            "suggestion": "Give Holmes a small observable reaction before he asks for the letter, such as lowering the photograph or rereading her signature. This would clarify admiration without explaining it outright."
+          }
+        ],
+        "arc_name": "Man in a Hole",
+        "hook_score_0_100": 81,
+        "consistency": {
+          "arc": "Man in a Hole",
+          "fit": 0.88,
+          "stability": 1.0,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "You will find the photograph in a recess behind a sliding panel, just above the right bell pull.",
+            "payoff": "She has gone, and she has left the photograph behind her, and a letter in its place, and she is married to a better man ",
+            "status": "paid_off"
+          },
+          {
+            "setup": "You will find the photograph in a recess behind a sliding panel, just above the right bell pull.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "You will find the photograph in a recess behind a sliding panel, just above the right bell pull.",
+            "payoff": "She has gone, and she has left the photograph behind her, and a letter in its place, and she is married to a better man ",
+            "status": "paid_off"
+          }
+        ]
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Sherlock Holmes",
+            "voice_id": "alloy",
+            "casting_rationale": "A controlled British baritone conveys formidable logic, restraint, and the quiet humility of defeat. Voice 'holmes_precise_baritone' is not available on this account, so the cast resolved to 'alloy'."
+          },
+          {
+            "name": "The King",
+            "voice_id": "ash",
+            "casting_rationale": "A resonant, imperious bass suits royal confidence and makes his sudden disappointment more striking. Voice 'king_resonant_bass' is not available on this account, so the cast resolved to 'ash'."
+          },
+          {
+            "name": "Irene Adler",
+            "voice_id": "ballad",
+            "casting_rationale": "A poised contralto blends intelligence, warmth, and amused confidence, presenting Irene as Holmes's equal. Voice 'irene_poised_contralto' is not available on this account, so the cast resolved to 'ballad'."
+          }
+        ],
+        "lines": [
+          {
+            "id": "L01",
+            "character": "Sherlock Holmes",
+            "text": "You will find the photograph in a recess behind a sliding panel, just above the right bell pull.",
+            "emotion": "neutral",
+            "delivery": "Precise and assured, as if completing a proof.",
+            "audio_tags": [
+              "measured pace",
+              "quiet room tone",
+              "close microphone"
+            ]
+          },
+          {
+            "id": "L02",
+            "character": "Sherlock Holmes",
+            "text": "She went to it the instant she believed the house to be on fire. A woman will save the one thing she cannot replace.",
+            "emotion": "neutral",
+            "delivery": "Calmly explanatory, with subtle emphasis on cannot replace.",
+            "audio_tags": [
+              "analytical",
+              "slight pause between sentences"
+            ]
+          },
+          {
+            "id": "L03",
+            "character": "The King",
+            "text": "Then we have her.",
+            "emotion": "happy",
+            "delivery": "Low and triumphant, with absolute confidence.",
+            "audio_tags": [
+              "brief exhale",
+              "royal authority"
+            ]
+          },
+          {
+            "id": "L04",
+            "character": "Sherlock Holmes",
+            "text": "We have nothing at all. Listen.",
+            "emotion": "sad",
+            "delivery": "Quiet and clipped, allowing the failure to land before the command.",
+            "audio_tags": [
+              "restrained disappointment",
+              "short pause before Listen"
+            ]
+          },
+          {
+            "id": "L05",
+            "character": "Irene Adler",
+            "text": "My dear Mr. Sherlock Holmes. You really did it very well. You took me in completely.",
+            "emotion": "happy",
+            "delivery": "Read as the intimate voice of the letter, gracious and lightly amused.",
+            "audio_tags": [
+              "paper letter perspective",
+              "gentle warmth",
+              "subtle room reverb"
+            ]
+          },
+          {
+            "id": "L06",
+            "character": "Irene Adler",
+            "text": "I had been warned against you months ago. Yet you made me reveal what you wanted to know.",
+            "emotion": "surprise",
+            "delivery": "Admiring and candid, with a trace of wonder at having been outplayed.",
+            "audio_tags": [
+              "thoughtful pause",
+              "soft emphasis on reveal"
+            ]
+          },
+          {
+            "id": "L07",
+            "character": "Sherlock Holmes",
+            "text": "She has gone.",
+            "emotion": "sad",
+            "delivery": "Almost under his breath, with dawning certainty.",
+            "audio_tags": [
+              "hushed",
+              "brief silence afterward"
+            ]
+          },
+          {
+            "id": "L08",
+            "character": "Sherlock Holmes",
+            "text": "She has gone, and she has left the photograph behind her, and a letter in its place.",
+            "emotion": "surprise",
+            "delivery": "Controlled but shaken, assembling the facts as he speaks.",
+            "audio_tags": [
+              "slow realization",
+              "paper rustle underneath"
+            ]
+          },
+          {
+            "id": "L09",
+            "character": "Sherlock Holmes",
+            "text": "And she is married to a better man than the king she is accused of threatening.",
+            "emotion": "neutral",
+            "delivery": "Firm and morally certain, with restrained contempt on king.",
+            "audio_tags": [
+              "cool judgment",
+              "deliberate cadence"
+            ]
+          },
+          {
+            "id": "L10",
+            "character": "Sherlock Holmes",
+            "text": "The King may keep his crown.",
+            "emotion": "disgust",
+            "delivery": "Dry and dismissive, without raising his voice.",
+            "audio_tags": [
+              "cold restraint",
+              "short pause afterward"
+            ]
+          },
+          {
+            "id": "L11",
+            "character": "Sherlock Holmes",
+            "text": "I should very much like to keep the letter.",
+            "emotion": "happy",
+            "delivery": "Softly, with rare admiration and a faint private smile.",
+            "audio_tags": [
+              "gentle warmth",
+              "final reflective pause"
+            ]
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "L03",
+            "description": "A wooden panel slides open, followed by a brief search and the crisp unfolding of a letter."
+          },
+          {
+            "after_line_id": "L06",
+            "description": "Faint paper movement as Holmes lowers the letter and absorbs its meaning."
+          },
+          {
+            "after_line_id": "L11",
+            "description": "The letter is carefully folded and placed inside an inner coat pocket."
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "L01",
+            "mood": "Low, elegant strings create an atmosphere of intellectual certainty and restrained suspense."
+          },
+          {
+            "at_line_id": "L04",
+            "mood": "The harmony darkens as confidence gives way to revelation."
+          },
+          {
+            "at_line_id": "L05",
+            "mood": "A delicate piano motif enters beneath Irene's letter, poised and quietly playful."
+          },
+          {
+            "at_line_id": "L10",
+            "mood": "Warm strings replace the tension, underscoring Holmes's admiration and moral clarity."
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "L01",
+            "transcript_match": true,
+            "wer": 0.111,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 162.4,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L02",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "fear",
+            "emotion_agreement": true,
+            "wpm": 189.5,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L03",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "happy",
+            "detected_emotion": "happy",
+            "ser_emotion": "happy",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 111.6,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L04",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 105.9,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L05",
+            "transcript_match": true,
+            "wer": 0.125,
+            "proper_noun_cer": 0.067,
+            "directed_emotion": "happy",
+            "detected_emotion": "happy",
+            "ser_emotion": "happy",
+            "audiollm_emotion": "happy",
+            "emotion_agreement": true,
+            "wpm": 122.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L06",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "surprise",
+            "detected_emotion": "surprise",
+            "ser_emotion": "surprise",
+            "audiollm_emotion": "angry",
+            "emotion_agreement": true,
+            "wpm": 162.4,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L07",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 87.8,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L08",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "surprise",
+            "detected_emotion": "surprise",
+            "ser_emotion": "surprise",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 142.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L09",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 218.2,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L10",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "disgust",
+            "detected_emotion": "disgust",
+            "ser_emotion": "disgust",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 124.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L11",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "happy",
+            "detected_emotion": "happy",
+            "ser_emotion": "happy",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 211.8,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "L02",
+            "type": "pacing",
+            "detail": "189.5 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L04",
+            "type": "pacing",
+            "detail": "105.9 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L07",
+            "type": "pacing",
+            "detail": "87.8 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L09",
+            "type": "pacing",
+            "detail": "218.2 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L11",
+            "type": "pacing",
+            "detail": "211.8 wpm is outside the 110-180 band.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "189.5 wpm is outside the 110-180 band.",
+            "105.9 wpm is outside the 110-180 band.",
+            "87.8 wpm is outside the 110-180 band.",
+            "218.2 wpm is outside the 110-180 band.",
+            "211.8 wpm is outside the 110-180 band."
+          ],
+          "flagged_line_ids": [
+            "L02",
+            "L04",
+            "L07",
+            "L09",
+            "L11"
+          ]
+        },
+        "lufs": null,
+        "render": "bohemia.wav",
+        "duration_s": 57.75,
+        "timeline": [
+          {
+            "line_id": "L01",
+            "character": "Sherlock Holmes",
+            "text": "You will find the photograph in a recess behind a sliding panel, just above the right bell pull.",
+            "start_s": 0.0,
+            "end_s": 6.65
+          },
+          {
+            "line_id": "L02",
+            "character": "Sherlock Holmes",
+            "text": "She went to it the instant she believed the house to be on fire. A woman will save the one thing she cannot replace.",
+            "start_s": 7.05,
+            "end_s": 14.65
+          },
+          {
+            "line_id": "L03",
+            "character": "The King",
+            "text": "Then we have her.",
+            "start_s": 15.05,
+            "end_s": 17.2
+          },
+          {
+            "line_id": "L04",
+            "character": "Sherlock Holmes",
+            "text": "We have nothing at all. Listen.",
+            "start_s": 17.6,
+            "end_s": 21.0
+          },
+          {
+            "line_id": "L05",
+            "character": "Irene Adler",
+            "text": "My dear Mr. Sherlock Holmes. You really did it very well. You took me in completely.",
+            "start_s": 21.4,
+            "end_s": 29.25
+          },
+          {
+            "line_id": "L06",
+            "character": "Irene Adler",
+            "text": "I had been warned against you months ago. Yet you made me reveal what you wanted to know.",
+            "start_s": 29.65,
+            "end_s": 36.3
+          },
+          {
+            "line_id": "L07",
+            "character": "Sherlock Holmes",
+            "text": "She has gone.",
+            "start_s": 36.7,
+            "end_s": 38.75
+          },
+          {
+            "line_id": "L08",
+            "character": "Sherlock Holmes",
+            "text": "She has gone, and she has left the photograph behind her, and a letter in its place.",
+            "start_s": 39.15,
+            "end_s": 46.3
+          },
+          {
+            "line_id": "L09",
+            "character": "Sherlock Holmes",
+            "text": "And she is married to a better man than the king she is accused of threatening.",
+            "start_s": 46.7,
+            "end_s": 51.1
+          },
+          {
+            "line_id": "L10",
+            "character": "Sherlock Holmes",
+            "text": "The King may keep his crown.",
+            "start_s": 51.5,
+            "end_s": 54.4
+          },
+          {
+            "line_id": "L11",
+            "character": "Sherlock Holmes",
+            "text": "I should very much like to keep the letter.",
+            "start_s": 54.8,
+            "end_s": 57.35
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [],
+        "regenerated_line_ids": [],
+        "sfx_matches": [
+          {
+            "after_line_id": "L03",
+            "description": "A wooden panel slides open, followed by a brief search and the crisp unfolding of a letter.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L06",
+            "description": "Faint paper movement as Holmes lowers the letter and absorbs its meaning.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L11",
+            "description": "The letter is carefully folded and placed inside an inner coat pocket.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "L01",
+            "mood": "Low, elegant strings create an atmosphere of intellectual certainty and restrained suspense.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L04",
+            "mood": "The harmony darkens as confidence gives way to revelation.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L05",
+            "mood": "A delicate piano motif enters beneath Irene's letter, poised and quietly playful.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L10",
+            "mood": "Warm strings replace the tension, underscoring Holmes's admiration and moral clarity.",
+            "matched_bed": "warmth_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Sherlock Holmes",
+            "lines": 8,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "The King",
+            "lines": 1,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Irene Adler",
+            "lines": 2,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [
+          {
+            "line_id": null,
+            "term": "Sherlock",
+            "ipa": "\u02c8\u0283\u025c\u02d0rl\u0252k",
+            "respelling": "SHUR-lok"
+          },
+          {
+            "line_id": null,
+            "term": "Holmes",
+            "ipa": "ho\u028amz",
+            "respelling": "HOHMZ"
+          }
+        ],
+        "producer": {
+          "decision": "regenerate",
+          "confidence": "medium",
+          "reasoning": "I am overruling the blanket hold in favor of targeted regeneration. L07 is substantially below the pacing band at 87.8 wpm and sits in the highest tension beat, so its pacing warrants correction despite strong emotion agreement and zero WER. L02 and L04 are only modestly outside the band, have zero WER, and their prosody readings match the direction, so the measurements do not justify regeneration. L09 and L11 are much too fast, but both are low stakes transitional lines, so they should not block release. Overall loudness is acceptable based on the provided measurement.",
+          "overruled_rule": false,
+          "regenerate_line_ids": [
+            "L07"
+          ],
+          "basis": "model"
+        }
+      },
+      "render": "bohemia.wav",
+      "render_fixed": "bohemia-fixed.wav",
+      "cover": "/shares/2329aaf3e777481d/cover.svg",
+      "duration_s": 57.75,
+      "rewrite": {
+        "target": "Then we have her. We have nothing at all. Listen. My dear Mr. Sherlock Holmes.",
+        "rewrite": "\u201cThen we have her.\u201d\nBut behind the panel the photograph remained, untouched. Upon it lay a letter addressed in a woman\u2019s hand to Sherlock Holmes.\nHe broke the seal.\n\u201cMy dear Mr. Sherlock Holmes.\u201d",
+        "rationale": "The discovery reverses Holmes\u2019s certainty while withholding how she escaped, opening a sharper question just before her letter answers him.",
+        "source": "live"
+      }
+    },
     "05699bc640bb0699ea8642b513d725e7779a0e3d74a2292745a641ff4e75d018": {
       "title": "The Speckled Band: confrontation",
       "analysis": {
@@ -236,7 +3170,7 @@
           {
             "line_id": null,
             "term": "Holmes",
-            "ipa": "hoʊmz",
+            "ipa": "ho\u028amz",
             "respelling": "HOHMZ"
           }
         ],
@@ -523,13 +3457,13 @@
           {
             "line_id": null,
             "term": "Merryweather",
-            "ipa": "ˈmɛriˌwɛðər",
+            "ipa": "\u02c8m\u025bri\u02ccw\u025b\u00f0\u0259r",
             "respelling": "MERR-ee-WETH-er"
           },
           {
             "line_id": null,
             "term": "Holmes",
-            "ipa": "hoʊmz",
+            "ipa": "ho\u028amz",
             "respelling": "HOHMZ"
           }
         ],

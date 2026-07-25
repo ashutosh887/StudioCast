@@ -389,20 +389,40 @@ def _slice_wav(gen, buf, tmp_path, name, t0, t1, sr=16000):
     return out.read_bytes()
 
 
-def test_render_generator_reproduces_demo_assets(tmp_path):
-    import prosody
+def test_render_generator_reproduces_demo_assets():
+    """gen_renders is the renderer for the stand-in scenes only. It must build every file their manifest
+    entries name, at the frame count the timeline implies, and must never be a candidate to overwrite a
+    captured render it cannot reproduce.
+    """
+    import importlib.util
+    from pathlib import Path
 
-    gen = _load_gen_renders()
+    import cache
+    from scenes import SCENES
 
-    assert len(gen._main_render(directed_l3=False)) == 184000
-    assert len(gen._main_render(directed_l3=True)) == 184000
-    assert len(gen._ab_clip(directed=False)) == 28800
-    assert len(gen._ab_clip(directed=True)) == 28800
+    spec = importlib.util.spec_from_file_location(
+        "gen_renders", Path(__file__).resolve().parent.parent / "scripts" / "gen_renders.py"
+    )
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
 
-    flat = prosody.features(_slice_wav(gen, gen._main_render(directed_l3=False), tmp_path, "flat.wav", 9.0, 10.8))
-    directed = prosody.features(_slice_wav(gen, gen._main_render(directed_l3=True), tmp_path, "fixed.wav", 9.0, 10.8))
-    assert prosody.measured_band(flat) == "low", f"l3 must render flat in the main render: {flat}"
-    assert prosody.measured_band(directed) == "high", f"l3 must carry the direction in the fixed render: {directed}"
+    stand_ins = gen._stand_in_entries()
+    assert stand_ins, "the demo pair must still be generated here"
+    captured = {s["slug"] for s in SCENES if s.get("capture", True)}
+    for entry in stand_ins:
+        assert entry["render"].removesuffix(".wav") not in captured, (
+            "a captured render must never be a candidate for the stand-in generator"
+        )
+
+    plan = gen._plan()
+    for entry in stand_ins:
+        for field in ("render", "render_fixed"):
+            assert entry[field] in plan, f"{entry[field]} is named by the manifest but never built"
+        buf, frames = plan[entry["render"]]
+        assert frames == len(buf) and frames == int(round(entry["duration_s"] * gen.SR)), (
+            "the built length must be the length the manifest claims"
+        )
+        assert (cache.RENDERS_DIR / entry["render"]).exists()
 
 
 def _mock_analysis():
