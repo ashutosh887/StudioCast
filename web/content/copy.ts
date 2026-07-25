@@ -1,5 +1,5 @@
 export const brand = {
-  title: "StudioCast — The AI Story Director",
+  title: "StudioCast: The AI Story Director",
   tagline:
     "It reads your story like a listener, performs it like a full cast, and checks every line before the world hears it.",
   taglineShort: "Read. Directed. Quality-checked.",
@@ -8,13 +8,13 @@ export const brand = {
 
 export const pitches = {
   oneSentence:
-    "StudioCast reads your chapter like a listener, directs it into a multi-voice audio drama, then QCs its own audio before publish — the quality layer for AI-generated entertainment.",
+    "StudioCast reads your chapter like a listener, directs it into a multi-voice audio drama, then QCs its own audio before publish: the quality layer for AI-generated entertainment.",
   headline:
-    "StudioCast is an AI Story Director. It reads your chapter like a real listener, tells you exactly where it's weak and how strong the cliffhanger is — grounded in published retention science — then turns the fixed chapter into a full multi-voice audio drama, and listens back to its own output to catch any line that sounds wrong before publish.",
+    "StudioCast is an AI Story Director. It reads your chapter like a real listener, tells you exactly where it's weak and how strong the cliffhanger is (grounded in published retention science), then turns the fixed chapter into a full multi-voice audio drama, and listens back to its own output to catch any line that sounds wrong before publish.",
   medium:
-    "StudioCast is an AI Story Director for serialized audio fiction. A creator pastes a chapter and three things happen: an AI reads it like an impatient listener and flags exactly where it's weak — confusing scenes, a cliffhanger too soft to bring anyone back — with one-click fixes. Then it directs the chapter into a cinematic multi-voice audio drama: casting distinct voices, directing each line's emotion (\"whisper this in fear\"), placing sound effects and music. Finally — the part nobody else builds — it listens back to its own audio before publish, catching mispronounced names, lines delivered flat when directed furious, and pacing drags, then regenerates only the flawed lines. Producing AI audio is easy now; trusting it is the unsolved problem. StudioCast is the quality layer.",
+    "StudioCast is an AI Story Director for serialized audio fiction. A creator pastes a chapter and three things happen: an AI reads it like an impatient listener and flags exactly where it's weak (confusing scenes, a cliffhanger too soft to bring anyone back), with one-click fixes. Then it directs the chapter into a cinematic multi-voice audio drama: casting distinct voices, directing each line's emotion (\"whisper this in fear\"), placing sound effects and music. Finally, and this is the part nobody else builds, it listens back to its own audio before publish, catching mispronounced names, lines delivered flat when directed furious, and pacing drags, then regenerates only the flawed lines. Producing AI audio is easy now; trusting it is the unsolved problem. StudioCast is the quality layer.",
   short:
-    "StudioCast — an AI Story Director. Paste a chapter: it critiques the story like a real listener and flags the weak cliffhanger, directs it into a multi-voice cinematic audio drama with emotion-directed performances, then listens back to its own output to catch flat deliveries and mispronunciations before publish. Making AI audio is easy; trusting it isn't. StudioCast is the quality layer.",
+    "StudioCast is an AI Story Director. Paste a chapter: it critiques the story like a real listener and flags the weak cliffhanger, directs it into a multi-voice cinematic audio drama with emotion-directed performances, then listens back to its own output to catch flat deliveries and mispronunciations before publish. Making AI audio is easy; trusting it isn't. StudioCast is the quality layer.",
 } as const;
 
 export const stages = [
@@ -38,65 +38,65 @@ export const stages = [
 export const modelRoles = [
   { model: "GPT-5.6 (Sol)", role: "Director and story critic; reads the chapter, writes the PerformanceScript." },
   { model: "gpt-audio", role: "Audio emotion judge; one leg of the QC dual path." },
-  { model: "Prosody arousal proxy", role: "Acoustic emotion; the non-LLM leg of the QC dual path. Reads loudness, energy range and F0 variability straight from the PCM — no weights, so it always runs." },
-  { model: "emotion2vec / wav2vec2 SER", role: "Upgrades that acoustic leg to a trained model where the weights are installed. Not present in this build, so the proxy carries it — every line records which rung read it." },
+  { model: "Prosody arousal proxy", role: "Acoustic emotion; the non-LLM leg of the QC dual path. Reads loudness, energy range and F0 variability straight from the PCM; no weights, so it always runs." },
+  { model: "emotion2vec / wav2vec2 SER", role: "Upgrades that acoustic leg to a trained model where the weights are installed. Not present in this build, so the proxy carries it, and every line records which rung read it." },
   { model: "ElevenLabs Eleven v3", role: "Multi-speaker dialogue render." },
   { model: "whisper / WhisperX (local)", role: "Transcription and word-level alignment for the round-trip diff. Requires local weights; without them the transcript check reports nothing rather than assuming a match." },
   { model: "Resemblyzer", role: "Voice consistency and character-distinctiveness cosine. Casting presence is verified today; the cosine stays null until the weights are installed rather than being estimated." },
 ] as const;
 
 export const modelHonesty =
-  "GPT-5.6 is the director and the story critic. The audio QC deliberately pairs OpenAI's gpt-audio with a non-LLM acoustic emotion model — an LLM judge plus an acoustic check — because neither is trustworthy on its own.";
+  "GPT-5.6 is the director and the story critic. The audio QC deliberately pairs OpenAI's gpt-audio with a non-LLM acoustic emotion model (an LLM judge plus an acoustic check) because neither is trustworthy on its own.";
 
 export const judgeFramings = {
   technical:
     "A fiction-native, eval-rigorous closed loop. GPT-5.6 directs and critiques the text; the audio QC pairs an LLM judge with an acoustic emotion model. Strict-schema structured outputs, dual-path emotion with conservative agreement logic. It attacks the 80%-to-99% quality gap head-on.",
   business:
-    "This makes the first three episodes' cliffhangers land and stops a bad render from ever shipping — retention, not virality. No dark patterns; just better stories people come back to after twelve months.",
-  vc: "Wedge: QC for audio drama. Moat: a QC-data flywheel — every flagged line and human accept-or-reject trains the next quality model. Scale: multilingual, Bharat-first, the quality layer every AI-content platform ends up needing.",
-  data: "Fix your data first — so we made the output a governed dataset. Every QC run writes structured eval traces with MLflow-style logging: grounding, evals, and governance by design.",
+    "This makes the first three episodes' cliffhangers land and stops a bad render from ever shipping: retention, not virality. No dark patterns; just better stories people come back to after twelve months.",
+  vc: "Wedge: QC for audio drama. Moat: a QC-data flywheel, where every flagged line and human accept-or-reject trains the next quality model. Scale: multilingual, Bharat-first, the quality layer every AI-content platform ends up needing.",
+  data: "Fix your data first, so we made the output a governed dataset. Every QC run writes structured eval traces with MLflow-style logging: grounding, evals, and governance by design.",
 } as const;
 
 export const hostileQA = [
   {
     q: "What did AI build vs what did you build?",
-    a: "The models are components — GPT-5.6 reasons, ElevenLabs renders, whisper transcribes. We built the closed loop around them: the rubric-anchored story critic grounded in retention science, the dual-path emotion QC, the schema contracts, and the mixing pipeline. The listen-back QC loop is the part nobody else ships.",
+    a: "The models are components: GPT-5.6 reasons, ElevenLabs renders, whisper transcribes. We built the closed loop around them: the rubric-anchored story critic grounded in retention science, the dual-path emotion QC, the schema contracts, and the mixing pipeline. The listen-back QC loop is the part nobody else ships.",
   },
   {
     q: "Why is this a company, not a feature?",
-    a: "Every platform generating AI media hits the same wall — quality at scale. QC is horizontal, it compounds with data, and it's the one layer that improves every other model's output. That's a company.",
+    a: "Every platform generating AI media hits the same wall: quality at scale. QC is horizontal, it compounds with data, and it's the one layer that improves every other model's output. That's a company.",
   },
   {
-    q: "Pocket FM already has a production AI Suite — why is this different?",
-    a: "Those agents are authoring tools — writer-side, text. StudioCast is output-side: it reacts as a listener and it QCs the rendered audio, a stage with no automated check today. It plugs in after production, not against it.",
+    q: "Pocket FM already has a production AI Suite. Why is this different?",
+    a: "Those agents are authoring tools: writer-side, text. StudioCast is output-side: it reacts as a listener and it QCs the rendered audio, a stage with no automated check today. It plugs in after production, not against it.",
   },
   {
     q: "How accurate is your emotion detection, really?",
-    a: "Honestly: acoustic SER tops out around 72 to 79 percent on IEMOCAP, audio-LLMs around 0.66 on AHELM, and much of that signal is content, not sound. That's exactly why we run two paths and only flag a line when both disagree with the direction — and why we report a measured agreement number, not a marketing accuracy. We flag direction-versus-delivery mismatch; we don't claim to read true emotion.",
+    a: "Honestly: acoustic SER tops out around 72 to 79 percent on IEMOCAP, audio-LLMs around 0.66 on AHELM, and much of that signal is content, not sound. That's exactly why we run two paths and only flag a line when both disagree with the direction, and why we report a measured agreement number, not a marketing accuracy. We flag direction-versus-delivery mismatch; we don't claim to read true emotion.",
   },
   {
     q: "Why ElevenLabs at an OpenAI event?",
-    a: "OpenAI TTS is one voice per call — it can't do multi-speaker drama. Eleven v3 is the only production API that renders a true multi-speaker scene in one call. GPT-5.6 is the brain — director and story critic — and the audio QC runs on gpt-audio; ElevenLabs is one actor. Pocket FM already runs on ElevenLabs too.",
+    a: "OpenAI TTS is one voice per call; it can't do multi-speaker drama. Eleven v3 is the only production API that renders a true multi-speaker scene in one call. GPT-5.6 is the brain (director and story critic), and the audio QC runs on gpt-audio; ElevenLabs is one actor. Pocket FM already runs on ElevenLabs too.",
   },
   {
     q: "Isn't the story critic just an LLM opinion?",
-    a: "LLM judges have real failures — position bias, calibration, self-preference — and models can't estimate absolute suspense. So we anchor to Brewer-Lichtenstein structures, use multi-sample self-consistency, ground in retention science, and only ever output relative flags with rationale. Never a churn number.",
+    a: "LLM judges have real failures (position bias, calibration, self-preference), and models can't estimate absolute suspense. So we anchor to Brewer-Lichtenstein structures, use multi-sample self-consistency, ground in retention science, and only ever output relative flags with rationale. Never a churn number.",
   },
   {
     q: "Did you fake the planted flaw?",
     a: "No. QC runs live on fresh output; v3 is nondeterministic so flaws happen, and we honestly cast a monotone voice on one furious line. We keep a pre-rendered flawed clip only as a wifi fallback, and we'll tell you when it's on. The detector code is identical either way.",
   },
   {
-    q: "What about latency — this can't be real-time.",
+    q: "What about latency? This can't be real-time.",
     a: "Correct, and we don't claim it. The story report is seconds; a one-to-two-minute scene renders in about thirty to sixty; QC is fifteen to thirty. It's a pre-publish tool, and pre-publish is exactly where QC belongs.",
   },
   {
     q: "How is this defensible? Anyone can call these APIs.",
-    a: "The moat isn't the API calls — it's the QC-data flywheel. Every flagged line and human accept-or-reject becomes labeled training data for a quality model. Frontier models saturate and collapse on long-horizon narrative; the winning asset is domain eval data, and we generate it on every run.",
+    a: "The moat isn't the API calls; it's the QC-data flywheel. Every flagged line and human accept-or-reject becomes labeled training data for a quality model. Frontier models saturate and collapse on long-horizon narrative; the winning asset is domain eval data, and we generate it on every run.",
   },
   {
     q: "Does this actually move retention, or is that hand-wavy?",
-    a: "We don't claim a churn number — that's unvalidatable. We strengthen the mechanisms retention is known to depend on: cliffhanger structure and defect-free delivery. Nayak's own 12-month retention comes from story quality; we're a quality instrument for it.",
+    a: "We don't claim a churn number; that's unvalidatable. We strengthen the mechanisms retention is known to depend on: cliffhanger structure and defect-free delivery. Nayak's own 12-month retention comes from story quality; we're a quality instrument for it.",
   },
 ] as const;
 
@@ -107,17 +107,17 @@ export const cliffhangerBands = {
     { label: "Strong", range: [70, 100] },
   ],
   scoreDisclaimer:
-    "Shown as a rubric-anchored band with rationale and citations — a relative flag, not a validated metric. The 0-100 value stays internal, used only for sorting.",
+    "Shown as a rubric-anchored band with rationale and citations: a relative flag, not a validated metric. The 0-100 value stays internal, used only for sorting.",
 } as const;
 
 export const readerReactionSamples = [
-  "Wait — who's talking here?",
+  "Wait, who's talking here?",
   "Saw that twist coming a mile off.",
   "Okay. I need the next episode.",
 ] as const;
 
 export const abMoment = {
-  before: "Same passage, no direction — one flat voice.",
+  before: "Same passage, no direction: one flat voice.",
   after: "Now here's StudioCast.",
 } as const;
 
@@ -126,9 +126,9 @@ export const verdicts = ["publish", "hold"] as const;
 export const share = {
   badge: "Made with StudioCast",
   remixCta: "Remix this chapter",
-  ogTitle: (sceneTitle: string) => `${sceneTitle} — a StudioCast audio drama`,
+  ogTitle: (sceneTitle: string) => `${sceneTitle}: a StudioCast audio drama`,
   ogDescription: "Directed, performed, and quality-checked before you hear it.",
-  listenerNote: "No account needed — press play.",
+  listenerNote: "No account needed. Press play.",
 } as const;
 
 export const pricing = {
@@ -144,7 +144,7 @@ export const pricing = {
 export const roles = {
   creator: "Writers who paste a chapter and get it read, directed, and checked.",
   reviewer: "The person who acts on a publish-or-hold verdict before it ships.",
-  listener: "Anyone with a share link — they just press play.",
+  listener: "Anyone with a share link. They just press play.",
 } as const;
 
 export const bannedClaims = [
@@ -152,5 +152,5 @@ export const bannedClaims = [
   "X% of listeners will pay",
   "any absolute suspense number presented as ground truth",
   "emotion detection is 95% accurate (unless it is the measured test-set figure)",
-  "a precise Pocket FM series count — say \"tens of thousands\" instead",
+  "a precise Pocket FM series count; say \"tens of thousands\" instead",
 ] as const;
