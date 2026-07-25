@@ -81,11 +81,20 @@ Spend to date, confirmed against `system.billing.usage` joined to `list_prices`:
 $0.00**, entirely assistant usage — zero warehouse and zero Apps DBUs. Warehouse auto-stop is 10
 minutes and can't go lower; irrelevant while it's stopped.
 
-Because the bundle has never been deployed, six hosted-runtime facts are **unknown, not verified**:
-the Apps CPU/memory/disk limits, the runtime Python version, whether egress to the model APIs is
-allowed, whether the sandbox lets `imageio-ffmpeg`'s static binary execute, whether the App URL is
-public or SSO-gated, and the `app.yaml` secret-injection syntax. Don't restate guesses about these
-as facts — the README says they're unverified, and only a real deploy changes that.
+**Deployed 2026-07-25.** `bundle deploy -t dev` then `bundle run studiocast_api` both succeeded.
+App `studiocast-api` at `https://studiocast-api-7474657451186636.aws.databricksapps.com`, compute
+`ACTIVE`, deployment `SUCCEEDED`. **It bills while ACTIVE** — `databricks apps stop studiocast-api`
+when you are done with it.
+
+Two of the six hosted-runtime unknowns are now facts: the deploy path works end to end, and the App
+URL is **SSO-gated, not public** (an unauthenticated GET 302s to the workspace OIDC authorize
+endpoint, and a PAT bearer redirects too, so programmatic access needs the OAuth flow). A judge
+cannot just open the link. Note this deploy is the **API only** — `app.yaml` runs `app_entry.py`,
+so there is no hosted `/studio`; the UI still runs locally.
+
+Still unverified, because nothing has exercised them: the CPU/memory/disk limits, the runtime Python
+version, whether egress to the model APIs is allowed, and whether the sandbox lets
+`imageio-ffmpeg`'s static binary execute. Don't restate guesses as facts.
 
 The `studiocast-ci` service principal exists — Application ID `97e74af8-0a28-4e39-98d0-d87ac3d9cfc3`,
 which is also its OAuth client ID and its UC principal name. Entitlements `workspace-access` +

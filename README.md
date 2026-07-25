@@ -205,16 +205,23 @@ in the workspace, and the flywheel has been ingested: **30 rows in `qc_events`, 
 loaded by `COPY INTO` from one exported parquet pair with 0 errors. `v_producer_vs_rule` returns
 both cached scenes as real rows — the same `hold` verdict resolving to `publish` (overruled) on the
 transitional beat and `regenerate` (upheld) on the cliffhanger. That is one export of a demo
-database, not production traffic. The asset bundle has still **not** been deployed, and it stays
-gated in CI behind an explicit switch (below). Lakebase is **not available** on this workspace, so
-`DB_BACKEND=lakebase` remains verified against stock Postgres only. Spend to date is **0.118 DBU
-and $0.00** — all of it assistant usage, with zero DBUs billed against the SQL warehouse or Apps.
+database, not production traffic. Lakebase is **not available** on this workspace, so
+`DB_BACKEND=lakebase` remains verified against stock Postgres only.
 
-Because the bundle has never been deployed, the hosted runtime is unverified: whether the Apps
-sandbox permits executing `imageio-ffmpeg`'s bundled static build, and whether it allows outbound
-calls to the model APIs, are both **unknown** rather than confirmed. The ducked mix, the LUFS badge
-and mp3 export are verified locally against that ffmpeg rung; hosting them is a claim this repo
-does not yet make.
+**Deployed.** The asset bundle is deployed and the App is running:
+
+| | |
+|---|---|
+| URL | `https://studiocast-api-7474657451186636.aws.databricksapps.com` |
+| State | compute `ACTIVE`, deployment `SUCCEEDED` |
+| Access | **SSO-gated, not public.** An unauthenticated request 302s to the workspace OIDC authorize endpoint, and a PAT bearer redirects too, so programmatic use needs the OAuth flow |
+| Scope | **API only.** `app.yaml` runs `app_entry.py`, so there is no hosted `/studio` — the UI runs locally |
+
+The App bills while its compute is `ACTIVE`; `databricks apps stop studiocast-api` shuts it down.
+Two hosted-runtime questions stay open because nothing has exercised them yet: whether the sandbox
+permits executing `imageio-ffmpeg`'s bundled static build, and whether outbound calls to the model
+APIs are allowed. The ducked mix, LUFS badge and mp3 export are verified locally against that
+ffmpeg rung; hosting them is not yet a claim this repo makes.
 
 ### Continuous integration
 
