@@ -1,19 +1,22 @@
 bundle:
   name: studiocast
 
+workspace:
+  host: https://dbc-356a1c68-62fb.cloud.databricks.com
+
 variables:
   catalog:
     description: Unity Catalog catalog that holds the QC flywheel tables
-    default: main
+    default: studiocast
   schema:
     description: Schema inside the catalog
-    default: studiocast
+    default: qc
   volume:
     description: Volume the API writes parquet into (EXPORT_DIR points here)
     default: qc_exports
   warehouse_id:
     description: SQL warehouse that runs the Delta ingest
-    default: ""
+    default: 4d93f02c204761f2
 
 resources:
   apps:
