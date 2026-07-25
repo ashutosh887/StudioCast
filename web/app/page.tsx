@@ -10,19 +10,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { brand, stages } from "@/content/copy";
+import { brand, producerLimits, stages } from "@/content/copy";
 
 const HANDOFFS = [
   "a cliffhanger band and the weakest beat",
   "a PerformanceScript, one direction per line",
   "publish, or hold",
-];
-
-const PRODUCER_LIMITS = [
-  "Reads the measurements. Never the audio.",
-  "Never replaces the rule's verdict. Both are returned.",
-  "Its confidence is self-reported and uncalibrated.",
-  "Unknown stakes block. It does not guess.",
 ];
 
 export default function Home() {
@@ -110,7 +103,7 @@ export default function Home() {
           </p>
 
           <ul className="mt-7 grid gap-3 sm:grid-cols-2">
-            {PRODUCER_LIMITS.map((limit) => (
+            {producerLimits.map((limit) => (
               <li key={limit} className="flex items-start gap-3">
                 <span aria-hidden="true" className="mt-[0.45rem] h-px w-3 shrink-0 bg-held" />
                 <span className="font-mono text-[11px] leading-relaxed tracking-[0.02em]">

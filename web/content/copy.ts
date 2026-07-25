@@ -35,6 +35,13 @@ export const stages = [
   },
 ] as const;
 
+export const producerLimits = [
+  "Reads the measurements. Never the audio.",
+  "Never replaces the rule's verdict. Both are returned.",
+  "Its confidence is self-reported and uncalibrated.",
+  "Unknown stakes block. It does not guess.",
+] as const;
+
 export const modelRoles = [
   { model: "GPT-5.6 (Sol)", role: "Director and story critic; reads the chapter, writes the PerformanceScript." },
   { model: "gpt-audio", role: "Audio emotion judge; one leg of the QC dual path." },
