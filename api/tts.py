@@ -9,7 +9,7 @@ import wave
 from functools import lru_cache
 from pathlib import Path
 
-from config import get_settings
+from config import get_settings, mode
 
 logger = logging.getLogger("studiocast.tts")
 
@@ -23,8 +23,7 @@ class TTSUnavailable(RuntimeError):
 
 
 def available() -> bool:
-    settings = get_settings()
-    return bool(settings.elevenlabs_api_key) and not settings.demo_mode
+    return bool(get_settings().elevenlabs_api_key) and mode() == "live"
 
 
 @lru_cache
@@ -97,7 +96,7 @@ def directed_text(line: dict) -> str:
 
 async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3", timeout: float = 60.0, take: int = 0) -> bytes:
     if not available():
-        raise TTSUnavailable("ELEVENLABS_API_KEY unset or DEMO_MODE on")
+        raise TTSUnavailable("ELEVENLABS_API_KEY unset or MODE is not live")
 
     async def _collect() -> bytes:
         chunks: list[bytes] = []
@@ -121,7 +120,7 @@ async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, tak
     different take, which is how a regenerate gets new audio rather than the same bytes.
     """
     if not available():
-        raise TTSUnavailable("ELEVENLABS_API_KEY unset or DEMO_MODE on")
+        raise TTSUnavailable("ELEVENLABS_API_KEY unset or MODE is not live")
 
     voices = {c["name"]: c["voice_id"] for c in script["characters"]}
     gap = b"\x00\x00" * int(gap_s * SR)

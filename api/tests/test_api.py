@@ -1118,3 +1118,33 @@ def test_stream_sends_a_heartbeat_so_a_proxy_does_not_time_out_a_quiet_job():
     assert jobs.STREAM_IDLE_S > 0
     source = Path(jobs.__file__).read_text()
     assert ": keep-alive" in source, "SSE heartbeat must be a comment frame, not a data event"
+
+
+def test_mode_is_one_switch_and_live_needs_a_key(client, monkeypatch):
+    """MODE is the whole control surface. Live without a key is not live, so it reads demo rather than
+    failing every stage.
+    """
+    import config
+
+    assert client.get("/mode").json()["mode"] == "demo"
+    assert client.get("/health").json()["mode"] == "demo"
+
+    monkeypatch.setattr(config.get_settings(), "mode", "live")
+    assert config.mode() == "demo", "live without a key is not live"
+
+    monkeypatch.setattr(config.get_settings(), "openai_api_key", "test-key")
+    assert config.mode() == "live"
+    assert client.get("/mode").json()["mode"] == "live"
+
+
+def test_demo_paces_its_stream_and_live_waits_for_nothing(monkeypatch):
+    """A cached run that dumps whole does not read as a pipeline. Live is paced by its own calls."""
+    import pipeline
+    from config import get_settings
+
+    monkeypatch.setattr(get_settings(), "demo_pace_scale", 1.0)
+    assert pipeline._pace("analyze", 3) == pytest.approx(pipeline.DEMO_PACE_S["analyze"] / 3)
+    assert sum(pipeline._pace(s, 1) for s in pipeline.DEMO_PACE_S) >= 30.0
+
+    go_live(monkeypatch)
+    assert all(pipeline._pace(s, 3) == 0.0 for s in pipeline.DEMO_PACE_S)

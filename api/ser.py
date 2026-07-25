@@ -29,13 +29,14 @@ class SERUnavailable(RuntimeError):
 
 
 def available() -> bool:
-    for mod in ("funasr", "speechbrain"):
-        try:
-            __import__(mod)
-            return True
-        except Exception:
-            continue
-    return False
+    """Probes exactly what `_model` imports. Naming a second backend the generate path cannot use made this
+    claim the model rung off a package it never calls.
+    """
+    try:
+        __import__("funasr")
+    except Exception:
+        return False
+    return True
 
 
 def _normalize(label: str) -> str:
@@ -72,7 +73,7 @@ async def audiollm_emotion(audio_bytes: bytes, fmt: str = "wav", model: str | No
     import llm
 
     if not llm.available():
-        raise SERUnavailable("audio-LLM unavailable (no OPENAI_API_KEY / DEMO_MODE on)")
+        raise SERUnavailable("audio-LLM unavailable (no OPENAI_API_KEY, or MODE is not live)")
     from openai import AsyncOpenAI
 
     from config import get_settings

@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { getDemoMode, setDemoMode, type Mode } from "./api";
+import { getMode, setRunMode, type Mode } from "./api";
 
 export interface ModeState {
   mode: Mode | null;
   reason: string;
   busy: boolean;
+  liveAvailable: boolean;
   setMode: (next: Mode) => void;
 }
 
@@ -15,14 +16,16 @@ export function useMode(): ModeState {
   const [mode, setLocal] = useState<Mode | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [liveAvailable, setLiveAvailable] = useState(true);
 
   useEffect(() => {
     let alive = true;
-    getDemoMode()
+    getMode()
       .then((d) => {
         if (!alive) return;
-        setLocal(d.demo_mode ? "demo" : "live");
+        setLocal(d.mode);
         setReason(d.reason);
+        setLiveAvailable(d.live_available);
       })
       .catch(() => alive && setLocal(null));
     return () => {
@@ -34,10 +37,11 @@ export function useMode(): ModeState {
     (next: Mode) => {
       if (busy || next === mode) return;
       setBusy(true);
-      setDemoMode(next === "demo")
+      setRunMode(next)
         .then((d) => {
-          setLocal(d.demo_mode ? "demo" : "live");
+          setLocal(d.mode);
           setReason(d.reason);
+          setLiveAvailable(d.live_available);
         })
         .catch(() => undefined)
         .finally(() => setBusy(false));
@@ -45,5 +49,5 @@ export function useMode(): ModeState {
     [busy, mode],
   );
 
-  return { mode, reason, busy, setMode };
+  return { mode, reason, busy, liveAvailable, setMode };
 }

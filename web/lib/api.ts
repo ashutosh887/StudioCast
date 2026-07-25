@@ -180,7 +180,6 @@ export type Mode = "demo" | "live";
 export interface Health {
   status: string;
   mode: Mode;
-  demo_mode: boolean;
   db_backend: string;
 }
 
@@ -194,15 +193,16 @@ export function lockedVoices(projectId = "demo"): Promise<Record<string, string>
   );
 }
 
-export interface DemoMode {
-  demo_mode: boolean;
+export interface RunMode {
+  mode: Mode;
   reason: string;
+  live_available: boolean;
 }
 
-export function getDemoMode(): Promise<DemoMode> {
-  return getJSON<DemoMode>("/demo-mode");
+export function getMode(): Promise<RunMode> {
+  return getJSON<RunMode>("/mode");
 }
 
-export function setDemoMode(enabled: boolean): Promise<DemoMode> {
-  return postJSON<DemoMode>("/demo-mode", { demo_mode: enabled, reason: "" });
+export function setRunMode(next: Mode): Promise<RunMode> {
+  return postJSON<RunMode>("/mode", { mode: next, reason: "", live_available: true });
 }

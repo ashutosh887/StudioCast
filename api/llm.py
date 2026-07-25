@@ -13,7 +13,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
-from config import get_settings
+from config import get_settings, mode
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -31,8 +31,7 @@ class LLMRefusal(RuntimeError):
 
 
 def available() -> bool:
-    settings = get_settings()
-    return bool(settings.openai_api_key) and not settings.demo_mode
+    return bool(get_settings().openai_api_key) and mode() == "live"
 
 
 @lru_cache
@@ -60,7 +59,7 @@ async def complete_structured(
     timeout: float = REQUEST_TIMEOUT_S,
 ) -> T:
     if not available():
-        raise LLMUnavailable("OPENAI_API_KEY unset or DEMO_MODE on")
+        raise LLMUnavailable("OPENAI_API_KEY unset or MODE is not live")
 
     settings = get_settings()
     response = await _client().responses.parse(

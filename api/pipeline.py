@@ -15,7 +15,7 @@ import storage
 import tts
 import voice
 from cache import RENDERS_DIR, key, lookup
-from config import mode
+from config import get_settings, mode
 from db import get_db
 
 logger = logging.getLogger("studiocast.pipeline")
@@ -34,7 +34,16 @@ from schemas import (
     StoryHealthReport,
 )
 
-STEP = 0.2
+DEMO_PACE_S = {"analyze": 7.0, "direct": 17.0, "qc": 10.0}
+
+
+def _pace(stage: str, steps: int) -> float:
+    """Seconds to wait between a demo stage's events, so a cached run arrives at the speed the live one does
+    rather than dumping whole. Live is paced by its own calls and waits for nothing.
+    """
+    if steps <= 0 or mode() == "live":
+        return 0.0
+    return DEMO_PACE_S[stage] * get_settings().demo_pace_scale / steps
 
 ANALYZE_INSTRUCTIONS = (
     "You are the Shadow Reader: read this chapter the way an impatient serialized-audio "
@@ -219,11 +228,13 @@ def _augment_analysis(report: dict, text: str) -> dict:
 async def analyze_run(job: Job, text: str) -> None:
     job.status = "running"
     live = mode() == "live"
+    reactions = ["Wait, who's talking here?", "Okay. I need the next episode."]
+    beat = _pace("analyze", 1 + len(reactions))
     await store.emit(job, "progress", {"message": "Reading it like your most impatient subscriber...", "source": mode()})
-    await asyncio.sleep(STEP)
-    for reaction in ["Wait, who's talking here?", "Okay. I need the next episode."]:
+    await asyncio.sleep(beat)
+    for reaction in reactions:
         await store.emit(job, "reaction", {"text": reaction})
-        await asyncio.sleep(STEP)
+        await asyncio.sleep(beat)
     if live:
         report = _augment_analysis(await _live_structured(StoryHealthReport, ANALYZE_INSTRUCTIONS, text), text)
     elif entry := lookup(text):
@@ -258,7 +269,6 @@ async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     job.status = "running"
     live = mode() == "live"
     await store.emit(job, "progress", {"message": "Casting voices and directing every line...", "source": mode()})
-    await asyncio.sleep(STEP)
     voices: list[dict] = []
     if live:
         voices = await tts.catalogue()
@@ -268,9 +278,11 @@ async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     else:
         script = _generic_script(text)
     await _voice_lock(script, project_id, voices)
+    beat = _pace("direct", 1 + len(script["lines"]))
+    await asyncio.sleep(beat)
     for line in script["lines"]:
         await store.emit(job, "line", line)
-        await asyncio.sleep(STEP)
+        await asyncio.sleep(beat)
     await store.finish(job, script)
 
 
@@ -494,7 +506,6 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
     live = mode() == "live"
     entry = lookup(text) if text and not live else None
     await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": mode()})
-    await asyncio.sleep(STEP)
     if live:
         report = await _live_qc_run(text, script_job_id)
     elif entry:
@@ -508,14 +519,16 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
         )
     else:
         report = _generic_qc(text)
+    beat = _pace("qc", 2 + len(report["line_checks"]))
+    await asyncio.sleep(beat)
     for check in report["line_checks"]:
         await store.emit(job, "check", check)
-        await asyncio.sleep(STEP)
+        await asyncio.sleep(beat)
 
     analysis = _analysis_for(text, entry, analysis_job_id)
     verdict = await producer.decide(report, analysis)
     report["producer"] = verdict.model_dump()
     await store.emit(job, "producer", report["producer"])
-    await asyncio.sleep(STEP)
+    await asyncio.sleep(beat)
     await metrics.record_qc(report, report.get("render") or job.id)
     await store.finish(job, report)

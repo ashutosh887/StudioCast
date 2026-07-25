@@ -65,7 +65,8 @@ def main() -> int:
     from config import get_settings
 
     configured_mode = config.mode()
-    get_settings().demo_mode = True
+    get_settings().mode = "demo"
+    get_settings().demo_pace_scale = 0.0
 
     print(f"{BOLD}StudioCast preflight{RESET}  {DIM}(sacred path runs offline; live seams are optional){RESET}")
 
@@ -501,9 +502,9 @@ def main() -> int:
 
         labels = set(schemas.RewriteResult.model_fields["source"].annotation.__args__[0].__args__)
         assert labels == {"demo", "live"}, f"a third mode leaked into the source label: {labels}"
-        get_settings().demo_mode = False
+        get_settings().mode = "live"
         assert config.mode() == ("live" if settings.openai_api_key else "demo")
-        get_settings().demo_mode = True
+        get_settings().mode = "demo"
         assert config.mode() == "demo"
         return f"configured: {configured_mode}"
 

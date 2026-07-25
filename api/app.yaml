@@ -1,8 +1,8 @@
 command: ["python", "app_entry.py"]
 
 env:
-  - name: DEMO_MODE
-    value: "1"
+  - name: MODE
+    value: "demo"
   - name: DB_BACKEND
     value: "sqlite"
   - name: PUBLIC_BASE_URL

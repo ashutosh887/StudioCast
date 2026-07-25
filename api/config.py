@@ -1,4 +1,4 @@
-"""Settings for every seam. Empty is the working default: a blank key degrades that stage to its offline path."""
+"""Settings for every seam. `MODE` picks the run mode; demo is the default so nothing bills by accident."""
 
 from functools import lru_cache
 
@@ -38,7 +38,8 @@ class Settings(BaseSettings):
     r2_bucket: str = ""
     r2_public_base_url: str = ""
 
-    demo_mode: bool = False
+    mode: str = "demo"
+    demo_pace_scale: float = 1.0
     public_base_url: str = "http://localhost:3000"
     admin_key: str = ""
 
@@ -59,6 +60,11 @@ def get_settings() -> Settings:
 
 
 def mode() -> str:
-    """The only two modes there are: demo serves the cached scenes with no network, live calls every real seam."""
+    """The only two modes there are: demo serves the cached scenes with no network, live calls every real seam.
+
+    `MODE` is the single switch. Live without a key is not live, so it reads demo rather than failing every stage.
+    """
     settings = get_settings()
-    return "demo" if settings.demo_mode or not settings.openai_api_key else "live"
+    if settings.mode.strip().lower() == "live" and settings.openai_api_key:
+        return "live"
+    return "demo"

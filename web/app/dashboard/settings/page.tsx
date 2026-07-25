@@ -1,13 +1,13 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { roles } from "@/content/copy";
-import { getDemoMode, setDemoMode, type DemoMode } from "@/lib/api";
 import { updateProfile } from "@/lib/auth";
 import type { Role } from "@/lib/types";
+import { useMode } from "@/lib/useMode";
 import { useStudio } from "../DashboardView";
 import { EYEBROW, Panel, READOUT, Stat } from "../panels";
 
@@ -22,30 +22,7 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [demo, setDemo] = useState<DemoMode | null>(null);
-  const [demoBusy, setDemoBusy] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    getDemoMode()
-      .then((d) => alive && setDemo(d))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const toggleDemo = async () => {
-    if (!demo || demoBusy) return;
-    setDemoBusy(true);
-    try {
-      setDemo(await setDemoMode(!demo.demo_mode));
-    } catch {
-      setError("Could not change the run mode.");
-    } finally {
-      setDemoBusy(false);
-    }
-  };
+  const run = useMode();
 
   const trimmed = name.trim();
   const dirty = trimmed !== user.name || role !== user.role;
@@ -136,21 +113,21 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {demo && (
+      {run.mode && (
         <Card className="gap-0 py-0">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4">
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className={EYEBROW}>run mode</span>
-              <p className="text-[0.9375rem] leading-relaxed">{demo.reason}</p>
+              <p className="text-[0.9375rem] leading-relaxed">{run.reason}</p>
             </div>
             <Button
-              onClick={toggleDemo}
-              disabled={demoBusy}
+              onClick={() => run.setMode(run.mode === "demo" ? "live" : "demo")}
+              disabled={run.busy}
               variant="outline"
               size="sm"
               className="h-8 shrink-0 rounded-full px-3.5"
             >
-              {demoBusy ? "Switching…" : demo.demo_mode ? "Switch to live" : "Switch to demo"}
+              {run.busy ? "Switching…" : run.mode === "demo" ? "Switch to live" : "Switch to demo"}
             </Button>
           </div>
         </Card>

@@ -6,6 +6,7 @@ os.environ["SQLITE_PATH"] = tempfile.mktemp(suffix=".db")
 os.environ["DB_BACKEND"] = "sqlite"
 os.environ["EXPORT_DIR"] = tempfile.mkdtemp(prefix="sc-exports-")
 
+os.environ["DEMO_PACE_SCALE"] = "0"
 os.environ["OPENAI_API_KEY"] = ""
 os.environ["ELEVENLABS_API_KEY"] = ""
 os.environ["SARVAM_API_KEY"] = ""
@@ -42,9 +43,10 @@ def client(tmp_path, monkeypatch):
 
 
 def go_live(monkeypatch):
-    """Flip the process into live mode the way production does, by having a key. There is no third mode."""
+    """Flip the process into live mode the way production does: MODE=live plus a key. There is no third mode."""
     import config
 
+    monkeypatch.setattr(config.get_settings(), "mode", "live")
     monkeypatch.setattr(config.get_settings(), "openai_api_key", "test-key")
 
 

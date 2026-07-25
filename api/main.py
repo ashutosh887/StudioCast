@@ -31,7 +31,6 @@ from schemas import (
     AnalyzeRequest,
     AuthToken,
     DashboardData,
-    DemoMode,
     DevLoginRequest,
     FeedbackRequest,
     DirectRequest,
@@ -44,6 +43,7 @@ from schemas import (
     QCRequest,
     RegenerateRequest,
     RewriteResult,
+    RunMode,
     Scene,
     User,
     UserUpdate,
@@ -154,17 +154,22 @@ async def _meter(clerk_user_id: str | None, kind: str, short_id: str | None = No
         logger.exception("failed to record a %s usage event", kind)
 
 
-def _demo_reason() -> str:
+def _mode_reason() -> str:
+    """User-facing, so it names what happens rather than which variable is unset."""
     if config.mode() == "demo":
         if not settings.openai_api_key:
-            return "Demo. There is no OPENAI_API_KEY, so live has nothing to call."
-        return "Demo. The cached scenes answer, no model is called and nothing is billed."
+            return "Demo. The cached scenes answer. Live is unavailable until an API key is configured."
+        return "Demo. The cached scenes answer, nothing is called and nothing is billed."
     return "Live. Every stage calls the real model and render, and it is billed."
+
+
+def _run_mode() -> RunMode:
+    return RunMode(mode=config.mode(), reason=_mode_reason(), live_available=bool(settings.openai_api_key))
 
 
 @app.get("/health")
 async def health() -> dict[str, object]:
-    return {"status": "ok", "mode": config.mode(), "demo_mode": config.mode() == "demo", "db_backend": settings.db_backend}
+    return {"status": "ok", "mode": config.mode(), "db_backend": settings.db_backend}
 
 
 @app.post("/analyze", response_model=JobCreated)
@@ -356,15 +361,16 @@ async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
     )
 
 
-@app.get("/demo-mode", response_model=DemoMode)
-async def get_demo_mode() -> DemoMode:
-    return DemoMode(demo_mode=config.mode() == "demo", reason=_demo_reason())
+@app.get("/mode", response_model=RunMode)
+async def get_mode() -> RunMode:
+    return _run_mode()
 
 
-@app.post("/demo-mode", response_model=DemoMode)
-async def set_demo_mode(req: DemoMode) -> DemoMode:
-    settings.demo_mode = req.demo_mode
-    return DemoMode(demo_mode=config.mode() == "demo", reason=_demo_reason())
+@app.post("/mode", response_model=RunMode)
+async def set_mode(req: RunMode) -> RunMode:
+    """Flips the switch for the running process, so a rehearsal can change mode without a redeploy."""
+    settings.mode = req.mode
+    return _run_mode()
 
 
 @app.get("/access", response_model=AccessWindow)

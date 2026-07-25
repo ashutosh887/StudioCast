@@ -329,9 +329,13 @@ class MonthlyUsage(Strict):
     unmeasured_renders: int
 
 
-class DemoMode(Strict):
-    demo_mode: bool
+Mode = Literal["demo", "live"]
+
+
+class RunMode(Strict):
+    mode: Mode
     reason: str
+    live_available: bool = True
 
 
 class AccessWindow(Strict):

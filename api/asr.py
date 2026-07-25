@@ -16,13 +16,14 @@ class ASRUnavailable(RuntimeError):
 
 
 def available() -> bool:
-    for mod in ("whisperx", "faster_whisper"):
-        try:
-            __import__(mod)
-            return True
-        except Exception:
-            continue
-    return False
+    """Probes exactly what `_model` imports. Naming a second backend the transcribe path cannot use made this
+    claim the top rung off a package it never calls.
+    """
+    try:
+        __import__("whisperx")
+    except Exception:
+        return False
+    return True
 
 
 def _edit_distance(ref: list[str], hyp: list[str]) -> int:
