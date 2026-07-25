@@ -266,6 +266,316 @@
       "render": "speckled-band.wav",
       "cover": null,
       "duration_s": 11.5
+    },
+    "3a353bc8619fb9fb6b890c6f2674dd4192b6c50356abdf768d1c2b24dfc28f37": {
+      "title": "The Red-Headed League — the cellar",
+      "analysis": {
+        "beats": [
+          {
+            "index": 0,
+            "summary": "A dry aside on the street outside the pawnbroker's.",
+            "valence": 0.1,
+            "tension": 0.15
+          },
+          {
+            "index": 1,
+            "summary": "Merryweather leads them down into the cellar.",
+            "valence": -0.2,
+            "tension": 0.5
+          },
+          {
+            "index": 2,
+            "summary": "Holmes taps the flagstones and will not say what he heard.",
+            "valence": -0.5,
+            "tension": 0.8
+          },
+          {
+            "index": 3,
+            "summary": "The lantern dies; a stone shifts below them.",
+            "valence": -0.85,
+            "tension": 0.95
+          }
+        ],
+        "cliffhanger": {
+          "band": "Strong",
+          "strength_0_100": 81,
+          "rationale": "The light goes out on an unexplained sound from below — the threat is present and its source withheld.",
+          "citations": [
+            "Brewer & Lichtenstein 1982",
+            "Zeigarnik 1927"
+          ]
+        },
+        "confusion_hotspots": [],
+        "fix_suggestions": [
+          {
+            "target": "beat 0",
+            "suggestion": "Name the street once, so the aside lands somewhere the listener can picture."
+          }
+        ],
+        "arc_name": "Tragedy",
+        "hook_score_0_100": 79,
+        "consistency": {
+          "arc": "Tragedy",
+          "fit": 0.97,
+          "stability": 0.85,
+          "samples": 20,
+          "band": 0.1
+        },
+        "foreshadowing": [
+          {
+            "setup": "Holmes tapped the flagstones and listened.",
+            "payoff": "Somewhere below us a stone shifted.",
+            "status": "paid_off"
+          }
+        ]
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Watson",
+            "voice_id": "demo_watson",
+            "casting_rationale": "Warm, wry, mid-range — the listener's companion."
+          },
+          {
+            "name": "Merryweather",
+            "voice_id": "demo_merryweather",
+            "casting_rationale": "Brisk, officious bank-director bluster."
+          },
+          {
+            "name": "Holmes",
+            "voice_id": "demo_holmes",
+            "casting_rationale": "Measured, cool, authoritative baritone."
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "character": "Watson",
+            "text": "It is a little off the beaten track, is it not?",
+            "emotion": "happy",
+            "delivery": "dry, faintly amused",
+            "audio_tags": []
+          },
+          {
+            "id": "l2",
+            "character": "Merryweather",
+            "text": "Down here, gentlemen — and mind the step.",
+            "emotion": "neutral",
+            "delivery": "brisk, officious",
+            "audio_tags": []
+          },
+          {
+            "id": "l3",
+            "character": "Holmes",
+            "text": "Say nothing, and do not move until I show a light.",
+            "emotion": "neutral",
+            "delivery": "low, clipped",
+            "audio_tags": [
+              "whispers"
+            ]
+          },
+          {
+            "id": "l4",
+            "character": "Watson",
+            "text": "The lantern died — and below us a stone shifted.",
+            "emotion": "fear",
+            "delivery": "held breath, rising",
+            "audio_tags": []
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "l2",
+            "description": "footsteps on stone stairs"
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "l3",
+            "mood": "tension"
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "l1",
+            "transcript_match": true,
+            "wer": 0.0,
+            "directed_emotion": "happy",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": false,
+            "wpm": 138.0
+          },
+          {
+            "line_id": "l2",
+            "transcript_match": true,
+            "wer": 0.0,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 148.0
+          },
+          {
+            "line_id": "l3",
+            "transcript_match": true,
+            "wer": 0.0,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 129.0
+          },
+          {
+            "line_id": "l4",
+            "transcript_match": true,
+            "wer": 0.0,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "fear",
+            "emotion_agreement": true,
+            "wpm": 134.0
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "l1",
+            "type": "emotion",
+            "detail": "Directed as a dry aside; both paths heard flat neutral.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "Line l1 delivered flat when directed light — regenerate before publish."
+          ],
+          "flagged_line_ids": [
+            "l1"
+          ]
+        },
+        "lufs": -16.4,
+        "render": "red-headed-league.wav",
+        "duration_s": 14.2,
+        "timeline": [
+          {
+            "line_id": "l1",
+            "character": "Watson",
+            "text": "It is a little off the beaten track, is it not?",
+            "start_s": 0.4,
+            "end_s": 3.0
+          },
+          {
+            "line_id": "l2",
+            "character": "Merryweather",
+            "text": "Down here, gentlemen — and mind the step.",
+            "start_s": 3.6,
+            "end_s": 6.2
+          },
+          {
+            "line_id": "l3",
+            "character": "Holmes",
+            "text": "Say nothing, and do not move until I show a light.",
+            "start_s": 6.8,
+            "end_s": 10.0
+          },
+          {
+            "line_id": "l4",
+            "character": "Watson",
+            "text": "The lantern died — and below us a stone shifted.",
+            "start_s": 10.6,
+            "end_s": 13.8
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [
+          {
+            "pair": "Watson ↔ Merryweather",
+            "cosine": 0.46,
+            "distinct": true
+          },
+          {
+            "pair": "Watson ↔ Holmes",
+            "cosine": 0.38,
+            "distinct": true
+          },
+          {
+            "pair": "Merryweather ↔ Holmes",
+            "cosine": 0.44,
+            "distinct": true
+          }
+        ],
+        "sfx_matches": [
+          {
+            "after_line_id": "l2",
+            "description": "footsteps on stone stairs",
+            "matched_asset": "footsteps.wav",
+            "score": 1.0,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Watson",
+            "lines": 2,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Merryweather",
+            "lines": 1,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Holmes",
+            "lines": 1,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [
+          {
+            "line_id": null,
+            "term": "Merryweather",
+            "ipa": "ˈmɛriˌwɛðər",
+            "respelling": "MERR-ee-WETH-er"
+          },
+          {
+            "line_id": null,
+            "term": "Holmes",
+            "ipa": "hoʊmz",
+            "respelling": "HOHMZ"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "l3",
+            "mood": "tension",
+            "matched_bed": "tension_bed.mp3",
+            "score": 1.0,
+            "method": "lexical"
+          }
+        ]
+      },
+      "render": "red-headed-league.wav",
+      "render_fixed": "red-headed-league-fixed.wav",
+      "cover": null,
+      "duration_s": 14.2,
+      "rewrite": {
+        "target": "beat 0 — the aside on the street",
+        "rewrite": "Saxe-Coburg Square at dusk is a shabby little place to keep thirty thousand napoleons under, I said, and Holmes did not answer.",
+        "rationale": "Names the place so the aside has somewhere to land, and lets the silence do the work — the light setup now carries the weight of what is under the floor."
+      }
     }
   }
 }

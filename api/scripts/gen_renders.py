@@ -1,18 +1,26 @@
 """Regenerate the StudioCast demo render assets from the deterministic recipe.
 
-The four hero `.wav` files under `api/cache/renders/` are gitignored placeholder
-tone beds (not real voices — the Eleven v3 renders drop in event-day). They are
+The `.wav` files under `api/cache/renders/` are gitignored placeholder tone beds
+(not real voices — the Eleven v3 renders drop in event-day). They are
 deterministic and reproducible: this script IS the recipe, so a fresh clone with
 only stdlib `python3` can rebuild the demo audio. Timings match the `timeline`
-in `api/cache/manifest.json`.
+of the matching entry in `api/cache/manifest.json`.
 
     python3 api/scripts/gen_renders.py            # write into api/cache/renders/
     python3 api/scripts/gen_renders.py --out /tmp/r --verify
 
-Honest framing (guardrail): l3 in the main render is rendered deliberately FLAT
-so its waveform matches the "delivered flat" QC critique; the fixed render and
-the directed A/B clip render l3 with a rising "surprise" contour. No hidden
-"always flag l3" detector — the flatness is real in the samples.
+Two cached scenes:
+  * `speckled-band*` — the hero. The flagged line (l3) sits on the highest-tension
+    beat, so the Producer upholds the rule's hold.
+  * `red-headed-league*` — the second scene, where the flagged line (l1) sits on a
+    transitional beat, so the Producer overrules the hold and publishes. Same
+    defect, different stakes: that contrast is the point, and it is derived from
+    the analysed beats, not staged in the fixture.
+
+Honest framing (guardrail): the flagged line of each scene is rendered
+deliberately FLAT so its waveform matches the "delivered flat" QC critique; the
+fixed render (and the hero's directed A/B clip) render it with a rising contour.
+No hidden "always flag this line" detector — the flatness is real in the samples.
 """
 
 from __future__ import annotations
@@ -124,11 +132,25 @@ def _ab_clip(directed: bool) -> list[float]:
     return buf
 
 
+def _cellar_render(directed_l1: bool) -> list[float]:
+    buf = [0.0] * int(14.2 * SR)
+    if directed_l1:
+        _segment(buf, 0.4, 3.0, 152, target=196, syllable_hz=3.6, harmonics=4, swell=True)
+    else:
+        _segment(buf, 0.4, 3.0, 152, vibrato=False, syllable_hz=None, harmonics=3)
+    _segment(buf, 3.6, 6.2, 132, syllable_hz=3.0, harmonics=3)
+    _segment(buf, 6.8, 10.0, 116, syllable_hz=2.8, harmonics=3)
+    _segment(buf, 10.6, 13.8, 152, target=214, syllable_hz=3.3, harmonics=4, swell=True)
+    return buf
+
+
 RENDERS = {
     "speckled-band.wav": lambda: _main_render(directed_l3=False),
     "speckled-band-fixed.wav": lambda: _main_render(directed_l3=True),
     "speckled-band-l3-flat.wav": lambda: _ab_clip(directed=False),
     "speckled-band-l3-directed.wav": lambda: _ab_clip(directed=True),
+    "red-headed-league.wav": lambda: _cellar_render(directed_l1=False),
+    "red-headed-league-fixed.wav": lambda: _cellar_render(directed_l1=True),
 }
 
 EXPECTED_FRAMES = {
@@ -136,6 +158,8 @@ EXPECTED_FRAMES = {
     "speckled-band-fixed.wav": 184000,
     "speckled-band-l3-flat.wav": 28800,
     "speckled-band-l3-directed.wav": 28800,
+    "red-headed-league.wav": 227200,
+    "red-headed-league-fixed.wav": 227200,
 }
 
 

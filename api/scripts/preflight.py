@@ -36,6 +36,13 @@ HERO_TEXT = (
     "words were of a speckled band. I dare not stay in that house another evening."
 )
 
+OVERRULE_TEXT = (
+    "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us "
+    "at the corner, and we went down together into the cellar beneath the shop. Holmes "
+    "tapped the flagstones and listened, and said nothing at all for a long minute. Then "
+    "the lantern died, and somewhere below us a stone shifted."
+)
+
 
 def check(label: str, critical: bool = True):
     def run(fn):
@@ -93,11 +100,12 @@ def main() -> int:
         from cache import key
 
         assert manifest.get("entries"), "no entries in manifest"
-        assert key(HERO_TEXT) in manifest["entries"], (
-            "the demo chapter text has drifted from the cached entry — the hero paste would "
-            "fall through to the generic offline path"
-        )
-        return f"{len(manifest['entries'])} entry/entries · hero {key(HERO_TEXT)[:12]}"
+        for label, text in (("hero", HERO_TEXT), ("overrule scene", OVERRULE_TEXT)):
+            assert key(text) in manifest["entries"], (
+                f"the {label} chapter text has drifted from its cached entry — that paste would "
+                "fall through to the generic offline path"
+            )
+        return f"{len(manifest['entries'])} entries · hero {key(HERO_TEXT)[:12]}"
 
     @check("every referenced render exists on disk")
     def _():
@@ -200,6 +208,21 @@ def main() -> int:
             + (" · overruled the rule" if verdict["overruled_rule"] else "")
         )
 
+    @check("the overrule scene is armed (same defect, lower stakes → publish)")
+    def _():
+        second = run_stage("qc", {"text": OVERRULE_TEXT})
+        assert second["summary"]["verdict"] == "hold", "the rule must still say hold, or there is nothing to overrule"
+        verdict = second["producer"]
+        assert verdict["overruled_rule"] is True, (
+            "this scene exists to show the Producer departing from the rule — it upheld it instead"
+        )
+        assert verdict["decision"] == "publish", verdict["decision"]
+        hero = stages["qc"]["producer"]["decision"]
+        assert hero != verdict["decision"], (
+            "both cached scenes resolved the same way — the contrast the demo rests on is gone"
+        )
+        return f"hero {hero} vs overrule scene {verdict['decision']}"
+
     @check("the Producer reasons over measurements, never audio")
     def _():
         import producer
@@ -251,8 +274,16 @@ def main() -> int:
 
     @check("cached reports claim no measurement they didn't take")
     def _():
-        assert all(c.get("ser_basis") is None for c in stages["qc"]["line_checks"])
-        return "no basis asserted on cached lines"
+        lines = 0
+        for entry in manifest["entries"].values():
+            for c in (entry.get("qc") or {}).get("line_checks") or []:
+                lines += 1
+                for field in ("ser_basis", "audiollm_basis", "arousal"):
+                    assert c.get(field) is None, (
+                        f"cached line {c['line_id']} asserts {field}={c[field]!r} — a fixture must "
+                        "not claim a measurement no model took"
+                    )
+        return f"no basis or arousal asserted across {lines} cached lines"
 
     @check("dual-path rule is flag-only-when-both-disagree")
     def _():

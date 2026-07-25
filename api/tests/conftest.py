@@ -16,6 +16,16 @@ HERO = (
     "words were of a speckled band. I dare not stay in that house another evening."
 )
 
+# The second cached scene. Its flagged line sits on a transitional beat instead of the
+# cliffhanger, so the Producer overrules the rule's hold — the contrast with HERO is the
+# demo moment, and it must stay derived from the beats rather than baked into the fixture.
+OVERRULE = (
+    "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us "
+    "at the corner, and we went down together into the cellar beneath the shop. Holmes "
+    "tapped the flagstones and listened, and said nothing at all for a long minute. Then "
+    "the lantern died, and somewhere below us a stone shifted."
+)
+
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):

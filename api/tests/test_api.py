@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from conftest import HERO, run_stage
+from conftest import HERO, OVERRULE, run_stage
 
 from schemas import (
     Beat,
@@ -786,6 +786,46 @@ def test_producer_never_claims_to_have_heard_the_audio():
         "the Producer reasons over measurements only; handing it audio would invite the claim"
     )
     assert "not heard the audio" in producer.PRODUCER_INSTRUCTIONS
+
+
+def test_the_two_cached_scenes_resolve_the_same_defect_differently(client):
+    """The demo moment, end to end through the real cache and the real pipeline.
+
+    Both scenes have exactly one flagged line and both make the rule say hold. The hero's
+    flagged line sits on the highest-tension beat and the Producer upholds the hold; the
+    second scene's sits on a transitional beat and the Producer overrules it. Nothing about
+    this contrast is stored in either fixture — it falls out of the analysed beats.
+    """
+    _, hero = run_stage(client, "qc", {"text": HERO})
+    _, overrule = run_stage(client, "qc", {"text": OVERRULE})
+
+    for report in (hero, overrule):
+        assert report["summary"]["verdict"] == "hold"
+        assert len(report["summary"]["flagged_line_ids"]) == 1
+
+    assert hero["producer"]["decision"] == "regenerate"
+    assert hero["producer"]["overruled_rule"] is False
+
+    assert overrule["producer"]["decision"] == "publish"
+    assert overrule["producer"]["overruled_rule"] is True
+    assert "overruling" in overrule["producer"]["reasoning"].lower()
+    assert overrule["producer"]["regenerate_line_ids"] == []
+
+
+def test_the_overrule_scene_is_a_full_cached_scene(client):
+    _, result = run_stage(client, "qc", {"text": OVERRULE})
+    qc = QCReport(**result)
+    assert qc.render == "red-headed-league.wav"
+    assert len(qc.timeline) == len(qc.line_checks) == 4
+    assert qc.voice_distinctiveness and qc.pronunciation
+
+    _, script = run_stage(client, "direct", {"text": OVERRULE})
+    assert [c["name"] for c in script["characters"]] == ["Watson", "Merryweather", "Holmes"]
+
+    published = client.post("/publish", json={"text": OVERRULE})
+    assert published.status_code == 200
+    scene = client.get(f"/shares/{published.json()['short_id']}").json()
+    assert scene["title"].startswith("The Red-Headed League")
 
 
 def test_qc_stage_streams_a_producer_verdict(client):

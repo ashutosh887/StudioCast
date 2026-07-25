@@ -113,11 +113,21 @@ function useStage<T>(stage: StageName) {
   return { ...state, jobId, run };
 }
 
-const SAMPLE =
-  "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a speckled band. I dare not stay in that house another evening.";
+const SCENES = [
+  {
+    label: "The Speckled Band",
+    note: "flagged line is the cliffhanger — the Producer upholds the hold",
+    text: "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a speckled band. I dare not stay in that house another evening.",
+  },
+  {
+    label: "The Red-Headed League",
+    note: "same defect on a transitional beat — the Producer overrules the hold",
+    text: "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us at the corner, and we went down together into the cellar beneath the shop. Holmes tapped the flagstones and listened, and said nothing at all for a long minute. Then the lantern died, and somewhere below us a stone shifted.",
+  },
+];
 
 export default function Studio() {
-  const [text, setText] = useState(SAMPLE);
+  const [text, setText] = useState(SCENES[0].text);
   const analyze = useStage<StoryHealthReport>("analyze");
   const direct = useStage<PerformanceScript>("direct");
   const qc = useStage<QCReport>("qc");
@@ -131,15 +141,36 @@ export default function Studio() {
         </p>
       </header>
 
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={5}
-        aria-label="Chapter text to analyze, direct, and quality-check"
-        placeholder="Paste a chapter…"
-        maxLength={50000}
-        className="w-full resize-y rounded-lg border border-zinc-300 bg-transparent p-4 text-sm leading-6 outline-none focus:border-zinc-500 dark:border-zinc-700"
-      />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          {SCENES.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              title={s.note}
+              onClick={() => setText(s.text)}
+              aria-pressed={text === s.text}
+              className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                text === s.text
+                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+                  : "border-zinc-300 text-zinc-500 hover:border-zinc-500 dark:border-zinc-700"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={5}
+          aria-label="Chapter text to analyze, direct, and quality-check"
+          placeholder="Paste a chapter…"
+          maxLength={50000}
+          className="w-full resize-y rounded-lg border border-zinc-300 bg-transparent p-4 text-sm leading-6 outline-none focus:border-zinc-500 dark:border-zinc-700"
+        />
+      </div>
 
       <StageCard
         step="01"
