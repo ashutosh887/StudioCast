@@ -1,0 +1,145 @@
+import type { RewriteResult } from "./types";
+
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+
+const TIMEOUT_MS = 15000;
+
+async function postJSON<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+async function getJSON<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+export type StageName = "analyze" | "direct" | "qc";
+
+export async function startStage(
+  stage: StageName,
+  body: Record<string, unknown>,
+): Promise<string> {
+  const { job_id } = await postJSON<{ job_id: string }>(`/${stage}`, body);
+  return job_id;
+}
+
+export function rewriteBeat(text: string): Promise<RewriteResult> {
+  return postJSON<RewriteResult>("/rewrite", { text });
+}
+
+export function regenerateLine<T>(text: string, lineId: string): Promise<T> {
+  return postJSON<T>("/regenerate", { text, line_id: lineId });
+}
+
+export function publishScene(
+  text: string,
+  projectId = "demo",
+): Promise<{ short_id: string }> {
+  return postJSON<{ short_id: string }>("/publish", {
+    text,
+    project_id: projectId,
+  });
+}
+
+export interface MetricsSummary {
+  total_events: number;
+  by_action: Record<string, number>;
+  by_check: Record<string, number>;
+  emotion_agreement_rate: number | null;
+  regenerated: number;
+}
+
+export function metricsSummary(): Promise<MetricsSummary> {
+  return getJSON<MetricsSummary>("/metrics/summary");
+}
+
+export function metricsExport(): Promise<{ rows: number; path: string }> {
+  return postJSON<{ rows: number; path: string }>("/metrics/export", {});
+}
+
+export interface EvalBlock {
+  n: number;
+  accuracy: number;
+  cohen_kappa: number;
+  macro_f1: number;
+  classes: string[];
+  confusion: number[][];
+  caveat: string;
+  valence_spearman?: number;
+}
+
+export interface EvalReport {
+  dataset_version: number;
+  note: string;
+  emotion: EvalBlock;
+  arc: EvalBlock;
+}
+
+export function evalsReport(): Promise<EvalReport> {
+  return getJSON<EvalReport>("/evals/report");
+}
+
+export interface StreamHandlers<T> {
+  onEvent: (type: string, payload: Record<string, unknown>) => void;
+  onResult: (result: T) => void;
+  onError: (message: string) => void;
+}
+
+const EVENT_TYPES = ["progress", "reaction", "line", "check", "result", "error"];
+
+export function streamJob<T>(
+  jobId: string,
+  handlers: StreamHandlers<T>,
+): () => void {
+  const es = new EventSource(`${API_BASE}/jobs/${jobId}/stream`);
+  let settled = false;
+
+  const finish = () => {
+    settled = true;
+    es.close();
+  };
+
+  for (const type of EVENT_TYPES) {
+    es.addEventListener(type, (e) => {
+      let payload: Record<string, unknown>;
+      try {
+        payload = JSON.parse((e as MessageEvent).data);
+      } catch {
+        handlers.onError("malformed event from server");
+        finish();
+        return;
+      }
+      if (type === "result") {
+        handlers.onResult(payload as T);
+        finish();
+      } else if (type === "error") {
+        handlers.onError(String(payload.message ?? "stream error"));
+        finish();
+      } else {
+        handlers.onEvent(type, payload);
+      }
+    });
+  }
+
+  // EventSource fires onerror on connect failure / drop / server close. If we
+  // have not already received a terminal event, that is a real failure the UI
+  // must see — otherwise the stage would spin forever.
+  es.onerror = () => {
+    if (settled) return;
+    handlers.onError("lost connection to the server");
+    finish();
+  };
+
+  return finish;
+}

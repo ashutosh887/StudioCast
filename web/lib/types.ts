@@ -1,0 +1,214 @@
+export interface Beat {
+  index: number;
+  summary: string;
+  valence: number;
+  tension: number;
+}
+
+export interface Cliffhanger {
+  band: string;
+  strength_0_100: number;
+  rationale: string;
+  citations: string[];
+}
+
+export interface Hotspot {
+  location: string;
+  issue: string;
+  severity: string;
+}
+
+export interface Fix {
+  target: string;
+  suggestion: string;
+}
+
+export type Role = "creator" | "reviewer" | "listener";
+
+export interface User {
+  clerk_user_id: string;
+  email: string;
+  name: string;
+  image_url: string;
+  role: Role;
+  plan_tier: string;
+  created_at: number | null;
+}
+
+export interface DashboardData {
+  user: User;
+  scenes: Scene[];
+  total_scenes: number;
+  total_views: number;
+}
+
+export interface Scene {
+  short_id: string;
+  title: string;
+  render: string | null;
+  cover: string | null;
+  verdict: string;
+  duration_s: number | null;
+  characters: string[];
+  mood: string;
+  render_url: string | null;
+  cover_url: string | null;
+  view_count: number;
+}
+
+export interface RewriteResult {
+  target: string;
+  rewrite: string;
+  rationale: string;
+}
+
+export interface ForeshadowPair {
+  setup: string;
+  payoff: string | null;
+  status: "paid_off" | "open";
+}
+
+export interface ConsistencyBand {
+  arc: string;
+  fit: number;
+  stability: number;
+  samples: number;
+  band: number;
+}
+
+export interface StoryHealthReport {
+  beats: Beat[];
+  cliffhanger: Cliffhanger;
+  confusion_hotspots: Hotspot[];
+  fix_suggestions: Fix[];
+  arc_name: string;
+  hook_score_0_100: number;
+  consistency: ConsistencyBand | null;
+  foreshadowing: ForeshadowPair[];
+}
+
+export interface Cast {
+  name: string;
+  voice_id: string;
+  casting_rationale: string;
+}
+
+export interface Line {
+  id: string;
+  character: string;
+  text: string;
+  emotion: string;
+  delivery: string;
+  audio_tags: string[];
+}
+
+export interface Sfx {
+  after_line_id: string | null;
+  description: string;
+}
+
+export interface Music {
+  at_line_id: string | null;
+  mood: string;
+}
+
+export interface PerformanceScript {
+  characters: Cast[];
+  lines: Line[];
+  sfx_cues: Sfx[];
+  music_cues: Music[];
+}
+
+export interface QCFlag {
+  line_id: string;
+  type: string;
+  detail: string;
+  severity: string;
+}
+
+export interface QCSummary {
+  verdict: "publish" | "hold";
+  reasons: string[];
+  flagged_line_ids: string[];
+}
+
+export interface LineCheck {
+  line_id: string;
+  transcript_match: boolean;
+  wer: number;
+  directed_emotion: string;
+  detected_emotion: string;
+  ser_emotion: string;
+  audiollm_emotion: string;
+  emotion_agreement: boolean;
+  wpm: number;
+}
+
+export interface VoicePair {
+  pair: string;
+  cosine: number;
+  distinct: boolean;
+}
+
+export interface LineTiming {
+  line_id: string;
+  character: string;
+  text: string;
+  start_s: number;
+  end_s: number;
+}
+
+export interface ABDemo {
+  line_id: string;
+  directed_emotion: string;
+  flat_render: string;
+  directed_render: string;
+}
+
+export interface SfxMatch {
+  after_line_id: string | null;
+  description: string;
+  matched_asset: string | null;
+  score: number;
+  method: string;
+}
+
+export interface MusicMatch {
+  at_line_id: string | null;
+  mood: string;
+  matched_bed: string | null;
+  score: number;
+  method: string;
+}
+
+export interface VoiceConsistency {
+  character: string;
+  lines: number;
+  single_voice: boolean;
+  cosine: number | null;
+  consistent: boolean;
+}
+
+export interface PronunciationGuide {
+  line_id: string | null;
+  term: string;
+  ipa: string;
+  respelling: string;
+}
+
+export interface QCReport {
+  line_checks: LineCheck[];
+  flags: QCFlag[];
+  summary: QCSummary;
+  lufs: number;
+  render: string | null;
+  duration_s: number | null;
+  timeline: LineTiming[];
+  ab_demo: ABDemo | null;
+  voice_distinctiveness: VoicePair[];
+  regenerated_line_ids: string[];
+  sfx_matches: SfxMatch[];
+  music_matches: MusicMatch[];
+  voice_consistency: VoiceConsistency[];
+  pronunciation: PronunciationGuide[];
+}
