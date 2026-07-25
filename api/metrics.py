@@ -104,6 +104,34 @@ async def record_regenerate(report: dict, line_id: str, render_id: str) -> None:
         logger.exception("failed to record regenerate event for line %s", line_id)
 
 
+async def record_feedback(report: dict, line_id: str, render_id: str, action: str) -> None:
+    """A reviewer agreeing or disagreeing with a flag. The other half of the training triple.
+
+    Regeneration was the only human action recorded, so "every flag and every accept or reject" was
+    a claim the flywheel did not back. This row is what makes a disagreement learnable.
+    """
+    try:
+        check = next((c for c in report["line_checks"] if c["line_id"] == line_id), None)
+        await get_db().insert_qc_events(
+            [
+                {
+                    "render_id": render_id,
+                    "line_id": line_id,
+                    "check_type": "human_review",
+                    "directed_value": check["directed_emotion"] if check else None,
+                    "detected_value": check["detected_emotion"] if check else None,
+                    "ser_conf": None,
+                    "audio_llm_conf": None,
+                    "human_action": action,
+                    "acted_by": "reviewer",
+                    "acted_at": time.time(),
+                }
+            ]
+        )
+    except Exception:
+        logger.exception("failed to record %s for line %s", action, line_id)
+
+
 async def summary() -> dict:
     db = get_db()
     events = await db.fetch_qc_events()

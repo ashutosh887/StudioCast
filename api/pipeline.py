@@ -401,6 +401,18 @@ async def _remeasure_line(qc: dict, line_id: str) -> bool:
     return not verdict["should_flag"]
 
 
+async def feedback(text: str, line_id: str, action: str) -> dict:
+    """Record a reviewer accepting or rejecting a flag, from the report rather than the client."""
+    entry = lookup(text)
+    if not entry or not entry.get("qc"):
+        raise UnknownLine(line_id)
+    report = QCReport(**entry["qc"]).model_dump()
+    if line_id not in {c["line_id"] for c in report["line_checks"]}:
+        raise UnknownLine(line_id)
+    await metrics.record_feedback(report, line_id, report.get("render") or "unknown", action)
+    return {"recorded": action, "line_id": line_id}
+
+
 async def _live_qc_run(text: str, script_job_id: str | None) -> dict:
     try:
         script = None

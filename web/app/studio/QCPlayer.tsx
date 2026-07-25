@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import RegionsPlugin from "wavesurfer.js/plugins/regions";
 import { Button } from "@/components/ui/button";
-import { API_BASE, regenerateLine } from "@/lib/api";
+import { API_BASE, recordFlagFeedback, regenerateLine } from "@/lib/api";
 import type { LineCheck, LineTiming, QCFlag, QCReport } from "@/lib/types";
 
 type FlagKind = "mispronunciation" | "emotion" | "pacing" | "clean";
@@ -104,6 +104,8 @@ export default function QCPlayer({
 
   const [regenErr, setRegenErr] = useState<string | null>(null);
 
+  const [feedback, setFeedback] = useState<Record<string, string>>({});
+
   const regen = async (lineId: string) => {
     setRegenBusy(true);
     setRegenErr(null);
@@ -113,6 +115,16 @@ export default function QCPlayer({
       setRegenErr(e instanceof Error ? e.message : "regenerate failed");
     } finally {
       setRegenBusy(false);
+    }
+  };
+
+  const judge = async (lineId: string, action: "accepted_flag" | "rejected_flag") => {
+    setRegenErr(null);
+    try {
+      await recordFlagFeedback(text, lineId, action);
+      setFeedback((f) => ({ ...f, [lineId]: action }));
+    } catch (e) {
+      setRegenErr(e instanceof Error ? e.message : "could not record that");
     }
   };
   const [active, setActive] = useState<string | null>(
@@ -512,14 +524,42 @@ export default function QCPlayer({
           )}
 
           {activeFlag && (
-            <Button
-              onClick={() => regen(activeFlag.line_id)}
-              disabled={regenBusy}
-              size="sm"
-              className="h-8 w-fit rounded-full bg-panel-held px-3.5 text-panel hover:bg-panel-held/85"
-            >
-              {regenBusy ? "Regenerating…" : "Regenerate this line"}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                onClick={() => regen(activeFlag.line_id)}
+                disabled={regenBusy}
+                size="sm"
+                className="h-8 w-fit rounded-full bg-panel-held px-3.5 text-panel hover:bg-panel-held/85"
+              >
+                {regenBusy ? "Regenerating…" : "Regenerate this line"}
+              </Button>
+              {feedback[activeFlag.line_id] ? (
+                <span className={`${PANEL_READOUT} text-panel-agreed`}>
+                  {feedback[activeFlag.line_id] === "accepted_flag"
+                    ? "Recorded: you agreed with this flag."
+                    : "Recorded: you disagreed with this flag."}
+                </span>
+              ) : (
+                <>
+                  <Button
+                    onClick={() => judge(activeFlag.line_id, "accepted_flag")}
+                    variant="outline"
+                    size="sm"
+                    className="h-8 w-fit rounded-full border-panel-rule px-3.5 text-panel-ink hover:bg-panel-ink/10"
+                  >
+                    Flag is right
+                  </Button>
+                  <Button
+                    onClick={() => judge(activeFlag.line_id, "rejected_flag")}
+                    variant="outline"
+                    size="sm"
+                    className="h-8 w-fit rounded-full border-panel-rule px-3.5 text-panel-ink hover:bg-panel-ink/10"
+                  >
+                    Flag is wrong
+                  </Button>
+                </>
+              )}
+            </div>
           )}
 
           {regenErr && (

@@ -148,3 +148,11 @@ export function streamJob<T>(
 
   return finish;
 }
+
+export function recordFlagFeedback(
+  text: string,
+  lineId: string,
+  action: "accepted_flag" | "rejected_flag",
+): Promise<{ recorded: string; line_id: string }> {
+  return postJSON("/qc/feedback", { text, line_id: lineId, action });
+}

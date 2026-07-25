@@ -244,6 +244,15 @@ class QCRequest(Strict):
     analysis_job_id: str | None = Field(default=None, max_length=MAX_ID)
 
 
+HumanAction = Literal["accepted_flag", "rejected_flag"]
+
+
+class FeedbackRequest(Strict):
+    text: str = Field(max_length=MAX_TEXT)
+    line_id: str = Field(max_length=MAX_ID)
+    action: HumanAction
+
+
 class RegenerateRequest(Strict):
     text: str = Field(max_length=MAX_TEXT)
     line_id: str = Field(max_length=MAX_ID)

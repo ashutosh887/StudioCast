@@ -31,6 +31,7 @@ from schemas import (
     AuthToken,
     DashboardData,
     DevLoginRequest,
+    FeedbackRequest,
     DirectRequest,
     JobCreated,
     MonthlyUsage,
@@ -190,6 +191,14 @@ async def regenerate(req: RegenerateRequest) -> QCReport:
         raise HTTPException(status_code=404, detail="line not found in this scene")
     await metrics.record_regenerate(qc, req.line_id, qc.get("render") or "regen")
     return QCReport(**qc)
+
+
+@app.post("/qc/feedback")
+async def qc_feedback(req: FeedbackRequest) -> dict:
+    try:
+        return await pipeline.feedback(req.text, req.line_id, req.action)
+    except pipeline.UnknownLine:
+        raise HTTPException(status_code=404, detail="line not found in this scene")
 
 
 @app.post("/publish", response_model=PublishResult)

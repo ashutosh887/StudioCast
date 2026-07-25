@@ -1045,3 +1045,24 @@ def test_export_is_closed_when_no_admin_key_is_configured(client):
     assert client.get("/metrics/summary").status_code == 200
     r = client.post("/metrics/export")
     assert r.status_code == 403 and "ADMIN_KEY" in r.json()["detail"]
+
+
+def test_human_accept_and_reject_land_in_the_flywheel_and_survive_replay(client):
+    """Regeneration was the only human action recorded, so "every flag and every accept or reject"
+    was a claim the flywheel did not back. Reviewer rows also carry acted_by='reviewer', so the
+    per-render pipeline wipe that keeps replays honest must not delete them."""
+    run_stage(client, "qc", {"text": HERO})
+    for action in ("accepted_flag", "rejected_flag"):
+        r = client.post("/qc/feedback", json={"text": HERO, "line_id": "l3", "action": action})
+        assert r.status_code == 200 and r.json()["recorded"] == action
+
+    assert client.post(
+        "/qc/feedback", json={"text": HERO, "line_id": "l99", "action": "accepted_flag"}
+    ).status_code == 404
+
+    by_action = client.get("/metrics/summary").json()["by_action"]
+    assert by_action.get("accepted_flag") == 1 and by_action.get("rejected_flag") == 1
+
+    run_stage(client, "qc", {"text": HERO})
+    after = client.get("/metrics/summary").json()["by_action"]
+    assert after.get("accepted_flag") == 1, "a QC replay must not wipe the reviewer's own rows"
