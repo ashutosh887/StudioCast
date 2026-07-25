@@ -173,6 +173,10 @@ async def main() -> None:
         print(f"  committed to manifest ({done}/{len(picked)})", flush=True)
 
     print(f"\n{done} of {len(picked)} scenes captured into {MANIFEST}")
+    if done:
+        import gen_hero_panel
+
+        gen_hero_panel.main()
 
 
 if __name__ == "__main__":

@@ -1,45 +1,9 @@
 import { Badge } from "@/components/ui/badge";
+import { heroPanel } from "@/content/heroPanel.generated";
 
-const SCENE = {
-  title: "The Speckled Band",
-  section: "confrontation",
-  durationS: 11.5,
-};
-
-const LINES = [
-  {
-    id: "l1",
-    character: "Helen",
-    text: "Holmes, I am at my wit's end.",
-    startS: 0.5,
-    endS: 3.3,
-    directed: "fear",
-    heard: "fear",
-    held: false,
-  },
-  {
-    id: "l2",
-    character: "Holmes",
-    text: "You have come in by train this morning, I see.",
-    startS: 4.7,
-    endS: 8.3,
-    directed: "neutral",
-    heard: "neutral",
-    held: false,
-  },
-  {
-    id: "l3",
-    character: "Helen",
-    text: "You know me, then?",
-    startS: 9.0,
-    endS: 10.8,
-    directed: "surprise",
-    heard: "neutral",
-    held: true,
-  },
-];
-
-const HELD = LINES.find((line) => line.held) ?? LINES[LINES.length - 1];
+const { scene: SCENE, lines: ALL, verdict: VERDICT } = heroPanel;
+const HELD = ALL.find((line) => line.held) ?? ALL[ALL.length - 1];
+const LINES = ALL;
 
 const LABEL = "font-mono text-[9px] uppercase leading-none tracking-[0.16em] text-panel-dim";
 const VALUE = "font-mono text-[11px] leading-none tabular-nums text-panel-ink";
@@ -66,11 +30,11 @@ export default function ListenBackPanel() {
         <span className="flex items-baseline gap-3">
           <span className={LABEL}>verdict</span>
           <span className="font-display text-[1.5rem] font-semibold leading-none tracking-[-0.02em] text-panel-held-ink">
-            Hold
+            {VERDICT === "hold" ? "Hold" : "Publish"}
           </span>
         </span>
         <span className={`${VALUE} text-panel-dim`}>
-          1 of {LINES.length} lines held
+          {LINES.filter((l) => l.held).length} of {LINES.length} lines held
         </span>
       </div>
 

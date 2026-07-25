@@ -35,9 +35,15 @@ VOICES = [
     {"voice_id": "shimmer", "name": "Shimmer", "description": "Shimmer - light, breathy, anxious"},
 ]
 
+PACE_INSTRUCTION = (
+    "Speak at a natural narrative pace of roughly 150 words per minute: unhurried, but never drawn out. "
+    "Do not pause between sentences."
+)
+
 FLAT_INSTRUCTION = (
-    "Ignore the content entirely and read this calmly, evenly and a little bored, as if reading a stranger's "
-    "grocery list aloud. Flat pitch, no emphasis, no urgency, no dynamic range, whatever the words say."
+    "Ignore the content entirely. Read in a bored, disengaged monotone, as if reading a stranger's grocery "
+    "list aloud for the second time. Hold one pitch throughout with no rise or fall, no stress on any word, "
+    "no change in volume and no emotion of any kind, whatever the words say. " + PACE_INSTRUCTION
 )
 
 
@@ -89,6 +95,7 @@ def _instruction(line: dict, flat: bool) -> str:
         parts.append(f"Delivery: {delivery}.")
     if tags:
         parts.append(f"Performance notes: {tags}.")
+    parts.append(PACE_INSTRUCTION)
     return " ".join(parts)
 
 

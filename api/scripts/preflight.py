@@ -23,17 +23,10 @@ GREEN, RED, YELLOW, DIM, BOLD, RESET = "\033[32m", "\033[31m", "\033[33m", "\033
 
 results: list[tuple[str, bool, bool]] = []
 
-HERO_TEXT = (
-    "Holmes, I am at my wit's end. My sister died in the night, and her last "
-    "words were of a speckled band. I dare not stay in that house another evening."
-)
+from scenes import SCENES  # noqa: E402
 
-OVERRULE_TEXT = (
-    "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us "
-    "at the corner, and we went down together into the cellar beneath the shop. Holmes "
-    "tapped the flagstones and listened, and said nothing at all for a long minute. Then "
-    "the lantern died, and somewhere below us a stone shifted."
-)
+HERO_TEXT = SCENES[0]["text"]
+OVERRULE_TEXT = SCENES[1]["text"]
 
 
 def check(label: str, critical: bool = True):
@@ -329,29 +322,30 @@ def main() -> int:
             )
         return f"no basis or arousal asserted across {lines} cached lines"
 
-    @check("the landing panel matches the scene it claims to show")
+    @check("the landing panel is generated from the fixture, not copied from it")
     def _():
-        """It is a hand-built copy of the hero fixture, so it drifts silently.
-
-        It shipped lufs -16.2 and three authored wpm values for weeks after the manifest stopped
-        asserting them. Any number it states must be one the fixture actually has.
+        """It used to hand-copy the hero's lines and timings, and shipped numbers the manifest had stopped
+        asserting. It is generated now, so this checks the generated file still matches the fixture.
         """
         panel = ROOT.parent / "web" / "components" / "ListenBackPanel.tsx"
+        generated = ROOT.parent / "web" / "content" / "heroPanel.generated.ts"
         if not panel.exists():
             return "skipped: panel not found"
         src = panel.read_text()
         assert "lufs" not in src.lower(), "the panel states a loudness it cannot measure"
         assert "wpm:" not in src, "the panel authors a pace instead of deriving it from the timeline"
+        assert "heroPanel" in src, "the panel must read the generated fixture data"
+        assert generated.exists(), "run api/scripts/gen_hero_panel.py"
 
-        from cache import key
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import gen_hero_panel
 
-        hero = manifest["entries"][key(HERO_TEXT)]["qc"]
-        for t in hero["timeline"]:
-            assert t["text"] in src, f"panel is missing hero line {t['line_id']}"
-            for field in ("start_s", "end_s"):
-                stamp = f"{t[field]}"
-                assert stamp in src, f"panel has drifted from {t['line_id']} {field}={stamp}"
-        return f"{len(hero['timeline'])} lines agree with the fixture"
+        expected = gen_hero_panel.panel_data()
+        body = generated.read_text()
+        for line in expected["lines"]:
+            assert line["text"] in body, f"generated panel is stale: missing {line['id']}"
+            assert f'"startS": {line["startS"]}' in body, f"generated panel has drifted on {line['id']}"
+        return f"{len(expected['lines'])} lines generated from the hero fixture"
 
     @check("reported pace is the timeline's own, and in band")
     def _():
