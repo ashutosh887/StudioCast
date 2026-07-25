@@ -1,0 +1,46 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+
+    openai_api_key: str = ""
+    openai_model: str = "gpt-5.6"
+    openai_model_cheap: str = "gpt-5.6-luna"
+    openai_reasoning_effort: str = "medium"
+    elevenlabs_api_key: str = ""
+    sarvam_api_key: str = ""
+
+    db_backend: str = "sqlite"
+    mongodb_uri: str = ""
+    sqlite_path: str = "./studiocast.db"
+
+    # Analytical sink (lakehouse). Operational store stays Mongo/SQLite; the QC
+    # flywheel is exported as parquet to export_dir — point it at a mounted
+    # Databricks Volume / DBFS path to feed Delta (Auto Loader / COPY INTO).
+    export_dir: str = ""
+    databricks_host: str = ""
+    databricks_token: str = ""
+    databricks_volume: str = ""
+
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = ""
+    r2_public_base_url: str = ""
+
+    demo_mode: bool = False
+    public_base_url: str = "http://localhost:3000"
+    admin_key: str = ""
+
+    clerk_publishable_key: str = ""
+    clerk_secret_key: str = ""
+    clerk_jwt_issuer: str = ""
+    auth_dev_secret: str = "studiocast-dev-secret-change-me-in-production-please"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

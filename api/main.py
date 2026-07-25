@@ -1,0 +1,293 @@
+import asyncio
+import logging
+import os
+import re
+import shutil
+import tempfile
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
+
+import cover as cover_gen
+import eval as evals
+import metrics
+import pipeline
+from cache import RENDERS_DIR
+from config import get_settings
+from db import get_db
+from jobs import store
+import auth
+from schemas import (
+    AnalyzeRequest,
+    AuthToken,
+    DashboardData,
+    DevLoginRequest,
+    DirectRequest,
+    JobCreated,
+    PublishRequest,
+    PublishResult,
+    QCReport,
+    QCRequest,
+    RegenerateRequest,
+    RewriteResult,
+    Scene,
+    User,
+    UserUpdate,
+)
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logger = logging.getLogger("studiocast.api")
+
+settings = get_settings()
+
+app = FastAPI(title="StudioCast API")
+
+_origins = [settings.public_base_url]
+if not settings.demo_mode:
+    _origins.append("http://localhost:3000")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(dict.fromkeys(o for o in _origins if o)),
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+_SHORT_ID = re.compile(r"^[0-9a-f]{6,32}$")
+
+
+def require_admin(x_admin_key: str | None = Header(default=None)) -> None:
+    """No-op in dev (no key configured); enforced once ADMIN_KEY is set in prod."""
+    if settings.admin_key and x_admin_key != settings.admin_key:
+        raise HTTPException(status_code=401, detail="admin key required")
+
+
+def _bearer(authorization: str | None) -> str:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="missing bearer token")
+    return authorization.split(" ", 1)[1].strip()
+
+
+async def current_claims(authorization: str | None = Header(default=None)) -> dict:
+    try:
+        return auth.verify_token(_bearer(authorization))
+    except auth.AuthError:
+        raise HTTPException(status_code=401, detail="invalid or expired token")
+
+
+async def current_user(claims: dict = Depends(current_claims)) -> dict:
+    db = get_db()
+    return await db.get_user(claims["sub"]) or await db.upsert_user(
+        claims["sub"], claims.get("email", ""), claims.get("name", ""), claims.get("image_url", "")
+    )
+
+
+async def optional_user(authorization: str | None = Header(default=None)) -> dict | None:
+    if not authorization:
+        return None
+    try:
+        claims = auth.verify_token(_bearer(authorization))
+    except (auth.AuthError, HTTPException):
+        return None
+    db = get_db()
+    return await db.get_user(claims["sub"]) or await db.upsert_user(claims["sub"], claims.get("email", ""), claims.get("name", ""))
+
+
+@app.get("/health")
+async def health() -> dict[str, object]:
+    return {"status": "ok", "demo_mode": settings.demo_mode, "db_backend": settings.db_backend}
+
+
+@app.post("/analyze", response_model=JobCreated)
+async def analyze(req: AnalyzeRequest) -> JobCreated:
+    job = store.create("analyze")
+    store.spawn(job, pipeline.analyze_run(job, req.text))
+    return JobCreated(job_id=job.id)
+
+
+@app.post("/direct", response_model=JobCreated)
+async def direct(req: DirectRequest) -> JobCreated:
+    job = store.create("direct")
+    store.spawn(job, pipeline.direct_run(job, req.text, req.project_id))
+    return JobCreated(job_id=job.id)
+
+
+@app.post("/qc", response_model=JobCreated)
+async def qc(req: QCRequest) -> JobCreated:
+    job = store.create("qc")
+    store.spawn(job, pipeline.qc_run(job, req.text or "", req.script_job_id))
+    return JobCreated(job_id=job.id)
+
+
+@app.post("/rewrite", response_model=RewriteResult)
+async def rewrite(req: AnalyzeRequest) -> RewriteResult:
+    return RewriteResult(**await pipeline.rewrite_run(req.text))
+
+
+@app.post("/regenerate", response_model=QCReport)
+async def regenerate(req: RegenerateRequest) -> QCReport:
+    try:
+        qc = await pipeline.regenerate(req.text, req.line_id)
+    except pipeline.UnknownLine:
+        raise HTTPException(status_code=404, detail="line not found in this scene")
+    await metrics.record_regenerate(qc, req.line_id, qc.get("render") or "regen")
+    return QCReport(**qc)
+
+
+@app.post("/publish", response_model=PublishResult)
+async def publish(req: PublishRequest, user: dict | None = Depends(optional_user)) -> PublishResult:
+    try:
+        result = await pipeline.publish(req.text, req.project_id, owner_id=(user or {}).get("clerk_user_id"))
+    except Exception:
+        logger.exception("publish failed to persist share")
+        raise HTTPException(status_code=503, detail="could not publish right now")
+    return PublishResult(**result)
+
+
+@app.get("/shares/{short_id}", response_model=Scene)
+async def get_scene(short_id: str) -> Scene:
+    scene = await get_db().get_share(short_id)  # canonical view: counts one view
+    if scene is None:
+        raise HTTPException(status_code=404, detail="scene not found")
+    try:
+        return Scene(**scene)
+    except Exception:
+        logger.exception("stored share %s does not match Scene schema", short_id)
+        raise HTTPException(status_code=500, detail="scene is corrupted")
+
+
+@app.get("/shares/{short_id}/cover.svg")
+async def scene_cover(short_id: str) -> Response:
+    scene = await get_db().peek_share(short_id)  # asset read: never counts a view
+    title = scene["title"] if scene else "StudioCast"
+    mood = scene["mood"] if scene else "neutral"
+    return Response(
+        content=cover_gen.svg(title, mood),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
+@app.get("/export/{short_id}")
+async def export_scene(short_id: str):
+    if not _SHORT_ID.match(short_id):
+        raise HTTPException(status_code=400, detail="bad id")
+    scene = await get_db().peek_share(short_id)  # asset read: never counts a view
+    if scene is None or not scene.get("render"):
+        raise HTTPException(status_code=404, detail="nothing to export")
+    src = RENDERS_DIR / scene["render"]
+    if not src.resolve().is_relative_to(RENDERS_DIR.resolve()) or not src.exists():
+        raise HTTPException(status_code=404, detail="render missing")
+    safe = "".join(c for c in scene["title"] if c.isalnum() or c in " -_").strip() or "scene"
+    stem = f"{safe} — Made with StudioCast"
+
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        fd, tmp = tempfile.mkstemp(suffix=".mp3")
+        os.close(fd)
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                ffmpeg, "-y", "-i", str(src),
+                "-metadata", f"title={scene['title']}",
+                "-metadata", "comment=Made with StudioCast",
+                "-metadata", "artist=StudioCast", tmp,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+            )
+            _, err = await proc.communicate()
+            if proc.returncode == 0:
+                return FileResponse(tmp, media_type="audio/mpeg", filename=f"{stem}.mp3", background=BackgroundTask(os.remove, tmp))
+            logger.warning("ffmpeg export failed (%s): %s", proc.returncode, err.decode()[:200])
+        except Exception:
+            logger.exception("mp3 export errored; falling back to wav")
+        try:
+            os.remove(tmp)  # no orphaned temp mp3 on any non-success path
+        except OSError:
+            pass
+    return FileResponse(src, media_type="audio/x-wav", filename=f"{stem}.wav")
+
+
+@app.get("/voices")
+async def voices(project_id: str = "demo") -> dict:
+    return await get_db().get_voice_casts(project_id)
+
+
+@app.get("/explore", response_model=list[Scene])
+async def explore(limit: int = 24) -> list[Scene]:
+    limit = max(1, min(limit, 60))
+    return [Scene(**s) for s in await get_db().list_recent_shares(limit)]
+
+
+@app.post("/auth/dev-login", response_model=AuthToken)
+async def dev_login(req: DevLoginRequest) -> AuthToken:
+    if auth.clerk_configured():
+        raise HTTPException(status_code=403, detail="dev login disabled; sign in with Clerk")
+    uid = "dev_" + re.sub(r"[^a-z0-9]", "", req.email.lower())[:24]
+    user = await get_db().upsert_user(uid, req.email, req.name)
+    return AuthToken(token=auth.mint_dev_token(uid, req.email, req.name), user=User(**user))
+
+
+@app.get("/auth/me", response_model=User)
+async def auth_me(user: dict = Depends(current_user)) -> User:
+    return User(**user)
+
+
+@app.post("/auth/sync", response_model=User)
+async def auth_sync(claims: dict = Depends(current_claims)) -> User:
+    user = await get_db().upsert_user(claims["sub"], claims.get("email", ""), claims.get("name", ""), claims.get("image_url", ""))
+    return User(**user)
+
+
+@app.patch("/profile", response_model=User)
+async def update_profile(req: UserUpdate, user: dict = Depends(current_user)) -> User:
+    updated = await get_db().update_user_profile(user["clerk_user_id"], req.name, req.role)
+    return User(**updated)
+
+
+@app.get("/dashboard", response_model=DashboardData)
+async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
+    scenes = [Scene(**s) for s in await get_db().get_user_scenes(user["clerk_user_id"])]
+    return DashboardData(
+        user=User(**user), scenes=scenes, total_scenes=len(scenes), total_views=sum(s.view_count for s in scenes)
+    )
+
+
+@app.get("/metrics/summary", dependencies=[Depends(require_admin)])
+async def metrics_summary() -> dict:
+    return await metrics.summary()
+
+
+@app.post("/metrics/export", dependencies=[Depends(require_admin)])
+async def metrics_export() -> dict:
+    return await metrics.export_parquet()
+
+
+@app.get("/evals/report", dependencies=[Depends(require_admin)])
+async def evals_report() -> dict:
+    return evals.run_eval()
+
+
+@app.get("/jobs/{job_id}")
+async def job_status(job_id: str) -> dict:
+    job = store.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    return {"status": job.status, "result": job.result, "error": job.error}
+
+
+@app.get("/jobs/{job_id}/stream")
+async def job_stream(job_id: str) -> StreamingResponse:
+    job = store.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    return StreamingResponse(
+        store.stream(job),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+RENDERS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/renders", StaticFiles(directory=RENDERS_DIR), name="renders")
