@@ -154,10 +154,9 @@ async def main() -> None:
     ap.add_argument("--only", nargs="*", help="capture just these slugs")
     args = ap.parse_args()
 
-    picked = [s for s in SCENES if not args.only or s["slug"] in args.only]
+    picked = [s for s in SCENES if s.get("capture", True) and (not args.only or s["slug"] in args.only)]
     manifest = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"version": 1, "entries": {}}
-    if not args.only:
-        manifest["entries"] = {}
+
 
     done = 0
     for scene in picked:

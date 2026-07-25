@@ -1,44 +1,36 @@
-"""Source chapters the demo cache is captured from. Public domain Conan Doyle, trimmed to scene length."""
+"""Source chapters behind the demo cache. Public domain Conan Doyle, trimmed to scene length.
+
+The first two are `capture: False`. Their renders come from `gen_renders.py`, which controls prosody
+directly and can deliver a genuinely flat line. Neural TTS will not: it does not drop below the arousal
+threshold on demand, so the dual-path check never disagrees and the planted flaw stops being measurable.
+They stay the demo pair for that reason. Everything after them is captured from a real live run.
+"""
 
 SCENES = [
     {
         "slug": "speckled-band",
         "title": "The Speckled Band: confrontation",
+        "capture": False,
         "text": (
-            "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a "
-            "speckled band. I dare not stay in that house another evening. "
-            "You have come in by train this morning, I see. You must have started early, and yet you "
-            "had a good drive in a dog cart along heavy roads before you reached the station. "
-            "You know me, then? "
-            "There is no mystery, my dear madam. The left arm of your jacket is spattered with mud in "
-            "no fewer than seven places. The marks are perfectly fresh. There is no vehicle save a dog "
-            "cart which throws up mud in that way, and then only when you sit on the left of the driver. "
-            "Whatever your reasons may be, you are perfectly correct. I started from home before six. "
-            "But sir, I can stand this strain no longer. I shall go mad if it continues. I have no one "
-            "to turn to, none, save only one who cares for me, and he can be of little aid. "
-            "Do not fear. We shall soon set matters right. You have come in by the morning train, and "
-            "you will go back by the evening one, and by then I shall know what killed your sister."
+            "Holmes, I am at my wit's end. My sister died in the night, and her last "
+            "words were of a speckled band. I dare not stay in that house another evening."
         ),
     },
     {
         "slug": "red-headed-league",
         "title": "The Red-Headed League: the cellar",
+        "capture": False,
         "text": (
-            "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us at the "
-            "corner, and we went down together into the cellar beneath the shop. "
-            "It is not a very cheerful place. I have never been down here since the vault was built. "
-            "Holmes tapped the flagstones and listened, and said nothing at all for a long minute. "
-            "I must really ask you to be a little more quiet. You have already imperilled the whole "
-            "success of our expedition. Might I beg that you would have the goodness to sit down upon "
-            "one of those boxes, and not to interfere? "
-            "Then the lantern died, and somewhere below us a stone shifted. "
-            "They have one hour, and not a minute more. When that light returns, we shall know exactly "
-            "where they mean to come up, and there will be no second chance to be wrong about it."
+            "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us "
+            "at the corner, and we went down together into the cellar beneath the shop. Holmes "
+            "tapped the flagstones and listened, and said nothing at all for a long minute. Then "
+            "the lantern died, and somewhere below us a stone shifted."
         ),
     },
     {
         "slug": "silver-blaze",
         "title": "Silver Blaze: the missing favourite",
+        "capture": True,
         "text": (
             "The horse is gone, Mr. Holmes, and the trainer is dead on the moor with his head beaten in. "
             "I have telegraphed you because there is not a soul in Devonshire who can make sense of it. "
@@ -57,6 +49,7 @@ SCENES = [
     {
         "slug": "dancing-men",
         "title": "The Dancing Men: the cipher",
+        "capture": True,
         "text": (
             "My wife has begged me never to ask, and I have kept my word for a year. But these figures "
             "are chalked on my own windowsill, and now she will not leave the house. "
@@ -74,6 +67,7 @@ SCENES = [
     {
         "slug": "final-problem",
         "title": "The Final Problem: Reichenbach",
+        "capture": True,
         "text": (
             "You have probably never heard of Professor Moriarty. He is the Napoleon of crime, Watson. "
             "He is the organiser of half that is evil and of nearly all that is undetected in this great "
@@ -93,6 +87,7 @@ SCENES = [
     {
         "slug": "bohemia",
         "title": "A Scandal in Bohemia: the photograph",
+        "capture": True,
         "text": (
             "You will find the photograph in a recess behind a sliding panel, just above the right bell "
             "pull. She went to it the instant she believed the house to be on fire. A woman will save "

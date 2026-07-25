@@ -40,10 +40,10 @@ PACE_INSTRUCTION = (
     "Do not pause between sentences."
 )
 
-FLAT_INSTRUCTION = (
-    "Ignore the content entirely. Read in a bored, disengaged monotone, as if reading a stranger's grocery "
-    "list aloud for the second time. Hold one pitch throughout with no rise or fall, no stress on any word, "
-    "no change in volume and no emotion of any kind, whatever the words say. " + PACE_INSTRUCTION
+MISDIRECTED_INSTRUCTION = (
+    "Read this quietly and with no energy at all: hushed, subdued, almost muttered to yourself, holding one "
+    "low pitch with no rise or fall, no stress on any word and no change in volume. Sound tired and "
+    "disengaged. Ignore what the words say and how urgent they are. " + PACE_INSTRUCTION
 )
 
 
@@ -86,8 +86,12 @@ def resolve_cast(characters: list[dict], available_voices: list[dict] | None = N
 
 
 def _instruction(line: dict, flat: bool) -> str:
+    """`flat` is a misdirected take: the renderer is told a delivery the script did not ask for, which is
+    exactly the failure Stage 3 exists to catch. A monotone read was not enough, because both legs still
+    heard the directed emotion in it.
+    """
     if flat:
-        return FLAT_INSTRUCTION
+        return MISDIRECTED_INSTRUCTION
     delivery = (line.get("delivery") or "").strip()
     tags = ", ".join(t.strip("[]") for t in line.get("audio_tags") or [])
     parts = [f"Perform this line as {line['emotion']}."]
