@@ -118,7 +118,9 @@ The shipped classifiers are scored against a hand-labeled public-domain set (`ap
 
 ## What runs live vs. what's gated
 
-Everything demoable runs offline from cache today. Every live integration is **wired and gated** — built, not dropped — and activates on config alone: live GPT-5.6 · ElevenLabs v3 render + ffmpeg mix · WhisperX + SER on real audio · Mongo Atlas · Cloudflare R2 blob storage · Databricks parquet sink (`EXPORT_DIR`) · Clerk auth · mp3+ID3 export (ffmpeg). Copy `.env.example` → `.env` (and `web/.env.example` → `web/.env.local`), set `DEMO_MODE=0`, and the same code paths go live.
+Everything demoable runs offline from cache today. Every live integration is **wired and gated** — built, not dropped — and activates on config alone: live GPT-5.6 · ElevenLabs v3 render + ffmpeg mix · WhisperX + SER on real audio · Mongo Atlas or Databricks Lakebase · Cloudflare R2 blob storage · Databricks parquet sink (`EXPORT_DIR`) · Clerk auth · mp3+ID3 export (ffmpeg).
+
+Each one degrades a rung at a time instead of failing the stage. The render falls from ElevenLabs to a **local model** (Chatterbox, else Kokoro) so a fresh paste can still be performed with no network; the acoustic emotion leg falls from the SER model to a **dependency-free prosody arousal proxy** and only then to a text proxy — and every line records which rung it used, so a text-derived reading is never shown as if it had heard the audio. Copy `.env.example` → `.env` (and `web/.env.example` → `web/.env.local`), set `DEMO_MODE=0`, and the same code paths go live.
 
 ### Data layer — one switch, three backends
 

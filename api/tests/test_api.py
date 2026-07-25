@@ -518,3 +518,26 @@ def test_repeat_export_does_not_crash_the_process():
 
     assert "pyarrow" in sys.modules, "pyarrow must be imported on the main thread, not lazily"
     assert "pyarrow.parquet" in sys.modules, "pyarrow.parquet must be imported eagerly too"
+
+
+def test_local_tts_seam_mirrors_the_eleven_contract():
+    """The offline renderer must be a drop-in, or the wifi-death fallback fails when it matters."""
+    import inspect
+
+    import tts
+    import tts_local
+
+    assert tts_local.available() is False, "no local weights installed here; must report honestly"
+    assert tts_local.backend_name() is None
+    assert list(inspect.signature(tts.render_script).parameters) == list(
+        inspect.signature(tts_local.render_script).parameters
+    ), "render_script signatures must match so qc_live can swap renderers"
+
+
+def test_render_scene_returns_none_when_no_renderer_exists():
+    import asyncio
+
+    import qc_live
+
+    assert qc_live.can_render() is False
+    assert asyncio.run(qc_live.render_scene({"characters": [], "lines": []}, "x")) is None

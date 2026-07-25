@@ -1,13 +1,18 @@
 """Live Stage-3 orchestrator: render a script and quality-check the real audio.
 
-Wires the gated seams (`tts` render -> `audiomix` mix -> `asr` transcript-diff +
-`ser` dual-path emotion + LUFS) into one QCReport. Every backend is independently
-gated; when none is available the caller stays on the offline/cached path, so the
+Wires the gated seams into one QCReport: render (`tts` ElevenLabs, else `tts_local`
+Chatterbox/Kokoro) -> `audiomix` mix -> `asr` transcript-diff + dual-path emotion + LUFS.
+Every backend is independently gated and degrades one rung at a time rather than failing
+the stage; when nothing is available the caller stays on the offline/cached path, so the
 demo is unchanged. GPT-5.6 never enters here (audio critic = gpt-4o-audio + local SER).
 
+The acoustic leg degrades SER model -> `prosody` arousal proxy -> text proxy, and each line
+records which rung it used, so a text-derived reading is never presented as if it had heard
+the audio.
+
 Not runtime-verified without keys/weights/ffmpeg (event-day machine) — but each call
-shape is checked against its installed SDK and the pure logic (WER, the dual-path flag
-rule) is exercised offline.
+shape is checked against its installed SDK, and the pure logic (WER, the dual-path flag
+rule, the prosody proxy against the real hero clips) is exercised offline.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ import emo
 import prosody
 import ser
 import tts
+import tts_local
 from cache import RENDERS_DIR, key
 
 logger = logging.getLogger("studiocast.qc_live")
@@ -31,7 +37,7 @@ WPM_LOW, WPM_HIGH = 110, 180
 
 
 def can_render() -> bool:
-    return tts.available()
+    return tts.available() or tts_local.available()
 
 
 def can_check() -> bool:
@@ -53,12 +59,28 @@ def _slice_wav(render_path: str, start_s: float, end_s: float) -> bytes:
 
 
 async def render_scene(script: dict, text_key: str) -> dict | None:
-    """Eleven render -> ffmpeg mix. Returns {render, duration_s, timeline} or None if unrendered."""
+    """Render -> ffmpeg mix. Returns {render, duration_s, timeline} or None if unrendered.
+
+    ElevenLabs first; a local model (Chatterbox/Kokoro) is the fallback so a fresh paste can
+    still be rendered with no network — that is what keeps the booth demo alive if the venue
+    wifi dies. Returns None only when neither renderer exists, and then the caller stays on the
+    cached/offline path.
+    """
     if not can_render():
         return None
     stem = key(text_key)[:16]
     dialogue_path = RENDERS_DIR / f"live-{stem}-dialogue.wav"
-    rendered = await tts.render_script(script, dialogue_path)
+    if tts.available():
+        try:
+            rendered = await tts.render_script(script, dialogue_path)
+        except Exception:
+            logger.exception("ElevenLabs render failed; trying the local renderer")
+            if not tts_local.available():
+                return None
+            rendered = await tts_local.render_script(script, dialogue_path)
+    else:
+        logger.info("rendering locally with %s (no ElevenLabs key)", tts_local.backend_name())
+        rendered = await tts_local.render_script(script, dialogue_path)
     final_path = RENDERS_DIR / f"live-{stem}.wav"
     mixed = await audiomix.mix(str(dialogue_path), str(final_path), music_bed=None, sfx=None)
     return {"render": mixed.split("/")[-1], "duration_s": rendered["duration_s"], "timeline": rendered["timeline"]}
