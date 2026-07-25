@@ -21,7 +21,7 @@ export const stages = [
   {
     name: "Story Analysis",
     blurb:
-      "Reads the chapter like your most impatient subscriber and scores the hook against real suspense research.",
+      "Reads the chapter like your most impatient subscriber and diagnoses the hook against real suspense research.",
   },
   {
     name: "The Director",
@@ -45,7 +45,7 @@ export const stageSurface = [
       { icon: "PenLine", title: "One-click rewrite", body: "The weakest beat comes back stronger, labelled demo or live." },
       { icon: "Activity", title: "Emotional arc", body: "Named from six shapes, with the reference curve drawn over your own." },
       { icon: "ShieldCheck", title: "Stability band", body: "How well that label survives perturbing every beat, shaded on the curve." },
-      { icon: "Gauge", title: "Second-episode hook", body: "How hard the opening pulls into the next episode, as a band." },
+      { icon: "Gauge", title: "Second-episode hook", body: "A diagnostic of how hard the opening pulls into the next episode, as a band. Never a prediction." },
       { icon: "Magnet", title: "Foreshadowing", body: "Setups paired to payoffs, and the threads you left open." },
     ],
   },

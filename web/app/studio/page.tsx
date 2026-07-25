@@ -51,6 +51,8 @@ const initial = <T,>(): StageState<T> => ({
 const EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
 const READOUT = "font-mono text-[11px] leading-relaxed tracking-[0.03em]";
+import WritersRoom from "./WritersRoom";
+
 const QCPlayer = dynamic(() => import("./QCPlayer"), {
   ssr: false,
   loading: () => <div aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-foreground/5" />,
@@ -371,6 +373,15 @@ export default function Studio() {
             Each stage hands the next something it can check, and every reading records how it was
             measured.
           </p>
+
+          <WritersRoom
+            phases={[
+              analyze.status,
+              direct.status,
+              qc.status,
+              qc.status === "done" && qc.result?.producer ? "done" : qc.status === "running" ? "running" : "idle",
+            ]}
+          />
         </aside>
 
         <section className="min-w-0 border-border lg:border-x">
@@ -793,7 +804,7 @@ function HookMeter({ score }: { score: number }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className={EYEBROW}>second-episode hook</span>
+        <span className={EYEBROW}>second-episode hook · diagnostic</span>
         <span className={`${READOUT} text-foreground`}>{band.label}</span>
       </div>
       <div className="flex gap-1">
@@ -807,7 +818,9 @@ function HookMeter({ score }: { score: number }) {
         ))}
       </div>
       <p className={NOTE}>
-        How hard the first 30 seconds pull a listener into the next episode, as a relative band.{" "}
+        A diagnostic, not a prediction. It reads how hard the first 30 seconds pull into the next
+        episode, as a relative band against suspense structure. It does not estimate how many
+        listeners continue.{" "}
         {cliffhangerBands.scoreDisclaimer}
       </p>
     </div>
