@@ -94,7 +94,14 @@ def directed_text(line: dict) -> str:
     return f"{tags} {line['text']}".strip() if tags else line["text"]
 
 
-async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3", timeout: float = 60.0, take: int = 0) -> bytes:
+FLAT_SETTINGS = {"stability": 1.0, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": False}
+
+
+async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3", timeout: float = 60.0,
+                           take: int = 0, flat: bool = False) -> bytes:
+    """`flat` pins the voice to maximum stability and no style, which is how a deliberately undirected take is
+    produced. It is a renderer setting, not a detector: the audio really is delivered without expression.
+    """
     if not available():
         raise TTSUnavailable("ELEVENLABS_API_KEY unset or MODE is not live")
 
@@ -106,6 +113,7 @@ async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3"
             model_id=model_id,
             output_format="pcm_16000",
             seed=_seed(voice_id, text, take),
+            **({"voice_settings": FLAT_SETTINGS} if flat else {}),
         )
         async for chunk in stream:
             if chunk:
@@ -115,7 +123,8 @@ async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3"
     return await asyncio.wait_for(_collect(), timeout=timeout)
 
 
-async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None) -> dict:
+async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None,
+                        flat: set[str] | None = None) -> dict:
     """Render each line with its character's voice into one 16 kHz mono WAV. `takes` bumps named lines onto a
     different take, which is how a regenerate gets new audio rather than the same bytes.
     """
@@ -132,7 +141,12 @@ async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, tak
         if not voice_id:
             raise TTSUnavailable(f"no voice cast for character {line['character']!r}")
         start_s = len(pcm) / 2 / SR
-        pcm += await _render_line_pcm(voice_id, directed_text(line), take=(takes or {}).get(line["id"], 0))
+        pcm += await _render_line_pcm(
+            voice_id,
+            directed_text(line),
+            take=(takes or {}).get(line["id"], 0),
+            flat=line["id"] in (flat or set()),
+        )
         end_s = len(pcm) / 2 / SR
         timeline.append(
             {
