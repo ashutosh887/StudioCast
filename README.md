@@ -74,7 +74,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 
 **Stage 2 · The Director** — multi-voice casting with a stated rationale per character · **voice-lock** that persists and reuses the cast across chapters of a project · per-line emotion direction · SFX and music cue spotting · mood → CC0 music-bed match · ElevenLabs v3 render, mixed with ffmpeg (bed ducked under dialogue via sidechain compression, SFX overlaid).
 
-**Stage 3 · Audio QC** — WhisperX transcript diff (per-line WER + proper-noun CER) · **dual-path emotion**: a non-LLM acoustic SER model *and* an audio-LLM, a line flagged only when **both** disagree with the direction (with a dependency-free prosody arousal proxy as the offline acoustic leg) · pacing (wpm) · LUFS loudness badge · voice-distinctiveness cosine between characters · IPA pronunciation guide for proper nouns · per-line **publish / hold** verdict · click a flag → regenerate that one line → the verdict flips live · A/B toggle of the flagged take vs the re-rendered one.
+**Stage 3 · Audio QC** — WhisperX transcript diff (per-line WER) · **dual-path emotion**: a non-LLM acoustic SER model *and* an audio-LLM, a line flagged only when **both** disagree with the direction (with a dependency-free prosody arousal proxy as the offline acoustic leg) · pacing (wpm) · LUFS loudness badge · voice-distinctiveness cosine between characters · IPA pronunciation guide for proper nouns · per-line **publish / hold** verdict · click a flag → regenerate that one line → the verdict flips live · A/B toggle of the flagged take vs the re-rendered one.
 
 **The Producer · the release decision** — above the rule sits a decision layer that weighs each flagged line against *what the beat is carrying*, using the Shadow Reader's own tension and cliffhanger read. It returns **publish / hold / regenerate** with its reasoning, and when it lands somewhere the mechanical rule wouldn't it says so: *"the rule says hold, and I am overruling it — that line sits on a transitional beat, where a flat reading costs less than delaying the episode."* Both verdicts are always shown, so a reviewer can disagree with either. It reasons over **measurements, never audio** (the audio critics stay the SER model and gpt-audio), its confidence is labelled self-reported and uncalibrated, and with no key it runs a deterministic policy over the same inputs — labelled `policy`, not dressed up as a model. Every decision becomes a flywheel event and a column in the lakehouse export. Both outcomes are demoable offline from cache — see [the two cached scenes](#the-two-cached-scenes).
 
@@ -109,7 +109,7 @@ Honest attribution, enforced everywhere:
 - **GPT-5.6** — the Director *and* the story critic (text reasoning only).
 - **ElevenLabs v3** — performance render.
 - **Audio QC is deliberately not one model:** an LLM audio judge (`gpt-audio`) **paired with a non-LLM acoustic emotion model** — a line is flagged only when *both* disagree with the direction. Neither is trusted alone, and the audio judge in particular has earned that: asked twice about the same clip it can answer differently. It is one opinion, not a measurement, which is the whole argument for making two independent paths agree before anything is flagged.
-- **WhisperX** — transcript diff (WER + proper-noun CER).
+- **WhisperX** — transcript diff (per-line WER).
 
 We built the loop *around* the models — the rubric-anchored critic, the dual-path agreement logic, the schema contracts, the mixing pipeline.
 

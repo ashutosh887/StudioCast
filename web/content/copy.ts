@@ -35,6 +35,77 @@ export const stages = [
   },
 ] as const;
 
+export const stageSurface = [
+  {
+    step: "stage 01",
+    name: "Story Analysis",
+    handoff: "hands over a cliffhanger band and the weakest beat",
+    does: [
+      "Cliffhanger band, with the rationale",
+      "The weakest beat, rewritten in one click",
+      "The emotional arc, named from six shapes",
+      "A stability band on that arc label",
+      "Second-episode hook score",
+      "Foreshadowing setups, payoffs and open threads",
+    ],
+  },
+  {
+    step: "stage 02",
+    name: "The Director",
+    handoff: "hands over one direction per line",
+    does: [
+      "A cast per character, with the casting reasoning",
+      "Emotion and delivery on every line",
+      "SFX cues spotted from the prose",
+      "A music bed chosen by mood",
+      "The bed ducked under the dialogue",
+      "Voice lock, so chapter two reuses the cast",
+    ],
+  },
+  {
+    step: "stage 03",
+    name: "Audio QC",
+    handoff: "hands over publish, or hold",
+    does: [
+      "Two emotion paths on every line",
+      "A line is held only when both disagree with the direction",
+      "The acoustic leg is an SER model, or a prosody proxy",
+      "The audio judge is gpt-audio, never the director",
+      "Every reading records which rung read it",
+      "Transcript diff and word error rate, once the local transcriber is installed",
+      "Pace against a words-per-minute band",
+      "Measured loudness, or none at all",
+      "Voice distinctiveness between characters",
+      "Voice consistency within one character",
+      "IPA and a respelling for every proper noun",
+      "Regenerate one held line, and the verdict moves",
+    ],
+  },
+  {
+    step: "after the verdict",
+    name: "Ship it",
+    handoff: "hands the listener a link",
+    does: [
+      "The held take against the fix, side by side",
+      "Publish to a share page, no account needed",
+      "A mood cover generated for the scene",
+      "MP3 export of what you published",
+      "A public feed of published scenes",
+      "Every verdict appended to the flywheel",
+    ],
+  },
+] as const;
+
+export const agreement = {
+  columns: ["accuracy", "cohen kappa", "macro-F1"],
+  rows: [
+    { name: "Emotion", n: 30, figures: ["0.867", "0.843", "0.882"] },
+    { name: "Story arc", n: 14, figures: ["0.857", "0.829", "0.781"] },
+  ],
+  caveat:
+    "Scored against a hand-labeled public-domain set: agreement with human labels, never a claim about absolute quality. The emotion labels are written affect rather than recorded speech, and the story signals stay relative bands with rationale.",
+} as const;
+
 export const producerLimits = [
   "Reads the measurements. Never the audio.",
   "Never replaces the rule's verdict. Both are returned.",

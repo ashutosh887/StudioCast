@@ -1,101 +1,57 @@
 import Link from "next/link";
 import ListenBackPanel from "@/components/ListenBackPanel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { brand, producerLimits, stages } from "@/content/copy";
+import { agreement, brand, producerLimits, stageSurface } from "@/content/copy";
 
 /**
  * The landing page runs on the same shell as the studio console: a full-bleed outer surface with the
  * `page-shell` inset carrying the content, so moving between routes never changes the content inset
- * or the header width. Section breaks are hairlines on the full-bleed section rather than an inset
- * Separator, which is what reads as structure once the surface is this wide.
+ * or the header width.
  *
- * Every capability listed under CAPABILITIES is one that ships. Nothing here is a roadmap item
- * dressed as a feature, and no figure appears that was not measured.
+ * Composition: the dark console readout is the only heavy element, so every other section is quiet
+ * and structural. The capability surface is a cue sheet, one full-bleed row per stage with a left
+ * rail and a hairline cell grid, rather than another deck of cards, because the pipeline genuinely
+ * is a numbered sequence and the handoff between stages is the product thesis.
+ *
+ * Crimson `--held` is reserved for a held line, so brand accents here use `--primary` instead, and
+ * the only figures on the page are the preflight-gated agreement numbers from `api/eval.py`.
  */
-const HANDOFFS = [
-  "a cliffhanger band and the weakest beat",
-  "a PerformanceScript, one direction per line",
-  "publish, or hold",
-];
-
-const CAPABILITIES = [
-  {
-    step: "01",
-    name: "Story Analysis",
-    items: [
-      "Cliffhanger band with its rationale",
-      "Weakest beat, rewritten in one click",
-      "Emotional arc matched to a named shape",
-      "Second-episode hook score",
-      "Foreshadowing setups and payoffs",
-    ],
-  },
-  {
-    step: "02",
-    name: "The Director",
-    items: [
-      "Character casting with the reasoning",
-      "Emotion and delivery for every line",
-      "SFX cues spotted from the prose",
-      "Music bed placed by mood",
-      "Dialogue spine with the bed ducked under it",
-    ],
-  },
-  {
-    step: "03",
-    name: "Audio QC",
-    items: [
-      "Transcript diff, word error and proper-noun rates",
-      "Two emotion paths, flagged only when both disagree",
-      "Pace against the genre band, and dead air",
-      "Measured loudness, with a broadcast-ready badge",
-      "Voice distinctiveness and per-character consistency",
-      "Any flagged line regenerated on its own",
-    ],
-  },
-  {
-    step: "04",
-    name: "Ship it",
-    items: [
-      "Publish to a share page with a player",
-      "Before and after, on the line that was held",
-      "MP3 export, tagged",
-      "Voice lock, so chapter two reuses the cast",
-      "Eval bench reported as agreement, not as quality",
-    ],
-  },
-];
+const RULE = "h-px w-6 shrink-0 bg-primary";
+const EYEBROW = "font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground";
+const MONO_LABEL = "font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground";
+const H2 =
+  "font-display text-[1.875rem] font-semibold leading-[1.02] tracking-[-0.03em] text-balance sm:text-[2.5rem]";
 
 export default function Home() {
   return (
     <main className="w-full">
       <section className="border-b border-border">
-        <div className="page-shell grid items-center gap-10 pb-16 pt-14 sm:gap-12 sm:pb-20 sm:pt-20 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-16 lg:pb-24 lg:pt-24">
+        <div className="page-shell grid items-center gap-10 pb-16 pt-14 sm:gap-12 sm:pb-20 sm:pt-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16 lg:pb-24 lg:pt-24">
           <div className="flex flex-col items-start gap-6">
-            <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              <span aria-hidden="true" className="h-px w-6 bg-held" />
+            <p className={`cue-in flex items-center gap-3 ${EYEBROW}`}>
+              <span aria-hidden="true" className={RULE} />
               {brand.taglineShort}
             </p>
 
-            <h1 className="max-w-[22ch] font-display text-[2.75rem] font-semibold leading-[0.96] tracking-[-0.04em] text-balance sm:text-[3.75rem] lg:text-[4.5rem]">
-              It hears what it made<span className="text-held">.</span>
+            <h1
+              style={{ animationDelay: "70ms" }}
+              className="cue-in max-w-[20ch] font-display text-[2.875rem] font-semibold leading-[0.92] tracking-[-0.045em] text-balance sm:text-[4rem] lg:text-[5rem]"
+            >
+              It hears what it made.
             </h1>
 
-            <p className="max-w-lg text-lg leading-relaxed text-muted-foreground">
+            <p
+              style={{ animationDelay: "150ms" }}
+              className="cue-in max-w-lg text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-[1.1875rem]"
+            >
               Every generation tool stops at the render. StudioCast listens back, and holds the line
               that came out flat.
             </p>
 
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <div
+              style={{ animationDelay: "230ms" }}
+              className="cue-in flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center"
+            >
               <Button asChild size="lg" className="h-11 rounded-full px-6">
                 <Link href="/studio">Open the studio</Link>
               </Button>
@@ -109,111 +65,120 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-b border-border">
-        <div className="page-shell py-14 sm:py-20">
-          <h2 className="max-w-2xl font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-balance sm:text-[2.125rem]">
-            Each stage hands the next something it can check.
-          </h2>
+      <section>
+        <div className="page-shell flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 pb-8 pt-14 sm:pb-10 sm:pt-20">
+          <h2 className={H2}>Every stage hands the next something it can check.</h2>
+          <p className={MONO_LABEL}>everything below ships</p>
+        </div>
+      </section>
 
-          <ol className="mt-9 grid gap-4 sm:grid-cols-3 sm:gap-5">
-            {stages.map((stage, i) => (
-              <li key={stage.name}>
-                <Card className="h-full">
-                  <CardHeader>
-                    <CardTitle className="text-lg tracking-[-0.015em]">{stage.name}</CardTitle>
-                    <CardDescription className="max-w-prose leading-relaxed">
-                      {stage.blurb}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardFooter className="mt-auto flex-col items-start gap-1">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-                      hands over
-                    </span>
-                    <span className="font-mono text-[10px] leading-relaxed tracking-[0.03em] text-foreground">
-                      {HANDOFFS[i]}
-                    </span>
-                  </CardFooter>
-                </Card>
+      {stageSurface.map((stage) => (
+        <section key={stage.step} className="border-t border-border">
+          <div className="page-shell grid gap-6 py-10 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-12 lg:py-12">
+            <div className="flex flex-col items-start gap-3">
+              <span className={MONO_LABEL}>{stage.step}</span>
+              <h3 className="font-display text-[1.375rem] font-semibold leading-tight tracking-[-0.025em] sm:text-[1.625rem]">
+                {stage.name}
+              </h3>
+              <p className="flex items-start gap-2.5 font-mono text-[10px] leading-relaxed tracking-[0.04em] text-muted-foreground">
+                <span aria-hidden="true" className="mt-[0.4rem] h-px w-3 shrink-0 bg-border" />
+                {stage.handoff}
+              </p>
+            </div>
+
+            <ul className="grid gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-2 xl:grid-cols-3">
+              {stage.does.map((item) => (
+                <li key={item} className="bg-background px-4 py-3.5 text-[0.8125rem] leading-relaxed">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))}
+
+      <section className="border-y border-border bg-muted/70">
+        <div className="page-shell grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+          <div className="flex flex-col items-start gap-4">
+            <p className={`flex items-center gap-3 ${EYEBROW}`}>
+              <span aria-hidden="true" className={RULE} />
+              above stage 3
+            </p>
+            <h2 className={H2}>The Producer can overrule the rule. It cannot hear the audio.</h2>
+          </div>
+
+          <ul className="grid content-center gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-2">
+            {producerLimits.map((limit) => (
+              <li
+                key={limit}
+                className="bg-background px-4 py-4 font-mono text-[11px] leading-relaxed tracking-[0.02em]"
+              >
+                {limit}
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       </section>
 
       <section className="border-b border-border">
-        <div className="page-shell py-14 sm:py-20">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h2 className="font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] sm:text-[2.125rem]">
-              What it actually does
-            </h2>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              everything listed here ships
+        <div className="page-shell grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
+          <div className="flex flex-col items-start gap-4">
+            <p className={`flex items-center gap-3 ${EYEBROW}`}>
+              <span aria-hidden="true" className={RULE} />
+              measured, not claimed
+            </p>
+            <h2 className={H2}>The classifiers are scored, and reported as agreement.</h2>
+            <p className="max-w-md text-[0.9375rem] leading-relaxed text-muted-foreground">
+              {agreement.caveat}
             </p>
           </div>
 
-          <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {CAPABILITIES.map((group) => (
-              <Card key={group.step} className="h-full gap-0 py-0">
-                <CardHeader className="flex-row items-baseline gap-3 border-b border-border px-5 py-4">
-                  <span className="font-mono text-[10px] font-medium tracking-[0.14em] tabular-nums text-muted-foreground">
-                    {group.step}
-                  </span>
-                  <CardTitle className="text-[0.9375rem] tracking-[-0.015em]">
-                    {group.name}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="px-5 py-4">
-                  <ul className="flex flex-col gap-2.5">
-                    {group.items.map((item) => (
-                      <li key={item} className="flex items-start gap-2.5">
-                        <span
-                          aria-hidden="true"
-                          className="mt-[0.5rem] size-1 shrink-0 rounded-full bg-muted-foreground/50"
-                        />
-                        <span className="text-[0.8125rem] leading-relaxed">{item}</span>
-                      </li>
+          <div className="overflow-x-auto rounded-xl ring-1 ring-border">
+            <table className="w-full min-w-[30rem] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-border">
+                  <th scope="col" className={`px-4 py-3 font-medium ${MONO_LABEL}`}>
+                    classifier
+                  </th>
+                  {agreement.columns.map((column) => (
+                    <th
+                      key={column}
+                      scope="col"
+                      className={`px-4 py-3 text-right font-medium ${MONO_LABEL}`}
+                    >
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {agreement.rows.map((row) => (
+                  <tr key={row.name} className="border-b border-border last:border-b-0">
+                    <th scope="row" className="px-4 py-4 text-[0.9375rem] font-medium">
+                      {row.name}
+                      <span className="ml-2 font-mono text-[10px] font-normal tabular-nums text-muted-foreground">
+                        n={row.n}
+                      </span>
+                    </th>
+                    {row.figures.map((figure, i) => (
+                      <td
+                        key={agreement.columns[i]}
+                        className="px-4 py-4 text-right font-mono text-[0.9375rem] tabular-nums"
+                      >
+                        {figure}
+                      </td>
                     ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
 
       <section className="border-b border-border">
-        <div className="page-shell py-14 sm:py-20">
-          <Card className="gap-0 border-l-2 border-l-held py-0">
-            <CardHeader className="gap-4 px-6 py-6 sm:px-9 sm:py-8">
-              <Badge
-                variant="outline"
-                className="w-fit font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground"
-              >
-                the producer, above stage 3
-              </Badge>
-              <CardTitle className="max-w-2xl font-display text-[1.625rem] font-semibold leading-tight tracking-[-0.025em] sm:text-[2rem]">
-                It can overrule the rule. It cannot hear the audio.
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="border-t border-border px-6 py-6 sm:px-9">
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {producerLimits.map((limit) => (
-                  <li key={limit} className="flex items-start gap-3">
-                    <span aria-hidden="true" className="mt-[0.45rem] h-px w-3 shrink-0 bg-held" />
-                    <span className="font-mono text-[11px] leading-relaxed tracking-[0.02em]">
-                      {limit}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      <section className="border-b border-border">
-        <div className="page-shell flex flex-col items-start gap-6 py-16 sm:py-24">
-          <h2 className="max-w-3xl font-display text-[2rem] font-semibold leading-[1.03] tracking-[-0.035em] text-balance sm:text-[2.75rem]">
+        <div className="page-shell flex flex-col items-start gap-7 py-16 sm:py-24">
+          <h2 className="max-w-3xl font-display text-[2.25rem] font-semibold leading-[1] tracking-[-0.04em] text-balance sm:text-[3.25rem]">
             Making AI audio is easy. Trusting it is the open problem.
           </h2>
           <Button asChild size="lg" className="h-11 rounded-full px-6">
