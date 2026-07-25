@@ -15,10 +15,20 @@ _DONE = object()
 MAX_JOBS = 500
 JOB_TTL_S = 300.0
 STREAM_IDLE_S = 15.0
+MAX_EVENTS_PER_JOB = 2000  # backstop: a stage emits tens of events, not thousands
 
 
 @dataclass
 class Job:
+    """One stage run.
+
+    Events are kept as an append-only log with a fan-out to every live subscriber, rather than a
+    single queue. Two reasons: a single queue *splits* events between concurrent subscribers
+    (React re-mounting, or two people watching a hosted instance, would each see half a stage),
+    and a client that drops mid-stream could previously recover only the final result — now it
+    replays everything it missed.
+    """
+
     id: str
     stage: Stage
     status: JobStatus = "pending"
@@ -26,7 +36,10 @@ class Job:
     error: str | None = None
     created_at: float = field(default_factory=time.time)
     finished_at: float | None = None
-    queue: asyncio.Queue = field(default_factory=asyncio.Queue)
+    events: list[dict] = field(default_factory=list)
+    subscribers: set[asyncio.Queue] = field(default_factory=set)
+    closed: bool = False
+    dropped_events: int = 0
 
 
 class JobStore:
@@ -73,46 +86,74 @@ class JobStore:
             if job.status not in ("done", "error"):
                 await self.fail(job, "internal error while processing this stage")
 
+    def _publish(self, job: Job, item: dict) -> None:
+        """Append to the log and fan out to every live subscriber.
+
+        Synchronous on purpose: appending and fanning out must not be interleaved with a
+        subscriber attaching, or that subscriber could miss an event or replay it twice.
+        """
+        if len(job.events) < MAX_EVENTS_PER_JOB:
+            job.events.append(item)
+        else:
+            job.dropped_events += 1
+            if job.dropped_events == 1:
+                logger.warning("job %s exceeded %d events; log capped", job.id, MAX_EVENTS_PER_JOB)
+        for q in job.subscribers:
+            q.put_nowait(item)
+
+    def _close(self, job: Job) -> None:
+        job.closed = True
+        job.finished_at = time.time()
+        for q in job.subscribers:
+            q.put_nowait(_DONE)
+
     async def emit(self, job: Job, event_type: str, payload: dict) -> None:
-        await job.queue.put({"type": event_type, "payload": payload})
+        self._publish(job, {"type": event_type, "payload": payload})
 
     async def finish(self, job: Job, result: dict) -> None:
         job.result = result
         job.status = "done"
-        job.finished_at = time.time()
-        await job.queue.put({"type": "result", "payload": result})
-        await job.queue.put(_DONE)
+        self._publish(job, {"type": "result", "payload": result})
+        self._close(job)
 
     async def fail(self, job: Job, message: str) -> None:
         job.error = message
         job.status = "error"
-        job.finished_at = time.time()
-        await job.queue.put({"type": "error", "payload": {"message": message}})
-        await job.queue.put(_DONE)
+        self._publish(job, {"type": "error", "payload": {"message": message}})
+        self._close(job)
 
     @staticmethod
     def _frame(event_type: str, payload: dict) -> str:
         return f"event: {event_type}\ndata: {json.dumps(payload)}\n\n"
 
     async def stream(self, job: Job) -> AsyncIterator[str]:
-        # Reconnect / late-subscriber recovery: replay the terminal event.
-        if job.status == "done" and job.result is not None:
-            yield self._frame("result", job.result)
-            return
-        if job.status == "error":
-            yield self._frame("error", {"message": job.error or "stream error"})
-            return
-        while True:
-            try:
-                item = await asyncio.wait_for(job.queue.get(), timeout=STREAM_IDLE_S)
-            except asyncio.TimeoutError:
-                if job.status in ("done", "error"):
+        """Serve the job as SSE: everything already emitted, then everything that follows.
+
+        Attaching snapshots the log and registers a queue with no await in between, so an event
+        published concurrently lands in exactly one of the two — never both, never neither.
+        """
+        queue: asyncio.Queue = asyncio.Queue()
+        backlog = list(job.events)
+        already_closed = job.closed
+        job.subscribers.add(queue)
+        try:
+            for item in backlog:
+                yield self._frame(item["type"], item["payload"])
+            if already_closed:
+                return
+            while True:
+                try:
+                    item = await asyncio.wait_for(queue.get(), timeout=STREAM_IDLE_S)
+                except asyncio.TimeoutError:
+                    if job.closed:
+                        break
+                    yield ": keep-alive\n\n"
+                    continue
+                if item is _DONE:
                     break
-                yield ": keep-alive\n\n"
-                continue
-            if item is _DONE:
-                break
-            yield self._frame(item["type"], item["payload"])
+                yield self._frame(item["type"], item["payload"])
+        finally:
+            job.subscribers.discard(queue)
 
 
 store = JobStore()

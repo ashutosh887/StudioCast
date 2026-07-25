@@ -602,3 +602,56 @@ def test_expired_unsigned_and_incomplete_tokens_are_rejected():
                 raise AssertionError(f"{label} token was accepted")
     finally:
         auth._dev_secret.cache_clear()
+
+
+def test_two_subscribers_each_see_the_whole_stream():
+    """A single queue split events between subscribers; each must now get the full stage.
+
+    Matters for a hosted instance (two people watching) and in dev (a component re-mounting
+    resubscribes to the same job).
+    """
+    import asyncio
+
+    from jobs import Job, JobStore
+
+    async def scenario():
+        store = JobStore()
+        job = Job(id="j1", stage="analyze")
+
+        async def collect():
+            return [frame async for frame in store.stream(job)]
+
+        first = asyncio.create_task(collect())
+        second = asyncio.create_task(collect())
+        await asyncio.sleep(0)  # let both attach
+
+        for i in range(3):
+            await store.emit(job, "beat", {"index": i})
+        await store.finish(job, {"ok": True})
+        return await asyncio.gather(first, second)
+
+    a, b = asyncio.run(scenario())
+    for frames in (a, b):
+        body = "".join(frames)
+        assert body.count("event: beat") == 3, f"subscriber lost beats: {body}"
+        assert "event: result" in body
+    assert a == b, "concurrent subscribers must see identical streams"
+
+
+def test_late_subscriber_replays_the_whole_stage_not_just_the_result():
+    """A client that drops mid-stream used to recover only the final result."""
+    import asyncio
+
+    from jobs import Job, JobStore
+
+    async def scenario():
+        store = JobStore()
+        job = Job(id="j2", stage="analyze")
+        for i in range(2):
+            await store.emit(job, "beat", {"index": i})
+        await store.finish(job, {"ok": True})
+        return [frame async for frame in store.stream(job)]
+
+    frames = "".join(asyncio.run(scenario()))
+    assert frames.count("event: beat") == 2, "the replay must include the beats, not only the result"
+    assert "event: result" in frames
