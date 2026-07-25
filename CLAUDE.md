@@ -5,7 +5,7 @@ Producer's release decision above Stage 3. Built for the Pocket FM "Zero to One"
 (IIM Bangalore).
 
 **`README.md` is the product truth. `ARCHITECTURE.md` is the system truth. This file is how to work
-in the repo.** Live identifiers and ops state live in `docs/INFRA.md`, which is gitignored.
+in the repo.** Live identifiers and ops state live in `localdocs/INFRA.md`, which is gitignored.
 
 ## Layout
 
@@ -19,7 +19,7 @@ in the repo.** Live identifiers and ops state live in `docs/INFRA.md`, which is 
 | `api/cache/` | The offline demo. `manifest.json` is committed; `renders/*.wav` are gitignored and rebuilt by `scripts/gen_renders.py`. **They are real speech via `/usr/bin/say`** on darwin, with the old sine-tone path kept as the Linux CI fallback, because CI runs `--verify` on `ubuntu-latest`. Each line is pasted at its manifest `start_s`, so every timeline entry and both frame counts stay literally true and the manifest never needs editing. |
 | `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views, CI grants). `databricks.yml` at the root is the asset bundle. |
 | `.github/workflows/` | `ci.yml` (PR only), `deploy-api.yml` (push to `api/**`), `databricks.yml` (validate always; deploy/ingest gated). |
-| `docs/` | Gitignored. `INFRA.md` (live identifiers, ops state, deploy traps), `DEMO.md`, `DECISIONS.md`, `KNOWLEDGE.md`, `todo.md`, `copy.md`. Read them before proposing anything; they carry decisions already made. |
+| `localdocs/` | **Gitignored, never commit it.** `INFRA.md` (live identifiers, ops state, deploy traps), `DECISIONS.md`, `KNOWLEDGE.md`, `DEMO.md`, `GTM.md`, `todo.md`, `copy.md`. Read them before proposing anything; they carry decisions already made. |
 
 ## Commands
 
@@ -38,11 +38,32 @@ is the bar.** Optional live seams reporting `○` is expected, not a failure.
 Gotcha: `uv` wants to re-lock, and re-locking while a dev server holds the venv fails. Stop the
 server first, or expect a confusing error.
 
+## Documentation is the primary memory
+
+**The `.md` files are the source of truth, not a session's context.** Every session ends with them
+100% current. If work landed and no doc changed, the session is not finished.
+
+| File | Committed | Update it when |
+|---|---|---|
+| `README.md` | yes | A feature, route, endpoint, command or headline number changes. |
+| `ARCHITECTURE.md` | yes | Any design decision, degradation ladder, backend, deploy step or CI job changes. |
+| `CLAUDE.md` | yes | A convention, gotcha or working rule changes. |
+| `localdocs/INFRA.md` | **no** | Anything deployed changes: identifiers, row counts, spend, volume state, open questions. |
+| `localdocs/DECISIONS.md` | **no** | A decision is made, with the reasoning that would otherwise be lost. |
+| `localdocs/todo.md` | **no** | Scope moves. |
+
+Two failure modes to check for by name, because both have happened here:
+
+- **A stale number.** The README claimed 60 tests when the suite had 65. Any figure in a doc must be
+  re-derived from a real run, never carried forward.
+- **A doc that describes the plan rather than the build.** If a doc says something is done, it must
+  be verifiable by running something. Otherwise label it as gated, planned or unverified.
+
 ## What must not leak into a committed file
 
 The repo goes public. `README.md`, `ARCHITECTURE.md` and this file describe **shapes**, never
 **identifiers**. Workspace hosts, warehouse ids, catalog and volume paths, service principal ids,
-app urls, MLflow experiment ids and auth instance slugs belong in `docs/INFRA.md`.
+app urls, MLflow experiment ids and auth instance slugs belong in `localdocs/INFRA.md`.
 
 Before committing a doc change, check: would this paragraph help a stranger find the account?
 
@@ -67,7 +88,7 @@ resolved rung and fails if the build is missing `loudnorm` / `sidechaincompress`
 
 Topology, gotchas and the reasoning are in `ARCHITECTURE.md`. **Live identifiers, current row
 counts, spend, volume state, the three deploy traps and the open hosted-runtime questions are in
-`docs/INFRA.md`.** Read that file before touching anything deployed; it is the operational record
+`localdocs/INFRA.md`.** Read that file before touching anything deployed; it is the operational record
 and it is deliberately not committed.
 
 Two rules that matter regardless:
@@ -84,7 +105,7 @@ Two rules that matter regardless:
   against a pre-existing module.
 - **Docstrings are one or two lines.** A module docstring says what the seam is, and at most one
   sentence a future cleanup would break. Extended reasoning belongs in `ARCHITECTURE.md` or
-  `docs/DECISIONS.md`, never as a wall of prose at the top of a file. This was over-corrected once
+  `localdocs/DECISIONS.md`, never as a wall of prose at the top of a file. This was over-corrected once
   already: modules carried 20-line essays. If you need a paragraph, you need a doc.
 - **No bloat.** No new file, dependency or abstraction that isn't needed. Named constants over
   explanatory prose. Delete dead code as you find it.
@@ -131,7 +152,13 @@ demo-critical behaviour (like the two scenes resolving differently) is worth wri
   every time was itself the complaint. Still ask for history rewrites, force pushes, deletions, or
   anything outside `main`; revert to asking once the hackathon is over.
 - Conventional commits, human voice, no AI attribution or co-author trail. Author is `ashutosh887`.
-- Commit per feature / sub-feature / fix, with real timestamps.
+- **Commit at the level of a change someone would care about, not per file touched.** A reader
+  scrolling the history should see a product being built, not a log of chores. Group the whole of
+  one coherent change into one commit: docs restructure is one commit, not seven.
+- **Subjects are plain and standard.** `docs: split architecture out of the README` is right.
+  `chore: update stuff`, `fix: small fix` and a subject narrating the session are all wrong. No
+  emoji, no exclamation marks, no "finally", no commentary on how hard it was.
+- Body only when the change needs a why. Otherwise the subject stands alone.
 - **`ashutosh887` is the only identity for this repo.** This machine has two `gh` accounts, so check
   `gh auth status` before any `gh` write and switch with `gh auth switch --user ashutosh887` if the
   active one is wrong. With that verified, `gh` is fine for secrets, workflow runs and PRs.

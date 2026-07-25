@@ -166,7 +166,7 @@ token.
 | `api/cache/` | The offline demo. `manifest.json` is committed; renders are gitignored and rebuilt by `scripts/gen_renders.py`. |
 | `api/evals/` | The hand-labeled sets behind the table above. |
 | `api/databricks/` | Workspace-side SQL: Delta ingest, catalog views, CI grants. |
-| `docs/` | Working notes, gitignored. |
+| `localdocs/` | Working notes and ops records. Gitignored. |
 
 ## Judging axes
 
