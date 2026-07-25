@@ -8,7 +8,6 @@ import MetricsPanel from "./MetricsPanel";
 import QCPlayer from "./QCPlayer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   publishScene,
   rewriteBeat,
@@ -120,7 +119,37 @@ function useStage<T>(stage: StageName) {
     [stage],
   );
 
-  return { ...state, jobId, run };
+  const reset = useCallback(() => {
+    closer.current?.();
+    setState(initial<T>());
+    setJobId(null);
+  }, []);
+
+  return { ...state, jobId, run, reset };
+}
+
+type Recognizer = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult:
+    | ((e: {
+        resultIndex: number;
+        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+      }) => void)
+    | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+};
+
+function recognizer(): (new () => Recognizer) | null {
+  const w = window as unknown as {
+    SpeechRecognition?: new () => Recognizer;
+    webkitSpeechRecognition?: new () => Recognizer;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
 const SCENES = [
@@ -141,96 +170,282 @@ export default function Studio() {
   const analyze = useStage<StoryHealthReport>("analyze");
   const direct = useStage<PerformanceScript>("direct");
   const qc = useStage<QCReport>("qc");
+  const [chained, setChained] = useState(false);
+
+  const live = useRef({ analyze, direct, qc, text });
+
+  useEffect(() => {
+    live.current = { analyze, direct, qc, text };
+  });
+
+  useEffect(() => {
+    if (!chained) return;
+    const { analyze: a, direct: d, qc: q, text: t } = live.current;
+    if (a.status === "error" || d.status === "error" || q.status === "error") {
+      setChained(false);
+      return;
+    }
+    if (q.status === "done") {
+      setChained(false);
+      return;
+    }
+    if (a.status === "done" && d.status === "idle") d.run({ text: t });
+    else if (d.status === "done" && q.status === "idle")
+      q.run({ text: t, script_job_id: d.jobId, analysis_job_id: a.jobId });
+  }, [chained, analyze.status, direct.status, qc.status]);
+
+  const busy =
+    analyze.status === "running" || direct.status === "running" || qc.status === "running";
+
+  const runAll = () => {
+    analyze.reset();
+    direct.reset();
+    qc.reset();
+    setChained(true);
+    analyze.run({ text });
+  };
+
+  const dictated = useCallback((phrase: string) => {
+    setText((current) => (current.trim() ? `${current.trimEnd()} ${phrase}` : phrase));
+  }, []);
+
+  const stages = [
+    { step: "01", short: "read", status: analyze.status },
+    { step: "02", short: "direct", status: direct.status },
+    { step: "03", short: "listen back", status: qc.status },
+  ];
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
-      <header className="flex flex-col items-start gap-5">
-        <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          <span aria-hidden="true" className="h-px w-6 bg-held" />
-          the console
-        </p>
-        <h1 className="font-display text-[2.125rem] font-semibold leading-[1] tracking-[-0.035em] sm:text-[2.75rem]">
-          Read it, direct it, then listen back<span className="text-held">.</span>
-        </h1>
-        <p className="max-w-xl leading-relaxed text-muted-foreground">
-          Paste a chapter. Each stage hands the next something it can check, and every reading
-          records how it was measured.
-        </p>
-      </header>
+    <main className="w-full pb-20">
+      <div className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 sm:px-6">
+          <span className="flex items-center gap-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            <span aria-hidden="true" className="h-px w-5 bg-held" />
+            the console
+          </span>
 
-      <div className="flex flex-col gap-3">
-        <span className={EYEBROW}>load a scene</span>
-        <div className="flex flex-wrap gap-2">
-          {SCENES.map((s) => (
+          <ol className="flex items-center gap-1 rounded-4xl border border-border p-1">
+            {stages.map((s) => (
+              <li
+                key={s.step}
+                className="flex items-center gap-2 rounded-4xl px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.13em] text-muted-foreground"
+              >
+                <StatusDot status={s.status} />
+                <span className="tabular-nums">{s.step}</span>
+                <span className="hidden sm:inline">{s.short}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="ml-auto flex items-center gap-2.5">
+            <span className="hidden font-mono text-[10px] uppercase tracking-[0.13em] text-muted-foreground lg:inline">
+              {busy ? "pipeline running" : "ready"}
+            </span>
             <Button
-              key={s.label}
-              type="button"
-              variant={text === s.text ? "default" : "outline"}
+              onClick={runAll}
+              disabled={busy}
               size="sm"
-              title={s.note}
-              onClick={() => setText(s.text)}
-              aria-pressed={text === s.text}
-              className="h-8 rounded-full px-3.5"
+              className="h-8 rounded-4xl px-3.5"
             >
-              {s.label}
+              {busy ? "Running…" : "Run all three"}
             </Button>
-          ))}
+          </div>
         </div>
-
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={5}
-          aria-label="Chapter text to analyze, direct, and quality-check"
-          placeholder="Paste a chapter…"
-          maxLength={50000}
-          className="mt-1 w-full resize-y rounded-xl border border-border bg-card p-4 text-[0.9375rem] leading-relaxed transition-colors hover:border-foreground/25"
-        />
       </div>
 
-      <StageCard
-        step="01"
-        title="Story Analysis"
-        state={analyze}
-        onRun={() => analyze.run({ text })}
-        runLabel="Read the story"
-      >
-        {analyze.result && <AnalyzeResult r={analyze.result} text={text} />}
-      </StageCard>
+      <div className="mx-auto grid w-full max-w-[1680px] lg:grid-cols-[minmax(19rem,22rem)_minmax(0,1fr)_minmax(0,21rem)]">
+        <aside className="flex min-w-0 flex-col gap-5 border-b border-border p-5 lg:sticky lg:top-[3.4rem] lg:h-[calc(100vh-3.4rem)] lg:overflow-y-auto lg:border-b-0">
+          <div className="flex flex-col gap-2.5">
+            <span className={EYEBROW}>source</span>
+            <ul className="flex flex-col overflow-hidden rounded-lg border border-border">
+              {SCENES.map((s) => (
+                <li key={s.label} className="border-b border-border last:border-b-0">
+                  <button
+                    type="button"
+                    onClick={() => setText(s.text)}
+                    aria-pressed={text === s.text}
+                    className={`flex w-full flex-col gap-1 px-3.5 py-3 text-left transition-colors ${
+                      text === s.text ? "bg-muted" : "hover:bg-muted/50"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-[0.8125rem] font-medium">
+                      <span
+                        aria-hidden="true"
+                        className={`size-1.5 rounded-full ${
+                          text === s.text ? "bg-foreground" : "bg-muted-foreground/35"
+                        }`}
+                      />
+                      {s.label}
+                    </span>
+                    <span className="pl-3.5 text-[0.75rem] leading-relaxed text-muted-foreground">
+                      {s.note}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-      <StageCard
-        step="02"
-        title="The Director"
-        state={direct}
-        onRun={() => direct.run({ text })}
-        runLabel="Direct it"
-      >
-        {direct.result && <DirectResult r={direct.result} />}
-      </StageCard>
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border">
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
+              <span className={EYEBROW}>script</span>
+              <Dictation onPhrase={dictated} />
+            </div>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={12}
+              aria-label="Chapter text to analyze, direct, and quality-check"
+              placeholder="Paste a chapter, or dictate it."
+              maxLength={50000}
+              className="min-h-[15rem] w-full resize-y bg-transparent p-3.5 text-[0.875rem] leading-relaxed outline-none"
+            />
+            <div className="flex items-center justify-between border-t border-border bg-muted/40 px-3 py-1.5 font-mono text-[10px] tracking-[0.06em] tabular-nums text-muted-foreground">
+              <span>{text.trim() ? text.trim().split(/\s+/).length : 0} words</span>
+              <span>{text.length} / 50000</span>
+            </div>
+          </div>
 
-      <StageCard
-        step="03"
-        title="Audio QC"
-        state={qc}
-        onRun={() =>
-          qc.run({
-            text,
-            script_job_id: direct.jobId,
-            analysis_job_id: analyze.jobId,
-          })
-        }
-        runLabel="Quality-check"
-      >
-        {qc.result && <QCResult r={qc.result} text={text} />}
-      </StageCard>
+          <p className="text-[0.75rem] leading-relaxed text-muted-foreground">
+            Each stage hands the next something it can check, and every reading records how it was
+            measured.
+          </p>
+        </aside>
 
-      <MetricsPanel />
-      <EvalPanel />
+        <section className="min-w-0 border-border lg:border-x">
+          <StagePanel
+            step="01"
+            title="Story Analysis"
+            state={analyze}
+            onRun={() => analyze.run({ text })}
+            runLabel="Read the story"
+          >
+            {analyze.result && <AnalyzeResult r={analyze.result} text={text} />}
+          </StagePanel>
+
+          <StagePanel
+            step="02"
+            title="The Director"
+            state={direct}
+            onRun={() => direct.run({ text })}
+            runLabel="Direct it"
+          >
+            {direct.result && <DirectResult r={direct.result} />}
+          </StagePanel>
+
+          <StagePanel
+            step="03"
+            title="Audio QC"
+            state={qc}
+            onRun={() =>
+              qc.run({
+                text,
+                script_job_id: direct.jobId,
+                analysis_job_id: analyze.jobId,
+              })
+            }
+            runLabel="Quality-check"
+          >
+            {qc.result && <QCResult r={qc.result} text={text} />}
+          </StagePanel>
+        </section>
+
+        <aside className="flex min-w-0 flex-col gap-6 border-t border-border p-5 lg:border-t-0">
+          <MetricsPanel />
+          <EvalPanel />
+        </aside>
+      </div>
     </main>
   );
 }
 
-function StageCard<T>({
+const STATUS_TONE: Record<Status, string> = {
+  idle: "bg-muted-foreground/35",
+  running: "animate-pulse bg-foreground",
+  done: "bg-foreground",
+  error: "bg-destructive",
+};
+
+function StatusDot({ status }: { status: Status }) {
+  return <span aria-hidden="true" className={`size-1.5 rounded-full ${STATUS_TONE[status]}`} />;
+}
+
+function Dictation({ onPhrase }: { onPhrase: (phrase: string) => void }) {
+  const [listening, setListening] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const rec = useRef<Recognizer | null>(null);
+
+  useEffect(() => {
+    return () => {
+      try {
+        rec.current?.stop();
+      } catch {
+        rec.current = null;
+      }
+    };
+  }, []);
+
+  const toggle = () => {
+    setErr(null);
+    if (listening) {
+      rec.current?.stop();
+      setListening(false);
+      return;
+    }
+    if (!rec.current) {
+      const Ctor = recognizer();
+      if (!Ctor) {
+        setErr("this browser has no speech recognition");
+        return;
+      }
+      const r = new Ctor();
+      r.lang = "en-US";
+      r.continuous = true;
+      r.interimResults = false;
+      r.onresult = (e) => {
+        let out = "";
+        for (let i = e.resultIndex; i < e.results.length; i += 1) {
+          if (e.results[i].isFinal) out += e.results[i][0].transcript;
+        }
+        if (out.trim()) onPhrase(out.trim());
+      };
+      r.onend = () => setListening(false);
+      r.onerror = (e) => {
+        setErr(e.error === "not-allowed" ? "microphone blocked" : e.error);
+        setListening(false);
+      };
+      rec.current = r;
+    }
+    try {
+      rec.current.start();
+      setListening(true);
+    } catch {
+      setErr("could not start the microphone");
+    }
+  };
+
+  return (
+    <span className="flex items-center gap-2">
+      {err && <span className="font-mono text-[9px] tracking-[0.06em] text-destructive">{err}</span>}
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={listening}
+        className="flex items-center gap-1.5 rounded-4xl border border-border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+      >
+        <span
+          aria-hidden="true"
+          className={`size-1.5 rounded-full ${
+            listening ? "animate-pulse bg-foreground" : "bg-muted-foreground/45"
+          }`}
+        />
+        {listening ? "listening" : "dictate"}
+      </button>
+    </span>
+  );
+}
+
+function StagePanel<T>({
   step,
   title,
   state,
@@ -246,52 +461,64 @@ function StageCard<T>({
   children: React.ReactNode;
 }) {
   const running = state.status === "running";
+  const done = state.status === "done";
   return (
-    <Card className="gap-0 py-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4">
-        <div className="flex items-baseline gap-3.5">
-          <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-muted-foreground">
+    <section className="border-b border-border last:border-b-0">
+      <header className="sticky top-[3.4rem] z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-border bg-background/85 px-5 py-3 backdrop-blur-md">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="font-mono text-[10px] font-medium tracking-[0.14em] tabular-nums text-muted-foreground">
             {step}
           </span>
-          <h2 className="font-display text-[1.125rem] font-semibold tracking-[-0.02em]">
+          <h2 className="truncate font-display text-[1.0625rem] font-semibold tracking-[-0.02em]">
             {title}
           </h2>
+          <StatusDot status={state.status} />
         </div>
         <Button
           onClick={onRun}
           disabled={running}
-          size="lg"
-          className="h-9 rounded-full px-4"
+          variant={done ? "outline" : "default"}
+          size="sm"
+          className="h-8 rounded-4xl px-3.5"
         >
-          {running ? "Running…" : runLabel}
+          {running ? "Running…" : done ? "Run again" : runLabel}
         </Button>
-      </div>
+      </header>
 
-      {state.feed.length > 0 && (
-        <ul className="border-t border-panel-rule/60 bg-panel px-5 py-3.5">
-          {state.feed.map((line, i) => (
-            <li
-              key={i}
-              className={`cue-in whitespace-pre-wrap break-words font-mono text-[11px] leading-[1.7] tracking-[0.02em] ${
-                i === state.feed.length - 1 ? "text-panel-ink" : "text-panel-dim"
-              }`}
-            >
-              {line}
-            </li>
-          ))}
-        </ul>
-      )}
+      {state.feed.length > 0 && <ConsoleLog lines={state.feed} />}
 
       {state.error && (
-        <p className="border-t border-border bg-destructive/5 px-5 py-3 font-mono text-[11px] tracking-[0.02em] text-destructive">
+        <p className="border-b border-border bg-destructive/5 px-5 py-3 font-mono text-[11px] tracking-[0.02em] text-destructive">
           Error: {state.error}
         </p>
       )}
 
-      {children && (
-        <div className="border-t border-border px-5 py-5 text-sm">{children}</div>
-      )}
-    </Card>
+      {children && <div className="px-5 py-5 text-sm">{children}</div>}
+    </section>
+  );
+}
+
+function ConsoleLog({ lines }: { lines: string[] }) {
+  const tail = useRef<HTMLLIElement | null>(null);
+
+  useEffect(() => {
+    tail.current?.scrollIntoView({ block: "nearest" });
+  }, [lines.length]);
+
+  return (
+    <ol className="max-h-60 overflow-y-auto border-b border-panel-rule/60 bg-panel px-5 py-3.5">
+      {lines.map((line, i) => (
+        <li
+          key={i}
+          ref={i === lines.length - 1 ? tail : null}
+          className={`cue-in whitespace-pre-wrap break-words font-mono text-[11px] leading-[1.7] tracking-[0.02em] ${
+            i === lines.length - 1 ? "text-panel-ink" : "text-panel-dim"
+          }`}
+        >
+          {line}
+        </li>
+      ))}
+    </ol>
   );
 }
 
