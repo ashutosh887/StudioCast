@@ -40,6 +40,13 @@ jobs:
       - uses: databricks/setup-cli@main
         if: steps.guard.outputs.ready == 'true'
 
+      # The App already exists, created by a local deploy under a different principal. Bundle state
+      # is per-principal, so without this the service principal tries to CREATE studiocast-api and
+      # gets 409 ALREADY_EXISTS. Binding adopts it instead. Idempotent once bound.
+      - name: Adopt the existing App into this principal's bundle state
+        if: steps.guard.outputs.ready == 'true'
+        run: databricks bundle deployment bind studiocast_api studiocast-api -t dev --auto-approve || true
+
       - name: Upload the bundle
         if: steps.guard.outputs.ready == 'true'
         run: databricks bundle deploy -t dev
