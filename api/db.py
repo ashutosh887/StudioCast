@@ -1,0 +1,337 @@
+import json
+import time
+from functools import lru_cache
+from pathlib import Path
+
+from config import get_settings
+
+BASE = Path(__file__).resolve().parent
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS qc_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  render_id TEXT, line_id TEXT, check_type TEXT,
+  directed_value TEXT, detected_value TEXT,
+  ser_conf REAL, audio_llm_conf REAL,
+  human_action TEXT, acted_by TEXT, acted_at REAL
+);
+CREATE INDEX IF NOT EXISTS ix_qc_events_check ON qc_events(check_type);
+CREATE INDEX IF NOT EXISTS ix_qc_events_acted ON qc_events(acted_at);
+CREATE TABLE IF NOT EXISTS voice_casts (
+  project_id TEXT, character_name TEXT, voice_id TEXT,
+  casting_rationale TEXT, locked_at REAL,
+  PRIMARY KEY (project_id, character_name)
+);
+CREATE TABLE IF NOT EXISTS shares (
+  short_id TEXT PRIMARY KEY, payload TEXT, owner_id TEXT,
+  view_count INTEGER DEFAULT 0, created_at REAL
+);
+CREATE TABLE IF NOT EXISTS qc_reports (
+  id TEXT PRIMARY KEY, render_id TEXT, report TEXT,
+  verdict TEXT, flags_count INTEGER, created_at REAL
+);
+CREATE TABLE IF NOT EXISTS users (
+  clerk_user_id TEXT PRIMARY KEY,
+  email TEXT, name TEXT, image_url TEXT,
+  role TEXT DEFAULT 'creator', plan_tier TEXT DEFAULT 'free',
+  created_at REAL
+);
+"""
+
+
+def _now() -> float:
+    return time.time()
+
+
+class SQLiteBackend:
+    def __init__(self, path: str) -> None:
+        self.path = path if path.startswith("/") else str(BASE / path)
+        self._db = None
+        self._loop = None
+
+    async def _conn(self):
+        """One long-lived connection per event loop.
+
+        Production runs a single loop, so this is one pooled connection with WAL +
+        busy_timeout (no per-op thread churn, no lock storms). It also re-opens if
+        the running loop changes (e.g. across test cases), which a naive singleton
+        can't survive.
+        """
+        import asyncio
+
+        import aiosqlite
+
+        loop = asyncio.get_running_loop()
+        if self._db is None or self._loop is not loop:
+            db = await aiosqlite.connect(self.path, timeout=5.0)
+            db.row_factory = aiosqlite.Row
+            await db.execute("PRAGMA journal_mode=WAL")
+            await db.execute("PRAGMA synchronous=NORMAL")
+            await db.execute("PRAGMA busy_timeout=5000")
+            await db.executescript(SCHEMA)
+            try:
+                await db.execute("ALTER TABLE shares ADD COLUMN owner_id TEXT")
+            except Exception:
+                pass
+            await db.execute("CREATE INDEX IF NOT EXISTS ix_shares_owner ON shares(owner_id)")
+            await db.commit()
+            self._db = db
+            self._loop = loop
+        return self._db
+
+    async def clear_pipeline_events(self, render_id: str) -> None:
+        db = await self._conn()
+        await db.execute("DELETE FROM qc_events WHERE render_id=? AND acted_by='pipeline'", (render_id,))
+        await db.commit()
+
+    async def insert_qc_events(self, rows: list[dict]) -> int:
+        if not rows:
+            return 0
+        db = await self._conn()
+        await db.executemany(
+            "INSERT INTO qc_events (render_id,line_id,check_type,directed_value,detected_value,ser_conf,audio_llm_conf,human_action,acted_by,acted_at)"
+            " VALUES (:render_id,:line_id,:check_type,:directed_value,:detected_value,:ser_conf,:audio_llm_conf,:human_action,:acted_by,:acted_at)",
+            rows,
+        )
+        await db.commit()
+        return len(rows)
+
+    async def fetch_qc_events(self, since: float | None = None, until: float | None = None) -> list[dict]:
+        db = await self._conn()
+        q = "SELECT * FROM qc_events WHERE 1=1"
+        args: list = []
+        if since is not None:
+            q += " AND acted_at >= ?"
+            args.append(since)
+        if until is not None:
+            q += " AND acted_at <= ?"
+            args.append(until)
+        q += " ORDER BY acted_at"
+        cur = await db.execute(q, args)
+        return [dict(r) for r in await cur.fetchall()]
+
+    async def upsert_voice_cast(self, project_id: str, character_name: str, voice_id: str, rationale: str) -> None:
+        db = await self._conn()
+        await db.execute(
+            "INSERT INTO voice_casts (project_id,character_name,voice_id,casting_rationale,locked_at) VALUES (?,?,?,?,?)"
+            " ON CONFLICT(project_id,character_name) DO UPDATE SET voice_id=excluded.voice_id, casting_rationale=excluded.casting_rationale",
+            (project_id, character_name, voice_id, rationale, _now()),
+        )
+        await db.commit()
+
+    async def get_voice_casts(self, project_id: str) -> dict[str, str]:
+        db = await self._conn()
+        cur = await db.execute("SELECT character_name, voice_id FROM voice_casts WHERE project_id=?", (project_id,))
+        return {r["character_name"]: r["voice_id"] for r in await cur.fetchall()}
+
+    async def create_share(self, short_id: str, payload: dict, owner_id: str | None = None) -> None:
+        db = await self._conn()
+        await db.execute(
+            "INSERT OR REPLACE INTO shares (short_id,payload,owner_id,view_count,created_at) VALUES (?,?,?,COALESCE((SELECT view_count FROM shares WHERE short_id=?),0),?)",
+            (short_id, json.dumps(payload), owner_id, short_id, _now()),
+        )
+        await db.commit()
+
+    async def upsert_user(self, clerk_user_id: str, email: str, name: str = "", image_url: str = "") -> dict:
+        db = await self._conn()
+        await db.execute(
+            "INSERT INTO users (clerk_user_id,email,name,image_url,created_at) VALUES (?,?,?,?,?)"
+            " ON CONFLICT(clerk_user_id) DO UPDATE SET email=excluded.email, name=excluded.name, image_url=excluded.image_url",
+            (clerk_user_id, email, name, image_url, _now()),
+        )
+        await db.commit()
+        return await self.get_user(clerk_user_id)
+
+    async def get_user(self, clerk_user_id: str) -> dict | None:
+        db = await self._conn()
+        cur = await db.execute("SELECT * FROM users WHERE clerk_user_id=?", (clerk_user_id,))
+        row = await cur.fetchone()
+        return dict(row) if row else None
+
+    async def update_user_profile(self, clerk_user_id: str, name: str | None, role: str | None) -> dict | None:
+        db = await self._conn()
+        if name is not None:
+            await db.execute("UPDATE users SET name=? WHERE clerk_user_id=?", (name, clerk_user_id))
+        if role is not None:
+            await db.execute("UPDATE users SET role=? WHERE clerk_user_id=?", (role, clerk_user_id))
+        await db.commit()
+        return await self.get_user(clerk_user_id)
+
+    async def get_user_scenes(self, owner_id: str) -> list[dict]:
+        db = await self._conn()
+        cur = await db.execute("SELECT payload, view_count FROM shares WHERE owner_id=? ORDER BY created_at DESC", (owner_id,))
+        out = []
+        for row in await cur.fetchall():
+            data = json.loads(row["payload"])
+            data["view_count"] = row["view_count"]
+            out.append(data)
+        return out
+
+    async def list_recent_shares(self, limit: int = 24) -> list[dict]:
+        db = await self._conn()
+        cur = await db.execute("SELECT payload, view_count FROM shares ORDER BY created_at DESC LIMIT ?", (limit,))
+        out = []
+        for row in await cur.fetchall():
+            data = json.loads(row["payload"])
+            data["view_count"] = row["view_count"]
+            out.append(data)
+        return out
+
+    async def peek_share(self, short_id: str) -> dict | None:
+        db = await self._conn()
+        cur = await db.execute("SELECT payload, view_count FROM shares WHERE short_id=?", (short_id,))
+        row = await cur.fetchone()
+        if not row:
+            return None
+        data = json.loads(row["payload"])
+        data["view_count"] = row["view_count"]
+        return data
+
+    async def get_share(self, short_id: str) -> dict | None:
+        db = await self._conn()
+        await db.execute("UPDATE shares SET view_count=view_count+1 WHERE short_id=?", (short_id,))
+        await db.commit()
+        return await self.peek_share(short_id)
+
+    async def save_qc_report(self, render_id: str, report: dict) -> None:
+        db = await self._conn()
+        await db.execute(
+            "INSERT OR REPLACE INTO qc_reports (id,render_id,report,verdict,flags_count,created_at) VALUES (?,?,?,?,?,?)",
+            (render_id, render_id, json.dumps(report), report["summary"]["verdict"], len(report.get("flags", [])), _now()),
+        )
+        await db.commit()
+
+
+class MongoBackend:
+    """PyMongo Async backend (never Motor). Gated on MONGODB_URI; mirrors SQLiteBackend."""
+
+    def __init__(self, uri: str) -> None:
+        from pymongo import AsyncMongoClient
+
+        self.db = AsyncMongoClient(uri).get_database("studiocast")
+        self._indexed = False
+
+    async def _ensure(self) -> None:
+        if self._indexed:
+            return
+        await self.db.shares.create_index("short_id", unique=True)
+        await self.db.qc_events.create_index("acted_at")
+        await self.db.qc_events.create_index("check_type")
+        await self.db.voice_casts.create_index([("project_id", 1), ("character_name", 1)], unique=True)
+        await self.db.users.create_index("clerk_user_id", unique=True)
+        await self.db.shares.create_index("owner_id")
+        self._indexed = True
+
+    async def clear_pipeline_events(self, render_id: str) -> None:
+        await self._ensure()
+        await self.db.qc_events.delete_many({"render_id": render_id, "acted_by": "pipeline"})
+
+    async def insert_qc_events(self, rows: list[dict]) -> int:
+        if not rows:
+            return 0
+        await self._ensure()
+        await self.db.qc_events.insert_many(rows)
+        return len(rows)
+
+    async def fetch_qc_events(self, since: float | None = None, until: float | None = None) -> list[dict]:
+        q: dict = {}
+        if since is not None or until is not None:
+            q["acted_at"] = {}
+            if since is not None:
+                q["acted_at"]["$gte"] = since
+            if until is not None:
+                q["acted_at"]["$lte"] = until
+        cur = self.db.qc_events.find(q, {"_id": 0}).sort("acted_at", 1)
+        return [d async for d in cur]
+
+    async def upsert_voice_cast(self, project_id: str, character_name: str, voice_id: str, rationale: str) -> None:
+        await self.db.voice_casts.update_one(
+            {"project_id": project_id, "character_name": character_name},
+            {"$set": {"voice_id": voice_id, "casting_rationale": rationale, "locked_at": _now()}},
+            upsert=True,
+        )
+
+    async def get_voice_casts(self, project_id: str) -> dict[str, str]:
+        cur = self.db.voice_casts.find({"project_id": project_id})
+        return {d["character_name"]: d["voice_id"] async for d in cur}
+
+    async def create_share(self, short_id: str, payload: dict, owner_id: str | None = None) -> None:
+        await self._ensure()
+        await self.db.shares.update_one(
+            {"short_id": short_id},
+            {"$set": {"payload": payload, "owner_id": owner_id}, "$setOnInsert": {"view_count": 0, "created_at": _now()}},
+            upsert=True,
+        )
+
+    async def upsert_user(self, clerk_user_id: str, email: str, name: str = "", image_url: str = "") -> dict:
+        await self._ensure()
+        await self.db.users.update_one(
+            {"clerk_user_id": clerk_user_id},
+            {"$set": {"email": email, "name": name, "image_url": image_url},
+             "$setOnInsert": {"role": "creator", "plan_tier": "free", "created_at": _now()}},
+            upsert=True,
+        )
+        return await self.get_user(clerk_user_id)
+
+    async def get_user(self, clerk_user_id: str) -> dict | None:
+        doc = await self.db.users.find_one({"clerk_user_id": clerk_user_id}, {"_id": 0})
+        return dict(doc) if doc else None
+
+    async def update_user_profile(self, clerk_user_id: str, name: str | None, role: str | None) -> dict | None:
+        changes = {k: v for k, v in {"name": name, "role": role}.items() if v is not None}
+        if changes:
+            await self.db.users.update_one({"clerk_user_id": clerk_user_id}, {"$set": changes})
+        return await self.get_user(clerk_user_id)
+
+    async def get_user_scenes(self, owner_id: str) -> list[dict]:
+        cur = self.db.shares.find({"owner_id": owner_id}).sort("created_at", -1)
+        out = []
+        async for doc in cur:
+            data = dict(doc["payload"])
+            data["view_count"] = doc.get("view_count", 0)
+            out.append(data)
+        return out
+
+    async def list_recent_shares(self, limit: int = 24) -> list[dict]:
+        cur = self.db.shares.find().sort("created_at", -1).limit(limit)
+        out = []
+        async for doc in cur:
+            data = dict(doc["payload"])
+            data["view_count"] = doc.get("view_count", 0)
+            out.append(data)
+        return out
+
+    async def peek_share(self, short_id: str) -> dict | None:
+        doc = await self.db.shares.find_one({"short_id": short_id})
+        if not doc:
+            return None
+        data = dict(doc["payload"])
+        data["view_count"] = doc.get("view_count", 0)
+        return data
+
+    async def get_share(self, short_id: str) -> dict | None:
+        from pymongo import ReturnDocument
+
+        doc = await self.db.shares.find_one_and_update(
+            {"short_id": short_id}, {"$inc": {"view_count": 1}}, return_document=ReturnDocument.AFTER
+        )
+        if not doc:
+            return None
+        data = dict(doc["payload"])
+        data["view_count"] = doc["view_count"]
+        return data
+
+    async def save_qc_report(self, render_id: str, report: dict) -> None:
+        await self.db.qc_reports.update_one(
+            {"_id": render_id},
+            {"$set": {"render_id": render_id, "report": report, "verdict": report["summary"]["verdict"], "flags_count": len(report.get("flags", [])), "created_at": _now()}},
+            upsert=True,
+        )
+
+
+@lru_cache
+def get_db():
+    settings = get_settings()
+    if settings.db_backend == "mongo" and settings.mongodb_uri:
+        return MongoBackend(settings.mongodb_uri)
+    return SQLiteBackend(settings.sqlite_path)
