@@ -151,7 +151,10 @@ demo-critical behaviour (like the two scenes resolving differently) is worth wri
 
 ## Git
 
-- **Never `commit` or `push` without asking first, every time.** Approval doesn't carry forward.
+- **During the hackathon build push: commit and push green work on `main` without asking**, then say
+  so in one line. Green means the suite passes and `preflight` is DEMO READY exit 0. Being asked
+  every time was itself the complaint. Still ask for history rewrites, force pushes, deletions, or
+  anything outside `main`; revert to asking once the hackathon is over.
 - Conventional commits, human voice, no AI attribution or co-author trail. Author is `ashutosh887`.
 - Commit per feature / sub-feature / fix, with real timestamps.
 - **`ashutosh887` is the only identity for this repo.** This machine has two `gh` accounts
