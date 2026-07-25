@@ -1,0 +1,380 @@
+import os
+import json
+
+from conftest import HERO, run_stage
+
+from schemas import (
+    Beat,
+    CharacterCast,
+    Cliffhanger,
+    FixSuggestion,
+    Line,
+    PerformanceScript,
+    QCReport,
+    RewriteResult,
+    StoryHealthReport,
+)
+
+NOVEL = "The lighthouse keeper had not slept in three days when the radio crackled."
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
+def test_manifest_matches_schema():
+    import cache
+
+    entry = next(iter(cache.load_manifest()["entries"].values()))
+    StoryHealthReport(**entry["analysis"])
+    PerformanceScript(**entry["script"])
+    QCReport(**entry["qc"])
+    RewriteResult(**entry["rewrite"])
+
+
+def test_analyze_hero(client):
+    _, result = run_stage(client, "analyze", {"text": HERO})
+    r = StoryHealthReport(**result)
+    assert r.arc_name == "Icarus"
+    assert len(r.beats) == 3
+    assert r.cliffhanger.band in ("Weak", "Moderate", "Strong")
+
+
+def test_analyze_hero_stretch_signals(client):
+    _, result = run_stage(client, "analyze", {"text": HERO})
+    r = StoryHealthReport(**result)
+    assert r.consistency and r.consistency.arc == "Icarus" and r.consistency.samples > 0
+    assert 0.0 <= r.consistency.stability <= 1.0
+    assert len(r.foreshadowing) >= 1
+    assert any(p.status == "open" for p in r.foreshadowing)
+
+
+def test_foreshadow_and_consistency_offline():
+    import arcs
+    import foreshadow
+
+    c = arcs.consistency([-0.6, 1.0, -0.8])
+    assert c["arc"] == "Icarus" and 0.0 <= c["stability"] <= 1.0 and c["samples"] > 0
+    pairs = foreshadow.track(
+        "A raven settled on the windowsill. Long, uneventful days went by in the house. At dusk the raven returned once more."
+    )
+    assert any(p["status"] == "paid_off" for p in pairs)
+    # an early setup that never recurs is an open thread even when it is not the first sentence
+    opens = foreshadow.track(
+        "The weather turned grey outside. A strange revolver appeared briefly. Nothing eventful happened here. The quiet ending arrived at last."
+    )
+    assert any(p["status"] == "open" for p in opens)
+
+
+def test_direct_hero_and_voice_lock(client):
+    _, result = run_stage(client, "direct", {"text": HERO})
+    script = PerformanceScript(**result)
+    assert [c.name for c in script.characters] == ["Helen", "Holmes"]
+    voices = client.get("/voices", params={"project_id": "demo"}).json()
+    assert voices.get("Helen") and voices.get("Holmes")
+
+
+def test_qc_hero(client):
+    _, result = run_stage(client, "qc", {"text": HERO})
+    qc = QCReport(**result)
+    assert qc.summary.verdict == "hold"
+    assert qc.render and qc.timeline and qc.ab_demo
+    assert qc.voice_distinctiveness
+    l3 = next(c for c in qc.line_checks if c.line_id == "l3")
+    assert not l3.emotion_agreement
+    assert l3.ser_emotion and l3.audiollm_emotion
+    # cache path is validated through the model, so schema-default fields are present
+    # (the frontend reads regenerated_line_ids directly — it must never be absent)
+    assert "regenerated_line_ids" in result and result["regenerated_line_ids"] == []
+
+
+def test_qc_novel_publishes(client):
+    _, result = run_stage(client, "qc", {"text": NOVEL})
+    assert QCReport(**result).summary.verdict == "publish"
+
+
+def test_qc_hero_stage3_stretch(client):
+    _, result = run_stage(client, "qc", {"text": HERO})
+    qc = QCReport(**result)
+    sfx = next(s for s in qc.sfx_matches if s.after_line_id == "l1")
+    assert sfx.matched_asset == "train_whistle.wav" and sfx.score > 0
+    mm = next(m for m in qc.music_matches if m.at_line_id == "l1")
+    assert mm.matched_bed == "tension_bed.mp3" and mm.score > 0
+    assert {v.character for v in qc.voice_consistency} == {"Helen", "Holmes"}
+    assert all(v.single_voice for v in qc.voice_consistency)
+    assert any(p.term == "Holmes" and p.ipa for p in qc.pronunciation)
+
+
+def test_stage3_modules_offline():
+    import ipa
+    import sfxmatch
+    import voice
+
+    import music
+
+    assert sfxmatch.match([{"after_line_id": "l1", "description": "a door slammed"}])[0]["matched_asset"] == "door_slam.wav"
+    assert sfxmatch.match([{"after_line_id": None, "description": "quiet nothing here"}])[0]["matched_asset"] is None
+    assert music.match([{"at_line_id": "l1", "mood": "tense and ominous"}])[0]["matched_bed"] == "tension_bed.mp3"
+    vc = voice.consistency(
+        {"characters": [{"name": "A", "voice_id": "v1"}, {"name": "B", "voice_id": ""}], "lines": [{"character": "A"}, {"character": "A"}, {"character": "B"}, {"character": "Ghost"}]}
+    )
+    by = {v["character"]: v for v in vc}
+    assert by["A"]["lines"] == 2 and by["A"]["consistent"]
+    assert not by["B"]["consistent"]  # cast with an empty voice_id
+    assert not by["Ghost"]["consistent"]  # speaks but never cast
+    assert ipa.guides("Sherlock met Dracula")[0]["term"] in ("Sherlock", "Dracula")
+
+
+def test_rewrite_hero_and_generic(client):
+    hero = client.post("/rewrite", json={"text": HERO}).json()
+    assert "beat 1" in hero["target"]
+    generic = client.post("/rewrite", json={"text": NOVEL}).json()
+    RewriteResult(**generic)
+
+
+def test_regenerate_flips_to_publish(client):
+    before = client.post("/qc", json={"text": HERO})  # noqa: F841
+    r = client.post("/regenerate", json={"text": HERO, "line_id": "l3"})
+    assert r.status_code == 200
+    qc = QCReport(**r.json())
+    assert qc.summary.verdict == "publish"
+    assert qc.regenerated_line_ids == ["l3"]
+    assert not qc.flags
+
+
+def test_publish_share_cover_export(client):
+    sid = client.post("/publish", json={"text": HERO}).json()["short_id"]
+    scene = client.get(f"/shares/{sid}")
+    assert scene.status_code == 200
+    body = scene.json()
+    assert body["title"] and body["render"] and body["verdict"] == "publish"
+    cover = client.get(f"/shares/{sid}/cover.svg")
+    assert cover.status_code == 200 and cover.headers["content-type"].startswith("image/svg")
+    exp = client.get(f"/export/{sid}")
+    assert exp.status_code == 200
+    # RFC 5987 percent-encodes spaces/em-dash; the alnum brand token survives verbatim
+    assert "StudioCast" in exp.headers.get("content-disposition", "")
+
+
+def test_view_count_single_increment(client):
+    sid = client.post("/publish", json={"text": HERO}).json()["short_id"]
+    v1 = client.get(f"/shares/{sid}").json()["view_count"]
+    v2 = client.get(f"/shares/{sid}").json()["view_count"]
+    assert v2 == v1 + 1, "each scene GET should count exactly one view"
+
+
+def test_metrics_summary_and_export(client):
+    run_stage(client, "qc", {"text": HERO})
+    s = client.get("/metrics/summary").json()
+    assert s["total_events"] >= 3
+    exp = client.post("/metrics/export").json()
+    assert exp["rows"] >= 3 and exp["path"].endswith(".parquet")
+    # export must land in the configured EXPORT_DIR (the Databricks-volume seam)
+    assert exp["path"].startswith(os.environ["EXPORT_DIR"])
+
+
+def test_qc_flywheel_is_idempotent_per_render(client):
+    # re-running QC on the same cached scene must not double-count the flywheel
+    run_stage(client, "qc", {"text": HERO})
+    once = client.get("/metrics/summary").json()["total_events"]
+    run_stage(client, "qc", {"text": HERO})
+    run_stage(client, "qc", {"text": HERO})
+    twice = client.get("/metrics/summary").json()["total_events"]
+    assert twice == once
+
+
+def test_evals_report(client):
+    body = client.get("/evals/report").json()
+    assert body["emotion"]["n"] == 30
+    for name in ("emotion", "arc"):
+        b = body[name]
+        assert 0.0 <= b["accuracy"] <= 1.0
+        assert -1.0 <= b["cohen_kappa"] <= 1.0
+        assert len(b["confusion"]) == len(b["classes"])
+        assert b["caveat"]
+    assert "valence_spearman" in body["emotion"]
+
+
+def test_eval_metrics_pure():
+    import eval as evals
+
+    assert evals.cohen_kappa(["a", "b", "a"], ["a", "b", "a"], ["a", "b"]) == 1.0
+    assert round(evals.spearman([1, 2, 3], [1, 2, 3]), 3) == 1.0
+    assert round(evals.spearman([1, 2, 3], [3, 2, 1]), 3) == -1.0
+    m = evals.confusion(["a", "b"], ["a", "a"], ["a", "b"])
+    assert m == [[1, 0], [1, 0]]
+
+
+def test_emotion_classifier_offline():
+    import emo
+
+    assert emo.classify("She wept and wept in grief.")[0] == "sad"
+    assert emo.classify("He flew into a rage, furious.")[0] == "angry"
+    assert emo.classify("The train left at nine.")[0] == "neutral"
+
+
+def test_missing_job_404(client):
+    assert client.get("/jobs/deadbeef/stream").status_code == 404
+
+
+def test_missing_scene_404(client):
+    assert client.get("/shares/nope").status_code == 404
+    assert client.get("/export/deadbeefcafe").status_code == 404  # valid-format, absent
+    assert client.get("/export/../etc").status_code in (400, 404)  # malformed id rejected
+
+
+def test_job_status_recovery_endpoint(client):
+    _, result = run_stage(client, "qc", {"text": HERO})
+    # find a job id via a fresh start and confirm the status endpoint mirrors the result
+    jid = client.post("/qc", json={"text": HERO}).json()["job_id"]
+    # drain so it reaches terminal state
+    with client.stream("GET", f"/jobs/{jid}/stream") as r:
+        for _ in r.iter_lines():
+            pass
+    status = client.get(f"/jobs/{jid}").json()
+    assert status["status"] == "done"
+    assert status["result"]["summary"]["verdict"] == "hold"
+
+
+def test_stream_replay_after_completion(client):
+    jid = client.post("/analyze", json={"text": HERO}).json()["job_id"]
+    with client.stream("GET", f"/jobs/{jid}/stream") as r:
+        for _ in r.iter_lines():
+            pass
+    # reconnecting to a finished job must replay the terminal result, not hang
+    got_result = False
+    with client.stream("GET", f"/jobs/{jid}/stream") as r:
+        for line in r.iter_lines():
+            if line.startswith("event:") and "result" in line:
+                got_result = True
+    assert got_result
+
+
+def test_cover_and_export_do_not_inflate_views(client):
+    sid = client.post("/publish", json={"text": HERO}).json()["short_id"]
+    v0 = client.get(f"/shares/{sid}").json()["view_count"]
+    client.get(f"/shares/{sid}/cover.svg")
+    client.get(f"/export/{sid}")
+    v1 = client.get(f"/shares/{sid}").json()["view_count"]
+    assert v1 == v0 + 1, "cover/export are asset reads and must not count as views"
+
+
+def test_regenerate_unknown_line_404(client):
+    r = client.post("/regenerate", json={"text": HERO, "line_id": "l99"})
+    assert r.status_code == 404
+
+
+def test_empty_text_does_not_crash(client):
+    _, result = run_stage(client, "analyze", {"text": ""})
+    StoryHealthReport(**result)
+
+
+def test_oversized_text_rejected(client):
+    huge = "word " * 200_000
+    r = client.post("/analyze", json={"text": huge})
+    assert r.status_code == 422, "oversized input should be rejected, not processed"
+
+
+def test_regenerate_requires_line_id(client):
+    r = client.post("/regenerate", json={"text": HERO})
+    assert r.status_code == 422
+
+
+def _load_gen_renders():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "scripts" / "gen_renders.py"
+    spec = importlib.util.spec_from_file_location("gen_renders", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _zc_freq(buf, t0, t1, sr=16000):
+    seg = buf[int(t0 * sr) : int(t1 * sr)]
+    crossings = sum(1 for i in range(1, len(seg)) if seg[i - 1] * seg[i] < 0)
+    return crossings / 2 / (t1 - t0)
+
+
+def test_render_generator_reproduces_demo_assets():
+    gen = _load_gen_renders()
+
+    assert len(gen._main_render(directed_l3=False)) == 184000
+    assert len(gen._main_render(directed_l3=True)) == 184000
+    assert len(gen._ab_clip(directed=False)) == 28800
+    assert len(gen._ab_clip(directed=True)) == 28800
+
+    flat = gen._main_render(directed_l3=False)
+    directed = gen._main_render(directed_l3=True)
+    assert abs(_zc_freq(flat, 9.2, 9.6) - _zc_freq(flat, 10.2, 10.6)) < 15, "l3 must render flat in the main render"
+    assert _zc_freq(directed, 10.2, 10.6) > _zc_freq(directed, 9.2, 9.6) + 80, "l3 must rise in the fixed render"
+
+
+def _mock_analysis():
+    return StoryHealthReport(
+        beats=[
+            Beat(index=0, summary="A live-directed opening beat.", valence=-0.2, tension=0.6),
+            Beat(index=1, summary="The turn lands.", valence=0.3, tension=0.7),
+        ],
+        cliffhanger=Cliffhanger(band="Strong", strength_0_100=80, rationale="LIVE-MOCK-MARKER", citations=["Zeigarnik 1927"]),
+        confusion_hotspots=[],
+        fix_suggestions=[FixSuggestion(target="ending", suggestion="Withhold the method.")],
+        arc_name="Man in a Hole",
+        hook_score_0_100=72,
+    )
+
+
+def _mock_script():
+    return PerformanceScript(
+        characters=[CharacterCast(name="Keeper", voice_id="live_voice_marker", casting_rationale="Weathered, deliberate.")],
+        lines=[Line(id="l1", character="Keeper", text="The radio crackled.", emotion="fear", delivery="hushed", audio_tags=["(tense)"])],
+        sfx_cues=[],
+        music_cues=[],
+    )
+
+
+def test_analyze_live_path_uses_model(client, monkeypatch):
+    import llm
+
+    async def fake(**kwargs):
+        return _mock_analysis()
+
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "complete_structured", fake)
+
+    _, result = run_stage(client, "analyze", {"text": NOVEL})
+    assert result["cliffhanger"]["rationale"] == "LIVE-MOCK-MARKER", "live model output must reach the result"
+    assert result["arc_name"] == "Man in a Hole"
+    assert "consistency" in result and "foreshadowing" in result, "deterministic stretch signals still attach on the live path"
+
+
+def test_analyze_falls_back_when_model_errors(client, monkeypatch):
+    import llm
+
+    async def boom(**kwargs):
+        raise RuntimeError("simulated API outage")
+
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "complete_structured", boom)
+
+    events, result = run_stage(client, "analyze", {"text": NOVEL})
+    StoryHealthReport(**result)
+    assert any(ev == "progress" and "offline" in str(payload).lower() for ev, payload in events), "fallback must be surfaced honestly"
+
+
+def test_direct_live_path_casts_and_locks_voice(client, monkeypatch):
+    import llm
+
+    async def fake(**kwargs):
+        return _mock_script()
+
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "complete_structured", fake)
+
+    _, result = run_stage(client, "direct", {"text": NOVEL, "project_id": "live-proj"})
+    assert result["characters"][0]["voice_id"] == "live_voice_marker"
+    locked = client.get("/voices", params={"project_id": "live-proj"}).json()
+    assert locked.get("Keeper") == "live_voice_marker", "live cast must persist through voice-lock"
