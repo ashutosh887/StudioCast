@@ -173,6 +173,22 @@ def test_regenerate_flips_to_publish(client):
     assert not qc.flags
 
 
+def test_regenerate_measures_the_swapped_render_instead_of_asserting_it(client):
+    """Regenerate used to overwrite ser_emotion, audiollm_emotion and detected_emotion to the
+    directed value and set agreement True, asserting three readings nobody took. It now re-reads the
+    fixed render, so the flip to publish rests on a measurement and every leg records its rung.
+    """
+    r = client.post("/regenerate", json={"text": HERO, "line_id": "l3"})
+    assert r.status_code == 200
+    qc = QCReport(**r.json())
+    l3 = next(c for c in qc.line_checks if c.line_id == "l3")
+
+    assert l3.ser_basis is not None, "the acoustic leg must record the rung that read the new render"
+    assert l3.audiollm_basis is not None
+    assert qc.render and "fixed" in qc.render, "the measurement must describe the swapped file"
+    assert l3.emotion_agreement and qc.summary.verdict == "publish"
+
+
 def test_publish_share_cover_export(client):
     sid = client.post("/publish", json={"text": HERO}).json()["short_id"]
     scene = client.get(f"/shares/{sid}")

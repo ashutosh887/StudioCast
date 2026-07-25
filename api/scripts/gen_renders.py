@@ -47,10 +47,10 @@ HOLMES_L2 = (3.6, HOLMES, 148, 0.30, ["[[pbas 44]] You have come in by train thi
 HELEN_L3_FLAT = (1.8, HELEN, 140, 0.14, _monotone("You know me then", 50))
 HELEN_L3_DIRECTED = (1.8, HELEN, 185, 0.32, ["You know me, then?"])
 
-WATSON_L1_FLAT = (2.6, WATSON, 150, 0.16, ["[[pbas 42]] It is a little off the beaten track is it not"])
-WATSON_L1_DIRECTED = (2.6, WATSON, 152, 0.30, ["[[pbas 48]] It is a little off the beaten track, [[slnc 90]] is it not?"])
+WATSON_L1_FLAT = (4.3, WATSON, 150, 0.16, ["[[pbas 42]] It is a little off the beaten track is it not"])
+WATSON_L1_DIRECTED = (4.3, WATSON, 152, 0.30, ["[[pbas 48]] It is a little off the beaten track, [[slnc 90]] is it not?"])
 MERRYWEATHER_L2 = (2.6, MERRYWEATHER, 158, 0.32, ["[[pbas 46]] Down here, gentlemen, [[slnc 100]] and mind the step."])
-HOLMES_L3 = (3.2, HOLMES, 138, 0.22, ["[[pbas 36]] [[volm 0.8]] Say nothing, [[slnc 90]] and do not move until I show a light."])
+HOLMES_L3 = (4.3, HOLMES, 138, 0.22, ["[[pbas 36]] [[volm 0.8]] Say nothing, [[slnc 90]] and do not move until I show a light."])
 WATSON_L4 = (3.2, WATSON, 144, 0.30, ["[[pbas 40]] The lantern died, [[slnc 110]] and below us [[pbas 54]] a stone shifted."])
 
 _SPOKEN: dict[tuple, list[float]] = {}
@@ -218,20 +218,20 @@ def _ab_clip(directed: bool) -> list[float]:
 
 
 def _cellar_render(directed_l1: bool) -> list[float]:
-    buf = [0.0] * int(14.2 * SR)
+    buf = [0.0] * int(17.0 * SR)
     if SPEECH:
         _place(buf, 0.4, WATSON_L1_DIRECTED if directed_l1 else WATSON_L1_FLAT)
-        _place(buf, 3.6, MERRYWEATHER_L2)
-        _place(buf, 6.8, HOLMES_L3)
-        _place(buf, 10.6, WATSON_L4)
+        _place(buf, 5.3, MERRYWEATHER_L2)
+        _place(buf, 8.5, HOLMES_L3)
+        _place(buf, 13.4, WATSON_L4)
         return buf
     if directed_l1:
-        _segment(buf, 0.4, 3.0, 152, target=196, syllable_hz=3.6, harmonics=4, swell=True)
+        _segment(buf, 0.4, 4.7, 152, target=196, syllable_hz=3.6, harmonics=4, swell=True)
     else:
-        _segment(buf, 0.4, 3.0, 152, vibrato=False, syllable_hz=None, harmonics=3)
-    _segment(buf, 3.6, 6.2, 132, syllable_hz=3.0, harmonics=3)
-    _segment(buf, 6.8, 10.0, 116, syllable_hz=2.8, harmonics=3)
-    _segment(buf, 10.6, 13.8, 152, target=214, syllable_hz=3.3, harmonics=4, swell=True)
+        _segment(buf, 0.4, 4.7, 152, vibrato=False, syllable_hz=None, harmonics=3)
+    _segment(buf, 5.3, 7.9, 132, syllable_hz=3.0, harmonics=3)
+    _segment(buf, 8.5, 12.8, 116, syllable_hz=2.8, harmonics=3)
+    _segment(buf, 13.4, 16.6, 152, target=214, syllable_hz=3.3, harmonics=4, swell=True)
     return buf
 
 
@@ -249,8 +249,8 @@ EXPECTED_FRAMES = {
     "speckled-band-fixed.wav": 184000,
     "speckled-band-l3-flat.wav": 28800,
     "speckled-band-l3-directed.wav": 28800,
-    "red-headed-league.wav": 227200,
-    "red-headed-league-fixed.wav": 227200,
+    "red-headed-league.wav": 272000,
+    "red-headed-league-fixed.wav": 272000,
 }
 
 

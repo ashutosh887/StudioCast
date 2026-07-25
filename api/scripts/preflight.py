@@ -308,6 +308,23 @@ def main() -> int:
             )
         return f"no basis or arousal asserted across {lines} cached lines"
 
+    @check("reported pace is the timeline's own, and in band")
+    def _():
+        import qc_live
+
+        seen = []
+        for entry in manifest["entries"].values():
+            qc = entry.get("qc") or {}
+            for t in qc.get("timeline") or []:
+                dur = max(0.01, t["end_s"] - t["start_s"])
+                wpm = round(len(t["text"].split()) / dur * 60, 1)
+                assert qc_live.WPM_LOW <= wpm <= qc_live.WPM_HIGH, (
+                    f"{qc.get('render')} {t['line_id']} speaks at {wpm} wpm, outside the "
+                    f"{qc_live.WPM_LOW} to {qc_live.WPM_HIGH} band, so QC would flag it for pacing"
+                )
+                seen.append(wpm)
+        return f"{len(seen)} cached lines, {min(seen)} to {max(seen)} wpm"
+
     @check("reported loudness matches the file it describes")
     def _():
         import audiomix
@@ -358,6 +375,25 @@ def main() -> int:
                     hits.append(f"{path.name}:{lineno}")
         assert not hits, f"unqualified banned claim at {hits}"
         return f"{len(banned)} phrases checked across copy.ts + {' + '.join(docs)}"
+
+    @check("no em or en dash in a user-visible surface")
+    def _():
+        surfaces = [
+            ROOT.parent / "web" / "content" / "copy.ts",
+            ROOT.parent / "README.md",
+            ROOT.parent / "ARCHITECTURE.md",
+            ROOT / "cache" / "manifest.json",
+        ]
+        surfaces += sorted((ROOT.parent / "web" / "app").rglob("*.tsx"))
+        hits = []
+        for path in surfaces:
+            if not path.exists():
+                continue
+            for lineno, line in enumerate(path.read_text().splitlines(), 1):
+                if "—" in line or "–" in line:
+                    hits.append(f"{path.name}:{lineno}")
+        assert not hits, f"em or en dash at {hits[:8]}"
+        return f"{len(surfaces)} shipped surfaces clean"
 
     section("Evals (reported as agreement, never as quality)")
 

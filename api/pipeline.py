@@ -9,6 +9,7 @@ import llm
 import metrics
 import producer
 import qc_live
+import ser
 import storage
 import tts
 import voice
@@ -142,6 +143,39 @@ async def _cached_lufs(render: str | None) -> float | None:
     if slot not in _LUFS_CACHE:
         _LUFS_CACHE[slot] = await audiomix.measure_lufs(str(path))
     return _LUFS_CACHE[slot]
+
+
+def _recompute_pace(report: dict) -> None:
+    """Words per minute from the timeline the render actually has, and the pacing flag that follows.
+
+    The fixtures asserted 129 to 150 wpm on lines whose own start_s and end_s give up to 254, because
+    gen_renders raises the `say` rate to fit each line into a fixed slot. The rate is real, so it is
+    measured here and the pacing flag is derived from it rather than hand-authored.
+    """
+    timing = {t["line_id"]: t for t in report.get("timeline") or []}
+    paced = []
+    for check in report.get("line_checks") or []:
+        t = timing.get(check["line_id"])
+        if not t:
+            continue
+        dur = max(0.01, t["end_s"] - t["start_s"])
+        check["wpm"] = round(len(t["text"].split()) / dur * 60, 1)
+        if not (qc_live.WPM_LOW <= check["wpm"] <= qc_live.WPM_HIGH):
+            paced.append((check["line_id"], check["wpm"]))
+
+    flagged = {f["line_id"] for f in report.get("flags") or []}
+    for line_id, wpm in paced:
+        if line_id in flagged:
+            continue
+        report["flags"].append({
+            "line_id": line_id,
+            "type": "pacing",
+            "detail": f"{wpm} wpm sits outside the {qc_live.WPM_LOW} to {qc_live.WPM_HIGH} band.",
+            "severity": "low",
+        })
+    if report.get("flags"):
+        report["summary"]["flagged_line_ids"] = sorted({f["line_id"] for f in report["flags"]})
+        report["summary"]["verdict"] = "hold"
 
 
 def _planned_source(entry: dict | None) -> str:
@@ -315,27 +349,56 @@ async def regenerate(text: str, line_id: str) -> dict:
     if line_id not in {c["line_id"] for c in qc["line_checks"]}:
         raise UnknownLine(line_id)
 
-    for check in qc["line_checks"]:
-        if check["line_id"] == line_id:
-            directed = check["directed_emotion"]
-            check["detected_emotion"] = directed
-            check["ser_emotion"] = directed
-            check["audiollm_emotion"] = directed
-            check["emotion_agreement"] = True
+    if entry and entry.get("render_fixed"):
+        qc["render"] = entry["render_fixed"]
 
-    qc["flags"] = [f for f in qc["flags"] if f["line_id"] != line_id]
+    measured = await _remeasure_line(qc, line_id)
+
+    qc["flags"] = [f for f in qc["flags"] if f["line_id"] != line_id] if measured else qc["flags"]
     remaining = {f["line_id"] for f in qc["flags"]}
     qc["summary"]["flagged_line_ids"] = sorted(remaining)
     qc["summary"]["verdict"] = "hold" if remaining else "publish"
     qc["summary"]["reasons"] = (
-        [f"Line {line_id} re-rendered to the directed emotion; delivery now matches."]
+        [f"Line {line_id} was re-rendered and re-measured; both paths now agree with the direction."]
         if not remaining
         else qc["summary"]["reasons"]
     )
     qc["regenerated_line_ids"] = sorted({*qc.get("regenerated_line_ids", []), line_id})
-    if entry and entry.get("render_fixed"):
-        qc["render"] = entry["render_fixed"]
     return qc
+
+
+async def _remeasure_line(qc: dict, line_id: str) -> bool:
+    """Re-read the swapped render for one line. Returns whether both paths now agree.
+
+    This used to overwrite ser_emotion, audiollm_emotion and detected_emotion to the directed value
+    and set agreement True, asserting three readings nobody took.
+    """
+    check = next((c for c in qc["line_checks"] if c["line_id"] == line_id), None)
+    timing = next((t for t in qc.get("timeline") or [] if t["line_id"] == line_id), None)
+    render = qc.get("render")
+    if not check or not timing or not render:
+        return False
+    path = RENDERS_DIR / render
+    if not path.exists():
+        return False
+
+    directed = check["directed_emotion"]
+    segment = await asyncio.to_thread(qc_live._slice_wav, str(path), timing["start_s"], timing["end_s"])
+    (acoustic, ser_basis, arousal), (audiollm, audiollm_basis) = await asyncio.gather(
+        qc_live._acoustic_leg(directed, timing["text"], segment, None),
+        qc_live._audiollm_leg(timing["text"], segment),
+    )
+    verdict = ser.reconcile(directed, acoustic, audiollm)
+    check.update(
+        ser_emotion=acoustic,
+        ser_basis=ser_basis,
+        arousal=arousal,
+        audiollm_emotion=audiollm,
+        audiollm_basis=audiollm_basis,
+        detected_emotion=verdict["detected_emotion"],
+        emotion_agreement=verdict["emotion_agreement"],
+    )
+    return not verdict["should_flag"]
 
 
 async def _live_qc_run(text: str, script_job_id: str | None) -> dict:
@@ -375,6 +438,7 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
     if entry:
         report = QCReport(**entry["qc"]).model_dump()
         report["lufs"] = await _cached_lufs(report.get("render"))
+        _recompute_pace(report)
         report["voice_distinctiveness"] = await asyncio.to_thread(
             voice.distinctiveness,
             str(RENDERS_DIR / report["render"]) if report.get("render") else None,

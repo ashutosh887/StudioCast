@@ -10,6 +10,7 @@ import MetricsPanel from "./MetricsPanel";
 import QCPlayer from "./QCPlayer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cliffhangerBands } from "@/content/copy";
 import {
   publishScene,
   rewriteBeat,
@@ -714,20 +715,28 @@ function Foreshadowing({ pairs }: { pairs: ForeshadowPair[] }) {
 }
 
 function HookMeter({ score }: { score: number }) {
+  const band =
+    cliffhangerBands.bands.find((b) => score >= b.range[0] && score <= b.range[1]) ??
+    cliffhangerBands.bands[0];
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
         <span className={EYEBROW}>second-episode hook</span>
-        <span className={`${READOUT} text-foreground`}>{score}/100</span>
+        <span className={`${READOUT} text-foreground`}>{band.label}</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-foreground"
-          style={{ width: `${score}%` }}
-        />
+      <div className="flex gap-1">
+        {cliffhangerBands.bands.map((b) => (
+          <span
+            key={b.label}
+            className={`h-1.5 flex-1 rounded-full ${
+              b.label === band.label ? "bg-foreground" : "bg-muted"
+            }`}
+          />
+        ))}
       </div>
       <p className={NOTE}>
-        How hard the first 30 seconds pull a listener into the next episode.
+        How hard the first 30 seconds pull a listener into the next episode, as a relative band.{" "}
+        {cliffhangerBands.scoreDisclaimer}
       </p>
     </div>
   );

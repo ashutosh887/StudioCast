@@ -133,7 +133,7 @@
             "ser_emotion": "fear",
             "audiollm_emotion": "fear",
             "emotion_agreement": true,
-            "wpm": 132.0
+            "wpm": 0.0
           },
           {
             "line_id": "l2",
@@ -144,7 +144,7 @@
             "ser_emotion": "neutral",
             "audiollm_emotion": "neutral",
             "emotion_agreement": true,
-            "wpm": 145.0
+            "wpm": 0.0
           },
           {
             "line_id": "l3",
@@ -155,7 +155,7 @@
             "ser_emotion": "neutral",
             "audiollm_emotion": "neutral",
             "emotion_agreement": false,
-            "wpm": 150.0
+            "wpm": 0.0
           }
         ],
         "flags": [
@@ -400,7 +400,7 @@
             "ser_emotion": "neutral",
             "audiollm_emotion": "neutral",
             "emotion_agreement": false,
-            "wpm": 138.0
+            "wpm": 0.0
           },
           {
             "line_id": "l2",
@@ -411,7 +411,7 @@
             "ser_emotion": "neutral",
             "audiollm_emotion": "neutral",
             "emotion_agreement": true,
-            "wpm": 148.0
+            "wpm": 0.0
           },
           {
             "line_id": "l3",
@@ -422,7 +422,7 @@
             "ser_emotion": "neutral",
             "audiollm_emotion": "neutral",
             "emotion_agreement": true,
-            "wpm": 129.0
+            "wpm": 0.0
           },
           {
             "line_id": "l4",
@@ -433,7 +433,7 @@
             "ser_emotion": "fear",
             "audiollm_emotion": "fear",
             "emotion_agreement": true,
-            "wpm": 134.0
+            "wpm": 0.0
           }
         ],
         "flags": [
@@ -454,35 +454,35 @@
           ]
         },
         "render": "red-headed-league.wav",
-        "duration_s": 14.2,
+        "duration_s": 17.0,
         "timeline": [
           {
             "line_id": "l1",
             "character": "Watson",
             "text": "It is a little off the beaten track, is it not?",
             "start_s": 0.4,
-            "end_s": 3.0
+            "end_s": 4.7
           },
           {
             "line_id": "l2",
             "character": "Merryweather",
             "text": "Down here, gentlemen, and mind the step.",
-            "start_s": 3.6,
-            "end_s": 6.2
+            "start_s": 5.3,
+            "end_s": 7.9
           },
           {
             "line_id": "l3",
             "character": "Holmes",
             "text": "Say nothing, and do not move until I show a light.",
-            "start_s": 6.8,
-            "end_s": 10.0
+            "start_s": 8.5,
+            "end_s": 12.8
           },
           {
             "line_id": "l4",
             "character": "Watson",
             "text": "The lantern died, and below us a stone shifted.",
-            "start_s": 10.6,
-            "end_s": 13.8
+            "start_s": 13.4,
+            "end_s": 16.6
           }
         ],
         "ab_demo": null,
