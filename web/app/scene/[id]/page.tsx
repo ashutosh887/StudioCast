@@ -1,11 +1,11 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import ScenePlayer from "./ScenePlayer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { brand, share } from "@/content/copy";
 import type { Scene } from "@/lib/types";
-import ScenePlayer from "./ScenePlayer";
 
 const SSR_BASE =
   process.env.API_INTERNAL_URL ||

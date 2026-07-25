@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { getToken } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppShell from "../AppShell";
@@ -7,7 +9,6 @@ import ABMoment from "./ABMoment";
 import ArcViz from "./ArcViz";
 import EvalPanel from "./EvalPanel";
 import MetricsPanel from "./MetricsPanel";
-import QCPlayer from "./QCPlayer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cliffhangerBands, consoleStages, demoScenes } from "@/content/copy";
@@ -49,6 +50,11 @@ const initial = <T,>(): StageState<T> => ({
 const EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
 const READOUT = "font-mono text-[11px] leading-relaxed tracking-[0.03em]";
+const QCPlayer = dynamic(() => import("./QCPlayer"), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-foreground/5" />,
+});
+
 const NOTE = "text-[0.8125rem] leading-relaxed text-muted-foreground";
 const PLACEHOLDER_VOICE = "demo_";
 

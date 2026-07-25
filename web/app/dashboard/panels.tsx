@@ -102,3 +102,21 @@ export function Status({ children, tone }: { children: ReactNode; tone?: "error"
     </main>
   );
 }
+
+export function PanelSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-5">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="rounded-xl border border-border bg-card">
+          <div className="border-b border-border px-5 py-4">
+            <span className="block h-3 w-40 animate-pulse rounded bg-foreground/10" />
+          </div>
+          <div className="flex flex-col gap-3 px-5 py-5">
+            <span className="block h-3 w-full animate-pulse rounded bg-foreground/10" />
+            <span className="block h-3 w-4/5 animate-pulse rounded bg-foreground/10" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

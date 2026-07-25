@@ -3,6 +3,7 @@
 import { Show, SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ModeToggle from "@/components/ModeToggle";
 import WorkspaceMark from "@/components/WorkspaceMark";
 import { Button } from "@/components/ui/button";
 import { EYEBROW } from "./dashboard/panels";
@@ -45,11 +46,13 @@ export default function AppShell({
   user,
   onSignOut,
   wide = false,
+  pending = false,
   children,
 }: {
   user?: ShellUser;
   onSignOut?: () => void;
   wide?: boolean;
+  pending?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -87,7 +90,12 @@ export default function AppShell({
         </nav>
 
         <div className="shrink-0 border-t border-border p-3">
-          {user ? (
+          {pending ? (
+            <div className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border">
+              <span aria-hidden="true" className="size-8 shrink-0 animate-pulse rounded-full bg-foreground/10" />
+              <span aria-hidden="true" className="h-3 flex-1 animate-pulse rounded bg-foreground/10" />
+            </div>
+          ) : user ? (
             <>
               <Link
                 href="/dashboard/settings"
@@ -135,7 +143,8 @@ export default function AppShell({
             </h1>
 
             <div className="flex shrink-0 items-center gap-2">
-              {user ? (
+              <ModeToggle />
+              {pending ? null : user ? (
                 <Link
                   href="/dashboard/settings"
                   aria-label="Settings"

@@ -2,7 +2,7 @@
 
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import WaveSurfer from "wavesurfer.js";
+import type WaveSurfer from "wavesurfer.js";
 import { Button } from "@/components/ui/button";
 
 const WAVE_ALPHA = 0.55;
@@ -51,41 +51,50 @@ export default function ScenePlayer({ audioUrl }: { audioUrl: string }) {
     const host = containerRef.current;
     if (!host) return;
     setFailed(false);
-    const ws = WaveSurfer.create({
-      container: host,
-      height: 88,
-      waveColor: tint(host, "--panel-dim", WAVE_ALPHA),
-      progressColor: tint(host, "--panel-ink", 1),
-      cursorColor: tint(host, "--panel-ink", 1),
-      barWidth: 2,
-      barGap: 1,
-      barRadius: 2,
-      url: audioUrl,
-    });
-    wsRef.current = ws;
-    ws.on("ready", () => {
-      setReady(true);
-      setDuration(ws.getDuration());
-      setZoom((z) =>
-        z > ZOOM_MIN
-          ? z
-          : Math.min(
-              ZOOM_MAX,
-              Math.max(
-                ZOOM_MIN,
-                Math.round(host.clientWidth / Math.max(ws.getDuration(), 1)),
+    let disposed = false;
+    let ws: WaveSurfer | null = null;
+
+    void (async () => {
+      const { default: WaveSurferLib } = await import("wavesurfer.js");
+      if (disposed) return;
+      ws = WaveSurferLib.create({
+        container: host,
+        height: 88,
+        waveColor: tint(host, "--panel-dim", WAVE_ALPHA),
+        progressColor: tint(host, "--panel-ink", 1),
+        cursorColor: tint(host, "--panel-ink", 1),
+        barWidth: 2,
+        barGap: 1,
+        barRadius: 2,
+        url: audioUrl,
+      });
+      wsRef.current = ws;
+      ws.on("ready", () => {
+        setReady(true);
+        setDuration(ws!.getDuration());
+        setZoom((z) =>
+          z > ZOOM_MIN
+            ? z
+            : Math.min(
+                ZOOM_MAX,
+                Math.max(
+                  ZOOM_MIN,
+                  Math.round(host.clientWidth / Math.max(ws!.getDuration(), 1)),
+                ),
               ),
-            ),
-      );
-    });
-    ws.on("timeupdate", (t) => setNow(t));
-    ws.on("play", () => setPlaying(true));
-    ws.on("pause", () => setPlaying(false));
-    ws.on("finish", () => setPlaying(false));
-    ws.on("error", () => setFailed(true));
+        );
+      });
+      ws.on("timeupdate", (t) => setNow(t));
+      ws.on("play", () => setPlaying(true));
+      ws.on("pause", () => setPlaying(false));
+      ws.on("finish", () => setPlaying(false));
+      ws.on("error", () => setFailed(true));
+    })();
+
     return () => {
+      disposed = true;
       wsRef.current = null;
-      ws.destroy();
+      ws?.destroy();
     };
   }, [audioUrl]);
 

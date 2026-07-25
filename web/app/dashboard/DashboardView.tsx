@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { getDashboard } from "@/lib/auth";
 import type { DashboardData, User } from "@/lib/types";
 import AppShell from "../AppShell";
-import { Status } from "./panels";
+import { PanelSkeleton, Status } from "./panels";
 
 interface Studio {
   data: DashboardData;
@@ -54,8 +54,12 @@ export default function DashboardView({
     setData((prev) => (prev ? { ...prev, user } : prev));
   }, []);
 
-  if (error) return <Status tone="error">{error}</Status>;
-  if (!data) return <Status>Loading your studio…</Status>;
+  if (!data)
+    return (
+      <AppShell pending onSignOut={onSignOut}>
+        {error ? <Status tone="error">{error}</Status> : <PanelSkeleton />}
+      </AppShell>
+    );
 
   return (
     <StudioContext.Provider value={{ data, mergeUser }}>
