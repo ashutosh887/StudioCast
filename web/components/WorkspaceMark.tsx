@@ -1,7 +1,3 @@
-/**
- * The three-bar mark, shared by the marketing header and the signed-in shell so the brand reads the
- * same on both surfaces. Crimson stays on the centre bar, where it has always been.
- */
 const MARK_BARS = ["h-2.5", "h-1", "h-3"];
 
 export default function WorkspaceMark() {

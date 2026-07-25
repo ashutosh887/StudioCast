@@ -1,11 +1,6 @@
 import { SignUp } from "@clerk/nextjs";
 import type { Metadata } from "next";
 
-/**
- * Same frame as /sign-in: the page-shell inset so the header never changes width, and a top aligned
- * column with reserved height so mounting the Clerk card only extends downward. Theming comes from
- * the provider appearance in the layout, so nothing is restated here.
- */
 export const metadata: Metadata = { title: "Create a StudioCast account" };
 
 export default function SignUpPage() {

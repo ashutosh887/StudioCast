@@ -1,3 +1,12 @@
+"""Settings for every seam. Empty is the working default throughout: a blank key degrades that
+stage to its offline path rather than failing it.
+
+Two fields are load-bearing beyond their names. `openai_audio_model` is the Stage-3 audio critic and
+the only model that hears audio, so it must never be set to `openai_model`: the Director cannot judge
+its own performance. `export_dir` is the analytical seam only, and the operational store stays
+sqlite/postgres/mongo, all three full-parity backends.
+"""
+
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,31 +19,19 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-5.6"
     openai_model_cheap: str = "gpt-5.6-luna"
     openai_reasoning_effort: str = "medium"
-    # The Stage-3 audio critic, and the only model that hears audio. Never openai_model:
-    # the Director must not judge its own performance.
     openai_audio_model: str = "gpt-audio"
     elevenlabs_api_key: str = ""
     sarvam_api_key: str = ""
 
-    # Pins a specific ffmpeg build. Empty is the norm: audiomix falls to the system binary,
-    # then to the static build bundled in the `hosted` extra (how Databricks Apps gets one).
     ffmpeg_binary: str = ""
 
-    # The CC0 music-bed / SFX bank the Director's cues are mixed from. Empty means the live mix is
-    # dialogue-only; the cue matches are still reported, labelled lexical.
     assets_dir: str = ""
 
-    # sqlite | postgres (a.k.a. lakebase) | mongo — all three are full-parity backends.
     db_backend: str = "sqlite"
     mongodb_uri: str = ""
     sqlite_path: str = "./studiocast.db"
-    # Databricks Lakebase is managed Postgres, so it plugs in as a DSN. Lakebase credentials are
-    # short-lived OAuth tokens: regenerate the DSN if the pool starts failing to authenticate.
     postgres_uri: str = ""
 
-    # Analytical sink (lakehouse). Operational store stays Mongo/SQLite; the QC
-    # flywheel is exported as parquet to export_dir — point it at a mounted
-    # Databricks Volume / DBFS path to feed Delta (Auto Loader / COPY INTO).
     export_dir: str = ""
     databricks_host: str = ""
     databricks_token: str = ""

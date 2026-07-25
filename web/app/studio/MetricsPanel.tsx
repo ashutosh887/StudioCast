@@ -24,7 +24,6 @@ export default function MetricsPanel() {
         const d = await metricsSummary();
         if (alive) setData(d);
       } catch {
-        // panel stays hidden if the API is down
       }
     })();
     return () => {
@@ -36,14 +35,12 @@ export default function MetricsPanel() {
     setBusy(true);
     try {
       const result = await metricsExport();
-      setExported(result); // record the successful export before the refresh, which is best-effort
+      setExported(result);
       try {
         setData(await metricsSummary());
       } catch {
-        // refresh failed; the export still succeeded
       }
     } catch {
-      // export failed
     } finally {
       setBusy(false);
     }

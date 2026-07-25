@@ -10,11 +10,6 @@ import {
 } from "@/lib/api";
 import { Empty, EYEBROW, Panel, READOUT, Stat } from "../panels";
 
-/**
- * Both endpoints are admin-gated and answer for anyone while ADMIN_KEY is unset. When one refuses or
- * is missing, the panel says which call failed and with what status rather than showing a figure the
- * API never returned.
- */
 function unavailable(err: unknown, path: string): string {
   const status = err instanceof Error ? /\b(\d{3})\b/.exec(err.message)?.[1] : null;
   return status

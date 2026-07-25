@@ -14,7 +14,6 @@ export default function EvalPanel() {
         const d = await evalsReport();
         if (alive) setData(d);
       } catch {
-        // panel stays hidden if the API is down or not authorized
       }
     })();
     return () => {

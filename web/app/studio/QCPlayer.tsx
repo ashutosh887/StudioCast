@@ -1,18 +1,5 @@
 "use client";
 
-/**
- * The QC readout is a piece of studio hardware: a fixed ink surface in both colour schemes, matching
- * the panel on the landing page. Wavesurfer paints on a canvas, which cannot resolve `var()`, so the
- * `--panel-*` tokens are read off a throwaway probe element and passed through as literal channel
- * values. That keeps one source of truth in `globals.css`. Crimson marks a flagged line, on a ladder
- * from mispronunciation down to pacing, and violet marks a line that agreed with its direction.
- *
- * Every control here acts on local playback only: zoom, rate, monitoring level, transport and the
- * line loop change what the reviewer hears and sees, never the rendered file or any measurement. The
- * backend exposes no mixing parameters, so no ducking, gain or loudness control belongs on this
- * surface: it would move a slider and change nothing.
- */
-
 import { Pause, Play, Repeat, SkipBack, SkipForward } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
@@ -75,6 +62,7 @@ const RANGE =
   "h-1 cursor-pointer appearance-none rounded-full bg-panel-rule accent-panel-ink";
 
 function tint(host: HTMLElement, token: string, alpha: number): string {
+  // Wavesurfer paints on a canvas, which cannot resolve var(); the probe resolves it to channels.
   const probe = document.createElement("span");
   probe.style.color = `var(${token})`;
   probe.style.display = "none";
@@ -147,8 +135,6 @@ export default function QCPlayer({
     (flagByLine.get(t.line_id)?.type as FlagKind) ?? "clean";
 
   const url = report.render ? `${API_BASE}/renders/${report.render}` : null;
-  // Rebuild the waveform when the render OR the region set changes, so regions
-  // stay in sync even if two reports share a render filename.
   const regionSig = report.timeline
     .map((t) => `${t.line_id}:${t.start_s}:${t.end_s}:${kindOf(t)}`)
     .join("|");

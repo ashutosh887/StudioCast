@@ -11,11 +11,6 @@ import type { Role } from "@/lib/types";
 import { useStudio } from "../DashboardView";
 import { EYEBROW, Panel, READOUT } from "../panels";
 
-/**
- * PATCH /profile accepts exactly `name` and `role`, so those are the only two controls here and
- * every other field is shown read-only rather than faked into a form. A failure is surfaced with the
- * status the API returned instead of being swallowed into a generic message.
- */
 const ROLES: Role[] = ["creator", "reviewer", "listener"];
 
 const MANAGED = ["email address", "password", "profile picture", "account id"];

@@ -6,10 +6,6 @@ import type { DashboardData, User } from "@/lib/types";
 import AppShell from "../AppShell";
 import { Status } from "./panels";
 
-/**
- * The data half of the studio shell. The chrome lives in AppShell, which the console also renders,
- * so signing in adds sections to one workspace instead of moving the user to a second one.
- */
 interface Studio {
   data: DashboardData;
   mergeUser: (user: User) => void;

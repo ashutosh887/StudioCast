@@ -132,10 +132,8 @@ export function streamJob<T>(
     });
   }
 
-  // EventSource fires onerror on connect failure / drop / server close. If we
-  // have not already received a terminal event, that is a real failure the UI
-  // must see — otherwise the stage would spin forever.
   es.onerror = () => {
+    // Without the settled check a normal server close reads as failure and the stage spins forever.
     if (settled) return;
     handlers.onError("lost connection to the server");
     finish();

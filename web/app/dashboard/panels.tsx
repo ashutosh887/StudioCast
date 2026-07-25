@@ -2,10 +2,6 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 
-/**
- * Console furniture for the signed-in shell. Every panel can name the call its numbers came from,
- * because the one thing this product will not do is show a figure whose origin it cannot state.
- */
 export const EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
 

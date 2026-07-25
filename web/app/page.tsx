@@ -3,19 +3,6 @@ import ListenBackPanel from "@/components/ListenBackPanel";
 import { Button } from "@/components/ui/button";
 import { agreement, brand, producerLimits, stageSurface } from "@/content/copy";
 
-/**
- * The landing page runs on the same shell as the studio console: a full-bleed outer surface with the
- * `page-shell` inset carrying the content, so moving between routes never changes the content inset
- * or the header width.
- *
- * Composition: the dark console readout is the only heavy element, so every other section is quiet
- * and structural. The capability surface is a cue sheet, one full-bleed row per stage with a left
- * rail and a hairline cell grid, rather than another deck of cards, because the pipeline genuinely
- * is a numbered sequence and the handoff between stages is the product thesis.
- *
- * Crimson `--held` is reserved for a held line, so brand accents here use `--primary` instead, and
- * the only figures on the page are the preflight-gated agreement numbers from `api/eval.py`.
- */
 const RULE = "h-px w-6 shrink-0 bg-primary";
 const EYEBROW = "font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground";
 const MONO_LABEL = "font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground";

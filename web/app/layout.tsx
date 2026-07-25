@@ -5,12 +5,6 @@ import { brand } from "@/content/copy";
 import SiteNav from "./SiteNav";
 import "./globals.css";
 
-/**
- * Pocket FM sets its own type in PP Supply Sans over Lab Grotesque, neither of which is licensable
- * here. Familjen Grotesk comes from Letters from Sweden, the foundry behind Lab Grotesque, so the
- * display voice stays in that lineage; Archivo carries body text at small sizes; Martian Mono is a
- * wide technical mono reserved for things that are actual measurements, where digits must align.
- */
 const display = Familjen_Grotesk({
   variable: "--font-display-face",
   subsets: ["latin"],
@@ -32,15 +26,6 @@ export const metadata: Metadata = {
   description: brand.tagline,
 };
 
-/**
- * Clerk's surfaces are chrome for this product, so they read from the product's own tokens instead of
- * a second copy of the palette: every colour here points at a custom property from `globals.css`,
- * which is what makes light and dark work with no theme switcher and no `.dark` class, because those
- * properties already flip under `prefers-color-scheme`. The modal backdrop is the one exception that
- * cannot be a neutral shade of the foreground, since in dark mode that resolves to a white scrim.
- * `theme: "simple"` drops Clerk's gradient overlay and drop shadows for the flat hairline idiom, and
- * `cssLayerName` puts Clerk's own rules in the `components` layer so the Tailwind classes below win.
- */
 const clerkAppearance: React.ComponentProps<typeof ClerkProvider>["appearance"] = {
   theme: "simple",
   cssLayerName: "components",

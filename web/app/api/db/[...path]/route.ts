@@ -1,10 +1,3 @@
-/**
- * Server-side proxy to the API on Databricks Apps, which cannot be made public: anonymous access
- * and SSO bypass are unsupported, so a browser calling it directly is bounced to workspace OIDC.
- * The App also consumes `Authorization` for that SSO, which is why the caller's own token is
- * forwarded as `x-studiocast-token` instead. Bodies stream through unawaited for SSE.
- */
-
 const APP_URL = process.env.DATABRICKS_APP_URL;
 const HOST = process.env.DATABRICKS_HOST;
 const CLIENT_ID = process.env.DATABRICKS_CLIENT_ID;
@@ -66,6 +59,7 @@ async function proxy(req: Request, path: string[]): Promise<Response> {
   if (range) headers.set("range", range);
   const adminKey = req.headers.get("x-admin-key");
   if (adminKey) headers.set("x-admin-key", adminKey);
+  // The Apps front door consumes Authorization for its own SSO, so the caller's token needs its own header.
   const caller = req.headers.get("authorization") ?? req.headers.get("x-studiocast-token");
   if (caller) headers.set("x-studiocast-token", caller);
 

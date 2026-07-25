@@ -8,12 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EYEBROW } from "./dashboard/panels";
 
-/**
- * One shell for the whole working surface, so the console and the account sections are the same
- * product rather than two places. It takes an optional signed-in record because the console at
- * /studio is deliberately reachable signed out: the demo path must never meet a login wall, and it
- * therefore has no dashboard payload to render identity from.
- */
 const GROUPS = [
   {
     label: "workspace",

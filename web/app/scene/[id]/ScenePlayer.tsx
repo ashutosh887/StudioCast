@@ -1,15 +1,5 @@
 "use client";
 
-/**
- * The share page player. Wavesurfer paints on a canvas, which cannot resolve `var()`, so the
- * `--panel-*` tokens are read off a throwaway probe element and passed through as literal channel
- * values, keeping one source of truth in `globals.css`. Crimson and violet are reserved for QC
- * meaning and never appear here.
- *
- * Zoom, speed, skip and monitoring level act on local playback only. The render is fixed and the
- * backend exposes no mixing parameters, so nothing on this surface pretends to change the mix.
- */
-
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
@@ -29,6 +19,7 @@ const RANGE =
   "h-1 cursor-pointer appearance-none rounded-full bg-panel-rule accent-panel-ink";
 
 function tint(host: HTMLElement, token: string, alpha: number): string {
+  // Wavesurfer paints on a canvas, which cannot resolve var(); the probe resolves it to channels.
   const probe = document.createElement("span");
   probe.style.color = `var(${token})`;
   probe.style.display = "none";

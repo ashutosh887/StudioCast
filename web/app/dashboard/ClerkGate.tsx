@@ -7,16 +7,6 @@ import { syncUser } from "@/lib/auth";
 import DashboardView from "./DashboardView";
 import { Status } from "./panels";
 
-/**
- * Gate for every section under /dashboard, so the shell mounts once and a section route can assume it
- * is signed in. `/auth/sync` upserts the Clerk identity into the studio's own store before anything
- * asks for the dashboard, and a failure there is shown rather than swallowed: without the user row
- * every later call answers 404 and the surface would look empty for no stated reason.
- *
- * The email and display name ride in the request body because a Clerk session token carries only
- * `sub`. The subject is still the verified claim; these are display fields, and the API keeps a name
- * the user set on the profile page in preference to whatever Clerk reports.
- */
 export default function ClerkGate({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();

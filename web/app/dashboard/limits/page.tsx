@@ -7,14 +7,6 @@ import { pricing } from "@/content/copy";
 import { useStudio } from "../DashboardView";
 import { Empty, EYEBROW, Panel, READOUT, Stat } from "../panels";
 
-/**
- * Three kinds of number live here and are kept labelled apart. Account totals come from
- * GET /dashboard and cover every scene on the account. The month figures come from the usage
- * events the API records, so they begin when metering shipped and hold only signed-in work.
- * The allowances are published pricing: the figures on each row restate the plan terms printed
- * beside them, and the API enforces neither, so nothing on this page may read as a quota
- * counting down.
- */
 const PLANS = [
   {
     tier: "free",

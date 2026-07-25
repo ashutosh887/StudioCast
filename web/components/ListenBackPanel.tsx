@@ -1,16 +1,6 @@
 import type { CSSProperties } from "react";
 import { Badge } from "@/components/ui/badge";
 
-/**
- * The hero artifact: the QC record of the cached demo scene, rendered as the console readout a
- * reviewer actually acts on. Every value here is copied from `api/cache/manifest.json`, so the panel
- * is a view of a real measurement rather than an illustration. That fixture deliberately carries no
- * acoustic basis and no arousal value, so neither is shown, and the source is labelled `cache`.
- *
- * The timeline is one continuous track over the whole clip, so line regions sit at their true
- * offsets and the silences between them are the gaps you see. Crimson is only ever the held line and
- * violet only ever a reading that agreed with its direction; the grid lines mark one second each.
- */
 const SCENE = {
   title: "The Speckled Band",
   section: "confrontation",

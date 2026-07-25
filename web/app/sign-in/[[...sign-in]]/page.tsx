@@ -1,11 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
 import type { Metadata } from "next";
 
-/**
- * The form is top aligned rather than centred so mounting the Clerk card only extends the column
- * downward: nothing above it moves once the widget resolves, and the reserved height keeps the page
- * from growing under the fold as it loads.
- */
 export const metadata: Metadata = { title: "Sign in to StudioCast" };
 
 export default function SignInPage() {

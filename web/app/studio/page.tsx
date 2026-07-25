@@ -93,7 +93,7 @@ function useStage<T>(stage: StageName) {
       setState({ status: "running", feed: [], result: null, error: null });
       try {
         const id = await startStage(stage, body);
-        if (!mounted.current) return; // unmounted during the POST: don't open a leaked stream
+        if (!mounted.current) return;
         setJobId(id);
         closer.current = streamJob<T>(id, {
           onEvent: (type, payload) => {

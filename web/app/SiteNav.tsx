@@ -6,11 +6,6 @@ import { usePathname } from "next/navigation";
 import WorkspaceMark from "@/components/WorkspaceMark";
 import { Button } from "@/components/ui/button";
 
-/**
- * The public header. The working surface brings its own shell and account header, so this one steps
- * aside under /studio and /dashboard rather than stacking two headers. Both stay reachable signed
- * out, because the demo path must never meet a login wall.
- */
 const LINKS = [
   { href: "/studio", label: "Studio" },
   { href: "/explore", label: "Explore" },
