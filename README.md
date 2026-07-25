@@ -1,0 +1,79 @@
+# StudioCast
+
+**The quality layer for AI audio drama.** Paste a chapter; StudioCast reads it like an impatient listener, directs it into a performed multi-voice scene, and then **listens back to its own render before publish** — flagging where the delivery drifted from the direction, so nothing ships flat.
+
+One pipeline, three stages:
+
+**Story Analysis → The Director → Audio QC**
+
+The listen-back check is the part nobody else ships. Generation tools stop at the render; StudioCast verifies it.
+
+> Pocket FM "Zero to One" · IIM Bangalore · theme **Creator Tools & Copilots** (the brief names "quality-check automation" — that is StudioCast).
+
+---
+
+## Run it
+
+```bash
+# API (FastAPI, Python 3.12, uv)
+cd api && uv run uvicorn main:app --reload --port 8000
+
+# Web (Next.js 16, pnpm)
+cd web && pnpm install && pnpm dev   # http://localhost:3000/studio
+
+# Demo audio (gitignored blobs) — regenerate on a fresh clone
+python3 api/scripts/gen_renders.py
+```
+
+Offline by default: a cache-driven demo path streams the hero scene ("The Adventure of the Speckled Band") with zero external calls. Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and switch on when `.env` is populated.
+
+```bash
+cd api && uv run pytest        # 32 tests
+cd web && pnpm lint && pnpm build
+```
+
+---
+
+## How it maps to the five judging axes
+
+### 1 · Innovation — the listen-back QC loop
+StudioCast is the only stage that **hears its own output**. Audio QC re-transcribes the render (WhisperX), reads its emotion two independent ways, checks pacing and loudness, and returns a **publish / hold** verdict with per-line flags. Click a flag → regenerate that one line → the verdict flips live. Generation → verification → regeneration is a closed loop, not a one-shot.
+
+### 2 · Technical execution — a production closed loop, not a script
+Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL) or Mongo behind one interface; an append-only QC-event flywheel exported to parquet (lakehouse-ready). Hardened against the failure modes a real service hits — 32 tests, three independent audit passes.
+
+### 3 · Use of AI — each model justified, none a wrapper
+Honest attribution, enforced everywhere:
+- **GPT-5.6** — the Director *and* the story critic (text reasoning only).
+- **ElevenLabs v3** — performance render.
+- **Audio QC is deliberately not one model:** an LLM audio judge (`gpt-4o-audio-preview`) **paired with a non-LLM acoustic emotion model** — a line is flagged only when *both* disagree with the direction. Neither is trusted alone.
+- **WhisperX** — transcript diff (WER + proper-noun CER).
+
+We built the loop *around* the models — the rubric-anchored critic, the dual-path agreement logic, the schema contracts, the mixing pipeline.
+
+### 4 · Real-world impact — a quality instrument for serialized audio
+Sits **after** Pocket FM's authoring suite, before publish — the verification gap in the stack. It strengthens the mechanisms retention is known to depend on (cliffhanger structure, defect-free delivery). It does **not** predict churn or claim a conversion number — those are unvalidatable, and we never state them. Every flagged line and human accept/reject becomes an append-only training triple: a QC-data flywheel that compounds into a defensible quality layer.
+
+### 5 · Working demo — 90 seconds, live, with a net
+Three beats: (1) paste → live Shadow Reader reactions → weak cliffhanger → one-click fix; (2) Direct → a cinematic multi-voice scene plays (the felt moment); (3) Audio QC reveal → a line flagged *directed one way, delivered flat* → regenerate live → publish. An A/B toggle (flat single-voice vs directed) is the comprehension device. A cached offline path and backup video cover a dead network.
+
+---
+
+## Measured, not claimed
+
+The shipped classifiers are scored against a hand-labeled public-domain set (`api/evals/`), reported as **agreement, never as an absolute quality claim**:
+
+| Classifier | Accuracy | Cohen's κ | Macro-F1 |
+|---|---|---|---|
+| Emotion (text) | 0.87 | 0.84 | 0.88 |
+| Story arc (Reagan shapes) | 0.86 | 0.83 | 0.78 |
+
+κ > 0.8 is "almost perfect" agreement (Landis–Koch), with visible misclassifications — the numbers are honest. Emotion labels carry the acted-vs-natural caveat; on event-day audio the same harness scores the SER path. Story signals (cliffhanger, hook) are shown as **relative bands with rationale and citations**, never as validated metrics.
+
+---
+
+## What runs live vs. what's gated
+
+Everything demoable runs offline from cache today. Gated on event-day keys/accounts/hardware (built, not dropped): live GPT-5.6 · ElevenLabs v3 render · WhisperX + SER on real audio · Mongo Atlas / R2 · mp3+ID3 export (ffmpeg). See `docs/` for the full ledger.
+
+*One product, one name: StudioCast. Stages: Story Analysis · The Director · Audio QC.*
