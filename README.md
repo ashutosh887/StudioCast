@@ -67,6 +67,15 @@ offline.
 
 ## How it works
 
+Every component is a named agent with a role, and the console lights each one as its stage runs.
+
+| Stage | Agents |
+|---|---|
+| Story Analysis | Story Analyst |
+| The Director | Showrunner, Casting Director, SFX Spotter |
+| Audio QC | Transcript Auditor, Emotion Auditor, Pacing Auditor, Voice Auditor |
+| Release | Executive Producer |
+
 ### Stage 1 · Story Analysis
 
 Rubric-anchored critique with rationale and citations. An emotional-arc classifier over Reagan's six
@@ -78,8 +87,9 @@ plus open threads), and one-click beat rewrite.
 
 Multi-voice casting with a stated rationale per character. **Voice-lock** persists and reuses the cast
 across chapters of a project. Per-line emotion direction, SFX and music cue spotting, mood to a generated
-music-bed match, then an ElevenLabs v3 render mixed with ffmpeg: the bed ducked under dialogue by
-sidechain compression, SFX overlaid.
+music-bed match, then a render mixed with ffmpeg: the bed ducked under dialogue by sidechain
+compression, SFX overlaid. The renderer is a ladder, ElevenLabs v3 first and OpenAI speech beneath it,
+so an exhausted quota costs quality rather than taking the stage down.
 
 ### Stage 3 · Audio QC
 
