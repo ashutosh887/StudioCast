@@ -106,6 +106,11 @@ Two deploy traps, both hit and both fixed:
   run **as the principal**, which adopts the existing App. `deploy-api.yml` runs it every time
   (`|| true`) so a fresh principal self-heals. Switching identity in one checkout also trips
   `lineage mismatch in state files` from the local `.databricks/` cache — work in a separate clone.
+- **The App front door eats `Authorization`.** It consumes that header for its own SSO and never
+  forwards it, so the app's own bearer arrived as *no header at all* and every authenticated route
+  answered `401 missing bearer token` (sign-in was dead on the public URL). `current_claims` /
+  `optional_user` now also accept `X-StudioCast-Token`, and the Vercel proxy copies the caller's
+  `Authorization` into it. Don't "simplify" that second header away.
 - **Sync honours `.gitignore`.** The demo WAVs are gitignored, so `api/cache/renders/` never uploaded
   and every cached scene 404'd on audio while the page looked fine. `databricks.yml` now has a
   `sync.include` for them and deploy regenerates them first; the health gate asserts a WAV is 200.
@@ -113,6 +118,12 @@ Two deploy traps, both hit and both fixed:
 Still unverified, because nothing has exercised them: the CPU/memory/disk limits, the runtime Python
 version, whether egress to the model APIs is allowed, and whether the sandbox lets
 `imageio-ffmpeg`'s static binary execute. Don't restate guesses as facts.
+
+**Sign-in is closed.** `DEV_LOGIN_PASSWORD` being set makes `/auth/dev-login` accept exactly one
+account and reject every other email or a wrong password; leaving it empty keeps dev-login open, which
+is what local dev and the tests rely on. The hosted value is the Databricks secret
+`studiocast/dev_login_password`, referenced from `app.yaml` as `valueFrom: dev_login_password` against
+the `secret` app resource declared in `databricks.yml`. Never inline the password in either file.
 
 The `studiocast-ci` service principal exists — Application ID `97e74af8-0a28-4e39-98d0-d87ac3d9cfc3`,
 which is also its OAuth client ID and its UC principal name. Entitlements `workspace-access` +

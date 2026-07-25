@@ -11,3 +11,5 @@ env:
     value: "admin@studiocast.vercel.app"
   - name: DEV_LOGIN_PASSWORD
     valueFrom: dev_login_password
+  - name: AUTH_DEV_SECRET
+    valueFrom: auth_dev_secret

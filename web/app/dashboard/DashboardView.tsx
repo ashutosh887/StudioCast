@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getDashboard, updateRole } from "@/lib/auth";
+import { clearToken, getDashboard, updateRole } from "@/lib/auth";
 import type { DashboardData, Role } from "@/lib/types";
 
 const ROLES: Role[] = ["creator", "reviewer", "listener"];
@@ -23,15 +23,22 @@ export default function DashboardView({ onSignOut }: { onSignOut?: () => void })
       try {
         const d = await getDashboard();
         if (!cancelled) setData(d);
-      } catch {
-        if (!cancelled) setError("Could not load your studio. Is the API running?");
+      } catch (err) {
+        if (cancelled) return;
+        // An App restart re-keys dev tokens, so a stale session is expected, not an API outage.
+        if (err instanceof Error && /40[13]/.test(err.message)) {
+          clearToken();
+          onSignOut?.();
+          return;
+        }
+        setError("Could not load your studio. Try again in a moment.");
       }
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onSignOut]);
 
   async function changeRole(role: Role) {
     try {

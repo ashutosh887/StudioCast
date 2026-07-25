@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { clearToken, clerkEnabled, devLogin, getToken } from "@/lib/auth";
 import DashboardView from "./DashboardView";
@@ -48,10 +48,10 @@ function DevDashboard() {
     }
   }
 
-  function signOut() {
+  const signOut = useCallback(() => {
     clearToken();
     setSignedIn(false);
-  }
+  }, []);
 
   if (signedIn) return <DashboardView onSignOut={signOut} />;
 

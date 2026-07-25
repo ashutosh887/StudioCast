@@ -39,6 +39,12 @@ resources:
             scope: studiocast
             key: dev_login_password
             permission: READ
+        - name: auth_dev_secret
+          description: Stable signing key so sessions survive an App restart
+          secret:
+            scope: studiocast
+            key: auth_dev_secret
+            permission: READ
 
   jobs:
     studiocast_ingest_qc:
