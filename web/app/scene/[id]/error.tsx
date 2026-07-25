@@ -1,18 +1,19 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
 export default function SceneError({ reset }: { reset: () => void }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-lg font-semibold">This scene is taking a moment</h1>
-      <p className="text-sm text-zinc-500">
-        We couldn&apos;t reach the studio just now. The link is fine — try again.
+    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
+      <h1 className="font-display text-[1.375rem] font-semibold tracking-[-0.02em]">
+        This scene is taking a moment
+      </h1>
+      <p className="leading-relaxed text-muted-foreground">
+        We couldn&apos;t reach the studio just now. The link is fine, so try again.
       </p>
-      <button
-        onClick={reset}
-        className="rounded-full bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white dark:bg-white dark:text-black"
-      >
+      <Button onClick={reset} size="lg" className="h-9 rounded-full px-4">
         Retry
-      </button>
+      </Button>
     </main>
   );
 }
