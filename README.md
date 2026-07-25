@@ -28,9 +28,15 @@ python3 api/scripts/gen_renders.py
 Offline by default: a cache-driven demo path streams the hero scene ("The Adventure of the Speckled Band") with zero external calls. Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and switch on when `.env` is populated.
 
 ```bash
-cd api && uv run pytest        # 32 tests
+cd api && uv run pytest                    # 38 tests
+cd api && uv run python scripts/preflight.py   # one-command demo doctor
 cd web && pnpm lint && pnpm build
 ```
+
+`preflight` is the pre-demo gate: it runs the three beats in-process with no network, verifies
+the demo assets, the honesty guardrails and the published eval figures, checks the data layer,
+and reports which live seams are configured. Critical failures exit non-zero; unconfigured live
+seams never fail, because the demo is designed to run offline.
 
 ### Screens
 
@@ -113,5 +119,42 @@ The shipped classifiers are scored against a hand-labeled public-domain set (`ap
 ## What runs live vs. what's gated
 
 Everything demoable runs offline from cache today. Every live integration is **wired and gated** — built, not dropped — and activates on config alone: live GPT-5.6 · ElevenLabs v3 render + ffmpeg mix · WhisperX + SER on real audio · Mongo Atlas · Cloudflare R2 blob storage · Databricks parquet sink (`EXPORT_DIR`) · Clerk auth · mp3+ID3 export (ffmpeg). Copy `.env.example` → `.env` (and `web/.env.example` → `web/.env.local`), set `DEMO_MODE=0`, and the same code paths go live.
+
+### Data layer — one switch, three backends
+
+`DB_BACKEND` selects the operational store; all three are full-parity (same tables, same column
+names, same value types), so no API response can tell them apart.
+
+| Backend | Set | Use |
+|---|---|---|
+| `sqlite` | *(default)* | The demo. Local file, sub-0.1 ms reads, survives no network. |
+| `postgres` / `lakebase` | `POSTGRES_URI` | Deployed. **Databricks Lakebase is managed Postgres**, so it plugs in as a DSN. |
+| `mongo` | `MONGODB_URI` | Atlas, if you prefer a document store. |
+
+The lakehouse is deliberately **not** the operational store: a Databricks SQL warehouse is OLAP,
+where a share-page read or voice-lock lookup costs seconds instead of sub-millisecond. So the
+split is Lakebase (or SQLite/Mongo) for OLTP, and Delta for OLAP — fed by the `qc_events` parquet
+export via `EXPORT_DIR`, which can point straight at a mounted Volume / DBFS path. Verified:
+every backend method returns identical values, and the full three-beat path plus publish, share,
+export and the flywheel runs green on Postgres (hot-path reads 0.31–0.33 ms median).
+
+### Deploy
+
+The demo runs local by design. For a hosted instance:
+
+```bash
+# Backend — Databricks Apps (app.yaml + requirements.txt are in api/)
+databricks apps deploy studiocast --source-code-path ./api
+
+# Frontend — Vercel (set NEXT_PUBLIC_API_BASE to the hosted API URL)
+cd web && vercel deploy --prod
+```
+
+`api/app_entry.py` resolves the injected port (`DATABRICKS_APP_PORT` / `PORT`) and binds `0.0.0.0`.
+`app.yaml` ships `DEMO_MODE=1` so a hosted instance serves the cached path and cannot burn credits
+by accident. Two honest constraints in the Apps runtime: no `ffmpeg` (the mix degrades to
+dialogue-only WAV and export falls back from mp3 to WAV — both already guarded), and no local ML
+weights (Stage-3 uses the prosody proxy plus the audio-LLM leg instead of local SER). For the
+full-fidelity path, run the API on a machine with `ffmpeg` and expose it with a Cloudflare Tunnel.
 
 *One product, one name: StudioCast. Stages: Story Analysis · The Director · Audio QC.*

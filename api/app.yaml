@@ -1,0 +1,15 @@
+command: ["python", "app_entry.py"]
+
+env:
+  # The hosted deployment serves the cached demo path by default: no keys required, and it
+  # cannot burn credits by accident. Set DEMO_MODE=0 and add keys to activate live models.
+  - name: DEMO_MODE
+    value: "1"
+  # ffmpeg is not available in the Apps runtime, so the mix degrades to dialogue-only WAV and
+  # export falls back from mp3 to WAV. Both paths are already guarded in code.
+  - name: DB_BACKEND
+    value: "sqlite"
+  - name: PUBLIC_BASE_URL
+    value: "http://localhost:3000"
+  # To run the operational store on Databricks Lakebase instead, set DB_BACKEND=lakebase and
+  # supply POSTGRES_URI as an app secret (never inline a DSN in this file).
