@@ -42,9 +42,6 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE INDEX IF NOT EXISTS ix_shares_created ON shares(created_at DESC);
 """
 
-# Postgres DDL for the Lakebase backend. Same tables, same column names and same value types
-# as SQLite (epoch floats, not timestamptz) so every caller and the parquet export are
-# byte-for-byte indifferent to which backend is running.
 PG_SCHEMA = """
 CREATE TABLE IF NOT EXISTS qc_events (
   id BIGSERIAL PRIMARY KEY,
@@ -419,13 +416,10 @@ class MongoBackend:
 class PostgresBackend:
     """Postgres backend — the operational store when everything runs on Databricks.
 
-    Databricks Lakebase is managed Postgres (OLTP), so it plugs in here by DSN and needs no
-    other change. Deliberately NOT a Databricks SQL warehouse: that is OLAP, where a share-page
-    read or a voice-lock lookup costs seconds instead of milliseconds. The lakehouse stays the
-    analytical sink, fed by the parquet export.
-
-    Mirrors SQLiteBackend method-for-method and value-for-value (epoch floats, same keys), so
-    swapping DB_BACKEND cannot change an API response.
+    Databricks Lakebase is managed Postgres (OLTP), so it plugs in by DSN. Deliberately not a SQL
+    warehouse: that is OLAP, where a share-page read costs seconds instead of milliseconds. Mirrors
+    SQLiteBackend value-for-value (epoch floats, same keys), so swapping DB_BACKEND cannot change
+    an API response.
     """
 
     def __init__(self, dsn: str) -> None:
@@ -559,7 +553,6 @@ class PostgresBackend:
         return self._payload(rows[0]) if rows else None
 
     async def get_share(self, short_id: str) -> dict | None:
-        # One round trip: count the view and return the counted row together.
         rows = await self._rows(
             "UPDATE shares SET view_count=view_count+1 WHERE short_id=%s RETURNING payload, view_count", (short_id,)
         )

@@ -118,9 +118,6 @@ class LineCheck(Strict):
     audiollm_emotion: Emotion
     emotion_agreement: bool
     wpm: float = Field(ge=0.0)
-    # How each leg of the dual path was actually obtained, and the measured arousal when the
-    # acoustic leg heard the audio. Null on cached reports: no measurement was taken, so no
-    # claim is made. Only live runs fill these in.
     ser_basis: AcousticBasis | None = None
     audiollm_basis: AudioLLMBasis | None = None
     arousal: float | None = Field(default=None, ge=0.0, le=1.0)

@@ -20,12 +20,10 @@ from config import get_settings
 
 logger = logging.getLogger("studiocast.storage")
 
-# Publish awaits the upload, so an unbounded call here would stall the publish beat on stage.
-# boto3's defaults are 60s connect + 60s read with retries — minutes on a flaky venue network.
 CONNECT_TIMEOUT_S = 5
 READ_TIMEOUT_S = 20
 MAX_ATTEMPTS = 2
-UPLOAD_CEILING_S = 30.0  # hard ceiling so the request returns even if the SDK does not
+UPLOAD_CEILING_S = 30.0
 
 
 def available() -> bool:
@@ -54,10 +52,10 @@ def _client():
 
 
 async def _bounded(put, object_key: str) -> str | None:
-    """Run an upload with a hard ceiling; a failure or timeout degrades to the local render.
+    """Run an upload under a hard ceiling; failure or timeout degrades to the local render.
 
-    Never raises: publish must succeed with local URLs rather than fail because a blob store is
-    slow or unreachable.
+    Bounded because publish awaits this: boto3's defaults (60s connect + 60s read, times retries)
+    could stall the publish beat for minutes on a flaky network. Never raises.
     """
     try:
         return await asyncio.wait_for(asyncio.to_thread(put), timeout=UPLOAD_CEILING_S)

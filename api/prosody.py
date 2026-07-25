@@ -1,59 +1,36 @@
 """Deterministic acoustic arousal proxy — the offline leg of the Stage-3 dual path.
 
-Why this exists: the acoustic leg of the dual-path emotion check normally runs a local
-SER model (`ser.acoustic_emotion`). When those weights are not installed the leg used to
-fall back to the SAME text classifier as the audio-LLM leg, which quietly collapsed the
-"two independent paths" into one — the flag rule still held, but it was no longer dual.
-This module gives the acoustic leg a genuinely acoustic reading with **zero dependencies
-and zero network**: stdlib `wave` + `math` over the rendered PCM. It is the eGeMAPS-style
-arousal proxy the plan reserves as the deterministic tie-breaker, and it is what keeps
-Stage 3 honest in a wifi-death demo.
+The acoustic leg normally runs a local SER model; without those weights it fell back to the
+same text classifier as the audio-LLM leg, collapsing two independent paths into one. This
+reads loudness, energy dynamic range and F0 variability straight from the rendered PCM with
+stdlib only — no weights, no network — so the leg stays acoustic offline.
 
-What it measures (frame-wise, voiced frames only): loudness, energy dynamic range, and
-F0 variability by autocorrelation. Those three are the acoustically reliable correlates of
-AROUSAL. Valence is NOT acoustically reliable (literature puts arousal CCC ~0.75 vs
-valence ~0.63), so this proxy deliberately claims only an arousal BAND — never a specific
-emotion it cannot hear.
-
-The label rule is precision-first, matching the locked dual-path philosophy:
-  * measured band == directed band  -> return the directed emotion (band-consistent; we do
-    not pretend to discriminate angry-vs-fear from prosody alone)
-  * directed high-arousal, measured low -> return "neutral" (the delivery is genuinely flat;
-    this is the "directed furious, delivered flat" case)
-  * directed low-arousal, measured high -> return the directed emotion (no flag). An
-    over-energetic reading of a quiet line is a real note but naming an emotion for it would
-    be a fabrication, so it is reported in `features`, not as a mismatch.
-
-Honest limits (say this if asked): thresholds are calibrated on our own renders, not on a
-labelled human corpus; it is a relative energy/pitch-variability measure, not a validated
-emotion classifier; it discriminates flat-vs-intense, nothing finer.
+It claims an arousal BAND and nothing finer, because valence is not acoustically reliable.
+Precision-first: only a high-arousal direction delivered flat disagrees; band-consistent takes
+agree, and an over-energetic quiet line is reported in `features` rather than named as an
+emotion. Thresholds are calibrated on our own renders, not on a labelled human corpus.
 """
 
 from __future__ import annotations
 
-import logging
 import math
 import wave
 from array import array
 from io import BytesIO
 from statistics import mean, pstdev
 
-logger = logging.getLogger("studiocast.prosody")
-
 FRAME_S = 0.025
 HOP_S = 0.010
 F0_MIN, F0_MAX = 70.0, 400.0
 
-# Reference scales for normalising each term to 0..1. Documented, not tuned per-clip.
-RANGE_DB_REF = 18.0   # voiced p90-p10 energy spread that reads as fully dynamic
-F0_CV_REF = 0.18      # F0 coefficient of variation that reads as fully expressive
-LOUD_DB_FLOOR = -34.0  # mean voiced dBFS treated as 0 on the loudness term
+RANGE_DB_REF = 18.0
+F0_CV_REF = 0.18
+LOUD_DB_FLOOR = -34.0
 LOUD_DB_CEIL = -12.0
 
-AROUSAL_THRESHOLD = 0.42  # below this a delivery is "flat"; calibrated on our own renders
+AROUSAL_THRESHOLD = 0.42
 
 HIGH_AROUSAL = {"angry", "fear", "surprise", "happy"}
-LOW_AROUSAL = {"neutral", "sad", "disgust"}
 
 
 def expected_band(emotion: str) -> str:
@@ -124,8 +101,6 @@ def features(wav_bytes: bytes) -> dict:
     mean_db = mean(voiced_db)
     range_db = p90 - p10
 
-    # F0 on a bounded sample of voiced frames — autocorrelation is O(win * lags) per frame,
-    # so cap the count to keep a per-line check well under a second.
     step = max(1, len(voiced_idx) // 60)
     f0s = [f for f in (_f0(frames[i], sr) for i in voiced_idx[::step]) if f is not None]
     f0_mean = mean(f0s) if f0s else None

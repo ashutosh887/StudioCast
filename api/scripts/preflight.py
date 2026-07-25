@@ -29,11 +29,8 @@ sys.path.insert(0, str(ROOT))
 
 GREEN, RED, YELLOW, DIM, BOLD, RESET = "\033[32m", "\033[31m", "\033[33m", "\033[2m", "\033[1m", "\033[0m"
 
-results: list[tuple[str, bool, bool]] = []  # (label, ok, critical)
+results: list[tuple[str, bool, bool]] = []
 
-# The demo chapter, verbatim. The manifest is keyed by sha256(normalized text) and does not
-# store the prose, so this constant is checked against the manifest below — if the two ever
-# drift, preflight fails loudly instead of silently testing the generic offline path.
 HERO_TEXT = (
     "Holmes, I am at my wit's end. My sister died in the night, and her last "
     "words were of a speckled band. I dare not stay in that house another evening."
@@ -45,7 +42,7 @@ def check(label: str, critical: bool = True):
         try:
             detail = fn()
             ok = True
-        except Exception as exc:  # a failing probe is a failing check, never a crashed doctor
+        except Exception as exc:
             detail, ok = f"{type(exc).__name__}: {exc}", False
         results.append((label, ok, critical))
         mark = f"{GREEN}✓{RESET}" if ok else (f"{RED}✗{RESET}" if critical else f"{YELLOW}○{RESET}")
@@ -63,7 +60,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--strict", action="store_true", help="treat missing live seams as failures")
     args = ap.parse_args()
-    logging.disable(logging.INFO)  # the board is the output; request logs would bury it
+    logging.disable(logging.INFO)
 
     print(f"{BOLD}StudioCast preflight{RESET}  {DIM}(sacred path runs offline; live seams are optional){RESET}")
 
@@ -136,8 +133,6 @@ def main() -> int:
 
     import main as api_main
 
-    # The lifespan context must stay open across requests: a stage POST spawns its pipeline
-    # task on the app's loop, and without the portal that loop closes before the job runs.
     stack = ExitStack()
     client = stack.enter_context(TestClient(api_main.app))
     stages: dict[str, dict] = {}
@@ -249,9 +244,6 @@ def main() -> int:
 
     @check("no banned claim asserted in shipped copy")
     def _():
-        # The banned phrases legitimately appear in disclaimers ("does NOT predict churn") and
-        # in the bannedClaims list itself, so a bare substring scan cries wolf. Only flag a
-        # phrase that appears in a line with no negation and no banned-list marker.
         banned = ["predict churn", "predicts churn", "drop-off prediction", "make people pay",
                   "listeners will pay", "95% accurate", "95 % accurate"]
         negations = ("not ", "never", "n't", "no ", "without", "banned", "instead of", "rather than", "unless")
@@ -261,8 +253,6 @@ def main() -> int:
                 continue
             in_banned_list = False
             for lineno, line in enumerate(path.read_text().splitlines(), 1):
-                # The bannedClaims array quotes the forbidden phrasings on purpose — reading it
-                # as a violation would make the guardrail flag itself.
                 if "bannedclaims" in line.lower():
                     in_banned_list = True
                 elif in_banned_list and "] as const" in line:
@@ -270,7 +260,6 @@ def main() -> int:
                     continue
                 if in_banned_list:
                     continue
-                # Strip markdown emphasis, or "does **not** predict churn" reads as a claim.
                 low = line.lower().replace("*", "").replace("_", "").replace("`", "")
                 if any(b in low for b in banned) and not any(n in low for n in negations):
                     hits.append(f"{path.name}:{lineno}")
@@ -285,9 +274,6 @@ def main() -> int:
 
         report = evals.run_eval()
         emotion, arc = report["emotion"], report["arc"]
-        # These are the figures the README publishes as AGREEMENT (never as a quality claim).
-        # If the classifiers or the labelled set drift, the README is wrong and must be updated
-        # in the same change — so preflight pins them.
         assert (emotion["n"], emotion["accuracy"], emotion["cohen_kappa"]) == (30, 0.867, 0.843), emotion
         assert (arc["n"], arc["accuracy"], arc["cohen_kappa"]) == (14, 0.857, 0.829), arc
         return (
@@ -295,8 +281,6 @@ def main() -> int:
             f"arc {arc['accuracy']} acc / κ {arc['cohen_kappa']} (n={arc['n']})"
         )
 
-    # Release the app lifespan (and the DB connection bound to the TestClient's loop) before
-    # the data-layer probes open their own.
     stack.close()
 
     section("Data layer + flywheel")
@@ -304,8 +288,6 @@ def main() -> int:
     from db import get_db
 
     settings = get_settings()
-    # One loop for every async probe below: aiosqlite binds its worker thread to the loop that
-    # opened the connection, so a fresh asyncio.run() per check strands the previous thread.
     loop = asyncio.new_event_loop()
 
     @check("operational store reachable")

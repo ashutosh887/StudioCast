@@ -1,35 +1,22 @@
 """Local TTS render seam — the wifi-death fallback for Stage 2.
 
-Same contract as `tts.py` (`available()` / `render_script()` -> {render, duration_s, timeline},
-16 kHz mono PCM), so `qc_live.render_scene` can drop from ElevenLabs to a laptop-local model
-without any other change. This is what keeps the booth's "paste any paragraph" demo alive when
-the venue network dies: the cached hero scene always plays, but a *fresh* paste needs a renderer.
+Same contract as `tts.py`, so `qc_live.render_scene` can drop from ElevenLabs to a laptop-local
+model with no other change. The cached hero scene always plays; a *fresh* paste at the booth is
+what needs this. Chatterbox preferred (expressive, Apple Silicon), Kokoro as the CPU floor; both
+are detected by import and deliberately absent from `pyproject.toml` because they pull heavy torch
+wheels the demo must not depend on.
 
-Backends, in preference order — each is optional and detected by import, never installed by this
-module:
-  * **Chatterbox** (Resemble AI, MIT) — expressive, runs on Apple Silicon, the preferred fallback.
-  * **Kokoro** (82M, Apache-2.0) — CPU floor: small, fast, always works, less expressive.
-
-Neither is in `pyproject.toml` on purpose: they pull heavy torch wheels, and the demo must not
-depend on them. Install on the demo machine (PREP: environment setup, not pipeline code), and this
-seam lights up on its own.
-
-Voice mapping is by *index*, not by ElevenLabs `voice_id`: local models have their own speaker
-sets, so each cast character is assigned a distinct local speaker deterministically. Characters
-therefore still sound different from each other, which is what the QC voice-distinctiveness check
-measures — but they will not match the Eleven casting, and the UI labels the render accordingly.
+Speakers are assigned by index rather than ElevenLabs `voice_id`, so characters still sound
+distinct from each other even though the cast will not match the Eleven casting.
 """
 
 from __future__ import annotations
 
 import asyncio
-import logging
 import wave
 from array import array
 from functools import lru_cache
 from pathlib import Path
-
-logger = logging.getLogger("studiocast.tts_local")
 
 SR = 16000
 
@@ -84,14 +71,13 @@ def _device() -> str:
 
 
 def _to_pcm16(samples, source_sr: int) -> bytes:
-    """Float waveform (any iterable of -1..1) at source_sr -> 16 kHz mono PCM16 bytes.
+    """Float waveform at source_sr -> 16 kHz mono PCM16.
 
-    Nearest-neighbour resampling on purpose: this is the emergency path, and a stdlib
-    resample keeps it dependency-free and predictable. Fidelity here is not the point;
-    having *any* fresh render without a network is.
+    Nearest-neighbour resampling keeps the emergency path dependency-free; fidelity is not the
+    point here, having any fresh render without a network is.
     """
     try:
-        flat = samples.detach().cpu().numpy().reshape(-1).tolist()  # torch tensor
+        flat = samples.detach().cpu().numpy().reshape(-1).tolist()
     except AttributeError:
         flat = getattr(samples, "reshape", None) and samples.reshape(-1).tolist() or list(samples)
 
@@ -103,13 +89,13 @@ def _to_pcm16(samples, source_sr: int) -> bytes:
     return out.tobytes()
 
 
-def _speaker_for(index: int, cast_size: int) -> str:
+def _speaker_for(index: int) -> str:
     """Deterministic distinct local speaker per cast character."""
     voices = ["af_heart", "am_michael", "bf_emma", "bm_george", "af_nova", "am_adam"]
     return voices[index % len(voices)]
 
 
-async def _render_line_pcm(text: str, speaker_index: int, cast_size: int, timeout: float = 120.0) -> bytes:
+async def _render_line_pcm(text: str, speaker_index: int, timeout: float = 120.0) -> bytes:
     backend = _backend()
     if backend is None:
         raise LocalTTSUnavailable("no local TTS backend installed (chatterbox / kokoro)")
@@ -121,7 +107,7 @@ async def _render_line_pcm(text: str, speaker_index: int, cast_size: int, timeou
             return _to_pcm16(wav, getattr(model, "sr", 24000))
         pipeline = _kokoro()
         chunks: list[bytes] = []
-        for item in pipeline(text, voice=_speaker_for(speaker_index, cast_size)):
+        for item in pipeline(text, voice=_speaker_for(speaker_index)):
             audio = item[-1] if isinstance(item, (tuple, list)) else item
             chunks.append(_to_pcm16(audio, 24000))
         return b"".join(chunks)
@@ -144,7 +130,7 @@ async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4) -> 
     timeline: list[dict] = []
     for line in script["lines"]:
         start_s = len(pcm) / 2 / SR
-        pcm += await _render_line_pcm(line["text"], order.get(line["character"], 0), len(order) or 1)
+        pcm += await _render_line_pcm(line["text"], order.get(line["character"], 0))
         end_s = len(pcm) / 2 / SR
         timeline.append(
             {

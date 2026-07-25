@@ -217,9 +217,6 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
             "mood": "neutral",
         }
     if storage.available():
-        # Offloading blobs is an optimisation, never a precondition for publishing. If it raises
-        # for any reason the scene still publishes with its local render URLs — a dead blob store
-        # must not turn the publish beat into a 503 on stage.
         try:
             await _offload_blobs(scene, short_id)
         except Exception:

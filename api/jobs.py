@@ -15,7 +15,7 @@ _DONE = object()
 MAX_JOBS = 500
 JOB_TTL_S = 300.0
 STREAM_IDLE_S = 15.0
-MAX_EVENTS_PER_JOB = 2000  # backstop: a stage emits tens of events, not thousands
+MAX_EVENTS_PER_JOB = 2000
 
 
 @dataclass

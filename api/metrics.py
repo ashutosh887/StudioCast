@@ -5,10 +5,8 @@ import uuid
 from collections import Counter
 from pathlib import Path
 
-# Imported eagerly, at module import, on purpose. pyarrow must be initialised on the main thread:
-# importing it lazily inside the request handler meant its first init happened on a worker thread,
-# and a later export from a different thread segfaulted the whole process. Reproduced with two
-# sequential /metrics/export calls; a main-thread import fixes it.
+# Must stay a main-thread import: initialising pyarrow inside a request handler segfaults a
+# later export from another thread.
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -18,6 +16,9 @@ from db import get_db
 logger = logging.getLogger("studiocast.metrics")
 
 EXPORTS = Path(__file__).resolve().parent / "exports"
+
+PODCAST_LUFS = -16.0
+LUFS_TOLERANCE = 2.0
 
 
 def _export_dir() -> Path:
@@ -118,8 +119,7 @@ def _render_row(item: dict) -> dict:
         "emotion_agreement_rate": round(agreed / len(checks), 3) if checks else None,
         "mean_wpm": round(sum(wpms) / len(wpms), 1) if wpms else None,
         "lufs": lufs,
-        # Apple's podcast target is -16 LUFS; ±2 LU is the practical delivery window.
-        "loudness_in_spec": (abs(lufs + 16.0) <= 2.0) if isinstance(lufs, (int, float)) else None,
+        "loudness_in_spec": (abs(lufs - PODCAST_LUFS) <= LUFS_TOLERANCE) if isinstance(lufs, (int, float)) else None,
         "regenerated_lines": len(report.get("regenerated_line_ids") or []),
         "created_at": item.get("created_at"),
     }

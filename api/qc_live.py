@@ -1,18 +1,15 @@
 """Live Stage-3 orchestrator: render a script and quality-check the real audio.
 
-Wires the gated seams into one QCReport: render (`tts` ElevenLabs, else `tts_local`
-Chatterbox/Kokoro) -> `audiomix` mix -> `asr` transcript-diff + dual-path emotion + LUFS.
-Every backend is independently gated and degrades one rung at a time rather than failing
-the stage; when nothing is available the caller stays on the offline/cached path, so the
-demo is unchanged. GPT-5.6 never enters here (audio critic = gpt-4o-audio + local SER).
+Wires the gated seams into one QCReport: render (`tts`, else `tts_local`) -> `audiomix` mix ->
+`asr` transcript-diff + dual-path emotion + LUFS. Every backend is independently gated and
+degrades one rung at a time rather than failing the stage; with none available the caller stays
+on the offline/cached path. GPT-5.6 never enters here (audio critic = gpt-4o-audio + local SER).
 
-The acoustic leg degrades SER model -> `prosody` arousal proxy -> text proxy, and each line
-records which rung it used, so a text-derived reading is never presented as if it had heard
-the audio.
+The acoustic leg degrades SER model -> `prosody` proxy -> text proxy, recording which rung it
+used so a text-derived reading is never presented as if it had heard the audio.
 
-Not runtime-verified without keys/weights/ffmpeg (event-day machine) — but each call
-shape is checked against its installed SDK, and the pure logic (WER, the dual-path flag
-rule, the prosody proxy against the real hero clips) is exercised offline.
+Not runtime-verified without keys/weights/ffmpeg — but each call shape is checked against its
+installed SDK, and the pure logic is exercised offline.
 """
 
 from __future__ import annotations
@@ -184,8 +181,6 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
             )
         )
         if verdict["should_flag"]:
-            # Say which legs disagreed and how they listened — a text-proxy leg must never be
-            # reported as if it had heard the audio.
             heard = {"model": "the SER model", "prosody": "the prosody proxy", "text": "a text proxy"}[ser_basis]
             judged = "gpt-4o-audio" if audiollm_basis == "audio_llm" else "a text proxy"
             flags.append(

@@ -27,12 +27,9 @@ logger = logging.getLogger("studiocast.auth")
 
 ROLES = ("creator", "reviewer", "listener")
 
-# The placeholder that ships in .env.example. A published constant is a forgeable signing key:
-# with Clerk unconfigured, anyone who reads the repo could mint a token for any user id. So if
-# the secret is still the placeholder we sign with a random per-process key instead.
 PLACEHOLDER_DEV_SECRET = "studiocast-dev-secret-change-me-in-production-please"
 
-CLOCK_LEEWAY_S = 10  # tolerate small clock skew between the venue laptop and Clerk
+CLOCK_LEEWAY_S = 10
 JWKS_CACHE_S = 600
 JWKS_TIMEOUT_S = 10
 
@@ -76,8 +73,6 @@ def _jwks_client():
     import jwt
 
     issuer = get_settings().clerk_jwt_issuer.rstrip("/")
-    # Cache the signing keys: without this every single request refetches the JWKS, which makes
-    # auth as slow and as fragile as the network between the venue and Clerk.
     return jwt.PyJWKClient(
         f"{issuer}/.well-known/jwks.json",
         cache_keys=True,
