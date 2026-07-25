@@ -32,6 +32,18 @@ cd api && uv run pytest        # 32 tests
 cd web && pnpm lint && pnpm build
 ```
 
+### Screens
+
+| Route | What it is |
+|---|---|
+| `/` | Landing — the pitch |
+| `/studio` | The three-stage pipeline (the demo path) |
+| `/scene/[id]` | Public share page — listener player, mood cover, OG audio card |
+| `/explore` | Public feed of published scenes |
+| `/dashboard` | Creator profile + published scenes and listens (auth) |
+
+Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_JWT_ISSUER` are set, otherwise a local dev-login token. Every demo endpoint stays reachable without a token.
+
 ---
 
 ## How it maps to the five judging axes
@@ -74,6 +86,6 @@ The shipped classifiers are scored against a hand-labeled public-domain set (`ap
 
 ## What runs live vs. what's gated
 
-Everything demoable runs offline from cache today. Gated on event-day keys/accounts/hardware (built, not dropped): live GPT-5.6 · ElevenLabs v3 render · WhisperX + SER on real audio · Mongo Atlas / R2 · mp3+ID3 export (ffmpeg). See `docs/` for the full ledger.
+Everything demoable runs offline from cache today. Every live integration is **wired and gated** — built, not dropped — and activates on config alone: live GPT-5.6 · ElevenLabs v3 render + ffmpeg mix · WhisperX + SER on real audio · Mongo Atlas · Cloudflare R2 blob storage · Databricks parquet sink (`EXPORT_DIR`) · Clerk auth · mp3+ID3 export (ffmpeg). Copy `.env.example` → `.env` (and `web/.env.example` → `web/.env.local`), set `DEMO_MODE=0`, and the same code paths go live.
 
 *One product, one name: StudioCast. Stages: Story Analysis · The Director · Audio QC.*
