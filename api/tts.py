@@ -91,7 +91,7 @@ def resolve_cast(characters: list[dict], available_voices: list[dict]) -> list[d
         c["voice_id"] = pick["voice_id"]
         c["casting_rationale"] = (
             f"{(c.get('casting_rationale') or '').rstrip('. ')}. Recast to {pick['name']} "
-            "— the directed voice is not available on this ElevenLabs account."
+            "because the directed voice is not available on this ElevenLabs account."
         ).lstrip(". ")
     return characters
 

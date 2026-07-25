@@ -2,7 +2,7 @@
   "version": 1,
   "entries": {
     "05699bc640bb0699ea8642b513d725e7779a0e3d74a2292745a641ff4e75d018": {
-      "title": "The Speckled Band — confrontation",
+      "title": "The Speckled Band: confrontation",
       "analysis": {
         "beats": [
           {
@@ -19,7 +19,7 @@
           },
           {
             "index": 2,
-            "summary": "The whistle in the night — the trap is set.",
+            "summary": "The whistle in the night. The trap is set.",
             "valence": -0.8,
             "tension": 0.95
           }
@@ -57,7 +57,7 @@
         },
         "foreshadowing": [
           {
-            "setup": "Her last words were of a speckled band — I could make no sense of them.",
+            "setup": "Her last words were of a speckled band, and I could make no sense of them.",
             "payoff": "The speckled band was the swamp adder; the whistle called it back down the ventilator.",
             "status": "paid_off"
           },
@@ -169,7 +169,7 @@
         "summary": {
           "verdict": "hold",
           "reasons": [
-            "Line l3 delivered flat when directed surprise — regenerate before publish."
+            "Line l3 delivered flat when directed surprise. Regenerate before publish."
           ],
           "flagged_line_ids": [
             "l3"
@@ -259,16 +259,16 @@
       },
       "render_fixed": "speckled-band-fixed.wav",
       "rewrite": {
-        "target": "beat 1 — Holmes's deduction",
-        "rewrite": "Before Holmes says a word he turns her sleeve to the light — mud spray on the third-class side. 'You came by the early train,' he says quietly, 'and something drove you out of that house before dawn.'",
-        "rationale": "Anchors the turn in a visible action beat so the deduction lands as earned rather than abrupt — closing the confusion hotspot flagged at beat 1."
+        "target": "beat 1: Holmes's deduction",
+        "rewrite": "Before Holmes says a word he turns her sleeve to the light: mud spray on the third-class side. 'You came by the early train,' he says quietly, 'and something drove you out of that house before dawn.'",
+        "rationale": "Anchors the turn in a visible action beat so the deduction lands as earned rather than abrupt, closing the confusion hotspot flagged at beat 1."
       },
       "render": "speckled-band.wav",
       "cover": null,
       "duration_s": 11.5
     },
     "3a353bc8619fb9fb6b890c6f2674dd4192b6c50356abdf768d1c2b24dfc28f37": {
-      "title": "The Red-Headed League — the cellar",
+      "title": "The Red-Headed League: the cellar",
       "analysis": {
         "beats": [
           {
@@ -299,7 +299,7 @@
         "cliffhanger": {
           "band": "Strong",
           "strength_0_100": 81,
-          "rationale": "The light goes out on an unexplained sound from below — the threat is present and its source withheld.",
+          "rationale": "The light goes out on an unexplained sound from below. The threat is present and its source withheld.",
           "citations": [
             "Brewer & Lichtenstein 1982",
             "Zeigarnik 1927"
@@ -334,7 +334,7 @@
           {
             "name": "Watson",
             "voice_id": "demo_watson",
-            "casting_rationale": "Warm, wry, mid-range — the listener's companion."
+            "casting_rationale": "Warm, wry, mid-range: the listener's companion."
           },
           {
             "name": "Merryweather",
@@ -359,7 +359,7 @@
           {
             "id": "l2",
             "character": "Merryweather",
-            "text": "Down here, gentlemen — and mind the step.",
+            "text": "Down here, gentlemen, and mind the step.",
             "emotion": "neutral",
             "delivery": "brisk, officious",
             "audio_tags": []
@@ -377,7 +377,7 @@
           {
             "id": "l4",
             "character": "Watson",
-            "text": "The lantern died — and below us a stone shifted.",
+            "text": "The lantern died, and below us a stone shifted.",
             "emotion": "fear",
             "delivery": "held breath, rising",
             "audio_tags": []
@@ -454,7 +454,7 @@
         "summary": {
           "verdict": "hold",
           "reasons": [
-            "Line l1 delivered flat when directed light — regenerate before publish."
+            "Line l1 delivered flat when directed light. Regenerate before publish."
           ],
           "flagged_line_ids": [
             "l1"
@@ -474,7 +474,7 @@
           {
             "line_id": "l2",
             "character": "Merryweather",
-            "text": "Down here, gentlemen — and mind the step.",
+            "text": "Down here, gentlemen, and mind the step.",
             "start_s": 3.6,
             "end_s": 6.2
           },
@@ -488,7 +488,7 @@
           {
             "line_id": "l4",
             "character": "Watson",
-            "text": "The lantern died — and below us a stone shifted.",
+            "text": "The lantern died, and below us a stone shifted.",
             "start_s": 10.6,
             "end_s": 13.8
           }
@@ -572,9 +572,9 @@
       "cover": null,
       "duration_s": 14.2,
       "rewrite": {
-        "target": "beat 0 — the aside on the street",
+        "target": "beat 0: the aside on the street",
         "rewrite": "Saxe-Coburg Square at dusk is a shabby little place to keep thirty thousand napoleons under, I said, and Holmes did not answer.",
-        "rationale": "Names the place so the aside has somewhere to land, and lets the silence do the work — the light setup now carries the weight of what is under the floor."
+        "rationale": "Names the place so the aside has somewhere to land, and lets the silence do the work: the light setup now carries the weight of what is under the floor."
       }
     }
   }

@@ -35,13 +35,15 @@ ANALYZE_INSTRUCTIONS = (
     "You are the Shadow Reader: read this chapter the way an impatient serialized-audio "
     "listener would. Report the emotional beats, the cliffhanger strength as a RELATIVE "
     "band with grounded rationale (not an absolute prediction), confusion hotspots, and "
-    "concrete fix suggestions. Never claim to predict churn or paying behaviour."
+    "concrete fix suggestions. Never claim to predict churn or paying behaviour. Never use em "
+    "dashes or en dashes in your prose."
 )
 
 DIRECT_INSTRUCTIONS = (
     "You are the Director: cast a distinct voice per character with a short rationale, "
     "write one performance line per beat with a directed emotion and delivery note plus "
-    "inline audio tags, and spot SFX and music cues. Return only the structured script."
+    "inline audio tags, and spot SFX and music cues. Never use em dashes or en dashes in the "
+    "dialogue or the rationales. Return only the structured script."
 )
 
 def _direct_instructions(voices: list[dict]) -> str:
@@ -60,7 +62,8 @@ REWRITE_INSTRUCTIONS = (
     "You are the story editor: rewrite the single weakest beat to strengthen its turn and "
     "cliffhanger, grounded in suspense structure (withhold the method, widen the Zeigarnik gap). "
     "Stay faithful to the source's voice. Return the target beat, the rewritten beat, and a "
-    "one-line rationale. Never claim a retention or churn number."
+    "one-line rationale. Never claim a retention or churn number. Never use em dashes or en "
+    "dashes in your prose."
 )
 
 
@@ -110,7 +113,7 @@ def _generic_qc(text: str = "") -> dict:
         flags=[],
         summary=QCSummary(
             verdict="hold",
-            reasons=["Nothing was rendered, so nothing was measured — no listen-back check ran."],
+            reasons=["Nothing was rendered, so nothing was measured. No listen-back check ran."],
             flagged_line_ids=[],
         ),
         lufs=None,
@@ -143,7 +146,7 @@ async def _live_or_fallback(job: Job, schema, instructions: str, text: str, fall
         parsed = await llm.complete_structured(instructions=instructions, input_text=text, schema=schema)
         return parsed.model_dump()
     except Exception as exc:
-        await store.emit(job, "progress", {"message": f"Live model unavailable ({type(exc).__name__}) — using offline draft.", "source": "offline"})
+        await store.emit(job, "progress", {"message": f"Live model unavailable ({type(exc).__name__}). Using offline draft.", "source": "offline"})
         return fallback(text)
 
 
@@ -160,9 +163,9 @@ async def rewrite_run(text: str) -> dict:
     stripped = text.strip()
     tail = (stripped.split(". ")[-1] if stripped else "the scene")[:120]
     return RewriteResult(
-        target="weakest beat — the ending",
-        rewrite=f"Hold on the unresolved threat: {tail} — but leave the how unsaid, so the question follows them into the next episode.",
-        rationale="Widens the Zeigarnik gap by withholding the method — the mechanism retention is known to depend on.",
+        target="weakest beat: the ending",
+        rewrite=f"Hold on the unresolved threat: {tail}, but leave the how unsaid, so the question follows them into the next episode.",
+        rationale="Widens the Zeigarnik gap by withholding the method: the mechanism retention is known to depend on.",
     ).model_dump()
 
 
@@ -180,7 +183,7 @@ async def analyze_run(job: Job, text: str) -> None:
     entry = lookup(text)
     await store.emit(job, "progress", {"message": "Reading it like your most impatient subscriber...", "source": _planned_source(entry)})
     await asyncio.sleep(STEP)
-    for reaction in ["Wait — who's talking here?", "Okay. I need the next episode."]:
+    for reaction in ["Wait, who's talking here?", "Okay. I need the next episode."]:
         await store.emit(job, "reaction", {"text": reaction})
         await asyncio.sleep(STEP)
     if entry:

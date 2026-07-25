@@ -34,10 +34,10 @@ PRODUCER_INSTRUCTIONS = (
     "fixed rule has proposed a verdict. Decide whether to publish, hold, or regenerate specific "
     "lines, weighing each flagged line against what that beat carries in the story. A defect on a "
     "cliffhanger or a major emotional turn is worth blocking a release for; a defect on a "
-    "low-stakes transitional line usually is not. You may disagree with the rule — if you do, say "
+    "low-stakes transitional line usually is not. You may disagree with the rule. If you do, say "
     "plainly that you are overruling it and why. Reason only from the measurements given: you have "
     "not heard the audio. Do not claim your confidence is calibrated, and never claim a retention, "
-    "churn or conversion number."
+    "churn or conversion number. Never use em dashes or en dashes in your prose."
 )
 
 HIGH_STAKES_TENSION = 0.6
@@ -117,7 +117,7 @@ def _policy(evidence: dict) -> ProducerVerdict:
                 decision="hold",
                 confidence="high",
                 reasoning=(
-                    "Nothing was measured — there is no render to listen back to, so an empty flag "
+                    "Nothing was measured. There is no render to listen back to, so an empty flag "
                     "list is an absence of evidence, not a clean check."
                 ),
                 overruled_rule=False,
@@ -154,7 +154,7 @@ def _policy(evidence: dict) -> ProducerVerdict:
         if low_stakes:
             ids = ", ".join(f["line_id"] for f in low_stakes)
             reasoning += (
-                f" Leaving {ids} as is — flagged, but on transitional beats where the defect costs "
+                f" Leaving {ids} as is: flagged, but on transitional beats where the defect costs "
                 "less than another render pass."
             )
         return ProducerVerdict(
@@ -172,7 +172,7 @@ def _policy(evidence: dict) -> ProducerVerdict:
         confidence="medium",
         reasoning=(
             f"The rule says hold because {ids} disagreed with the direction, and I am overruling it. "
-            f"{low_stakes[0]['stakes_rationale'].capitalize()} — a flat reading there costs less than "
+            f"{low_stakes[0]['stakes_rationale'].capitalize()}, so a flat reading there costs less than "
             f"delaying the episode, and {evidence['clean_line_count']} lines are clean. "
             "Flagged for a reviewer rather than blocking release."
         ),

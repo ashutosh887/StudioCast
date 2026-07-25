@@ -196,7 +196,7 @@ async def export_scene(short_id: str):
     if not src.resolve().is_relative_to(RENDERS_DIR.resolve()) or not src.exists():
         raise HTTPException(status_code=404, detail="render missing")
     safe = "".join(c for c in scene["title"] if c.isalnum() or c in " -_").strip() or "scene"
-    stem = f"{safe} — Made with StudioCast"
+    stem = f"{safe} (Made with StudioCast)"
 
     ffmpeg = audiomix.binary()
     if ffmpeg:
