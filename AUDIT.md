@@ -94,6 +94,17 @@ arousal threshold would have made the demo pass by making the check unable to fa
 OpenAI `gpt-4o-mini-tts`, which is why the capture completes at all. When credits return, rerun
 `uv run python scripts/capture_live.py` to recapture on v3.
 
+### One gap left open deliberately
+
+In demo mode a paste that is **not** in the cache still falls through to `pipeline._generic_analysis`,
+which builds beats and a "Moderate 50" cliffhanger from sentence splitting. It is deterministic, offline
+and labelled `demo`, so it breaks no measurement guarantee, but it is a fabricated reading of text nothing
+analysed, and it is the closest thing left to the "offline draft" workstream 1 set out to delete.
+`_generic_qc` is different and fine: it measures nothing, asserts nothing and holds.
+
+The honest alternative is for demo mode to refuse an uncached paste and say so. That changes tested
+behaviour, so it is flagged rather than changed unannounced hours before a demo.
+
 ## Workstream 4 — approved improvements
 
 | Item | State | Note |
