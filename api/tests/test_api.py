@@ -352,13 +352,27 @@ def _load_gen_renders():
     return mod
 
 
-def _zc_freq(buf, t0, t1, sr=16000):
-    seg = buf[int(t0 * sr) : int(t1 * sr)]
-    crossings = sum(1 for i in range(1, len(seg)) if seg[i - 1] * seg[i] < 0)
-    return crossings / 2 / (t1 - t0)
+def _slice_wav(gen, buf, tmp_path, name, t0, t1, sr=16000):
+    import wave
+    from array import array
+
+    path = tmp_path / name
+    gen._write(path, buf, normalize=not gen.SPEECH)
+    with wave.open(str(path), "rb") as w:
+        pcm = array("h")
+        pcm.frombytes(w.readframes(w.getnframes()))
+    out = tmp_path / f"slice-{name}"
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm[int(t0 * sr) : int(t1 * sr)].tobytes())
+    return out.read_bytes()
 
 
-def test_render_generator_reproduces_demo_assets():
+def test_render_generator_reproduces_demo_assets(tmp_path):
+    import prosody
+
     gen = _load_gen_renders()
 
     assert len(gen._main_render(directed_l3=False)) == 184000
@@ -366,10 +380,10 @@ def test_render_generator_reproduces_demo_assets():
     assert len(gen._ab_clip(directed=False)) == 28800
     assert len(gen._ab_clip(directed=True)) == 28800
 
-    flat = gen._main_render(directed_l3=False)
-    directed = gen._main_render(directed_l3=True)
-    assert abs(_zc_freq(flat, 9.2, 9.6) - _zc_freq(flat, 10.2, 10.6)) < 15, "l3 must render flat in the main render"
-    assert _zc_freq(directed, 10.2, 10.6) > _zc_freq(directed, 9.2, 9.6) + 80, "l3 must rise in the fixed render"
+    flat = prosody.features(_slice_wav(gen, gen._main_render(directed_l3=False), tmp_path, "flat.wav", 9.0, 10.8))
+    directed = prosody.features(_slice_wav(gen, gen._main_render(directed_l3=True), tmp_path, "fixed.wav", 9.0, 10.8))
+    assert prosody.measured_band(flat) == "low", f"l3 must render flat in the main render: {flat}"
+    assert prosody.measured_band(directed) == "high", f"l3 must carry the direction in the fixed render: {directed}"
 
 
 def _mock_analysis():

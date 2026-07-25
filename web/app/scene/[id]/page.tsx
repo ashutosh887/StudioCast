@@ -93,8 +93,8 @@ export default async function ScenePage({
   const coverUrl = scene.cover_url ?? (scene.cover ? `${PUBLIC_BASE}${scene.cover}` : null);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center gap-8 px-5 py-16 sm:px-8">
-      <figure className="overflow-hidden rounded-2xl bg-panel ring-1 ring-panel-rule shadow-2xl shadow-black/25 dark:shadow-black/60">
+    <main className="page-shell flex flex-1 flex-col justify-center gap-8 py-16">
+      <figure className="mx-auto w-full max-w-2xl overflow-hidden rounded-2xl bg-panel ring-1 ring-panel-rule shadow-2xl shadow-black/25 dark:shadow-black/60">
         {coverUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -141,7 +141,7 @@ export default async function ScenePage({
         </div>
       </figure>
 
-      <p className="text-center font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="mx-auto w-full max-w-2xl text-center font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
         {brand.taglineShort}
       </p>
     </main>

@@ -2,13 +2,18 @@
 
 /**
  * The QC readout is a piece of studio hardware: a fixed ink surface in both colour schemes, matching
- * the panel on the landing page. Wavesurfer and the region fills therefore take the literal
- * `--panel-*` values, because a canvas cannot resolve `var()`. Crimson marks a flagged line, on a
- * ladder from mispronunciation down to pacing, and violet marks a line that agreed with its
- * direction.
+ * the panel on the landing page. Wavesurfer paints on a canvas, which cannot resolve `var()`, so the
+ * `--panel-*` tokens are read off a throwaway probe element and passed through as literal channel
+ * values. That keeps one source of truth in `globals.css`. Crimson marks a flagged line, on a ladder
+ * from mispronunciation down to pacing, and violet marks a line that agreed with its direction.
+ *
+ * Every control here acts on local playback only: zoom, rate, monitoring level, transport and the
+ * line loop change what the reviewer hears and sees, never the rendered file or any measurement. The
+ * backend exposes no mixing parameters, so no ducking, gain or loudness control belongs on this
+ * surface: it would move a slider and change nothing.
  */
 
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, Repeat, SkipBack, SkipForward } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import RegionsPlugin from "wavesurfer.js/plugins/regions";
@@ -18,32 +23,43 @@ import type { LineCheck, LineTiming, QCFlag, QCReport } from "@/lib/types";
 
 type FlagKind = "mispronunciation" | "emotion" | "pacing" | "clean";
 
-const REGION: Record<FlagKind, { fill: string; dot: string; label: string }> = {
+const REGION: Record<
+  FlagKind,
+  { token: string; alpha: number; dot: string; label: string }
+> = {
   mispronunciation: {
-    fill: "rgba(250,41,55,0.32)",
+    token: "--panel-held",
+    alpha: 0.32,
     dot: "bg-panel-held",
     label: "Mispronunciation",
   },
   emotion: {
-    fill: "rgba(250,41,55,0.22)",
+    token: "--panel-held",
+    alpha: 0.22,
     dot: "bg-panel-held/70",
     label: "Emotion mismatch",
   },
   pacing: {
-    fill: "rgba(250,41,55,0.13)",
+    token: "--panel-held",
+    alpha: 0.13,
     dot: "bg-panel-held/40",
     label: "Pacing",
   },
   clean: {
-    fill: "rgba(197,138,255,0.14)",
+    token: "--panel-agreed",
+    alpha: 0.14,
     dot: "bg-panel-agreed/60",
     label: "Clean",
   },
 };
 
-const WAVE_COLOR = "#4f4f4f";
-const WAVE_PROGRESS = "#e8e8e8";
-const WAVE_CURSOR = "#ffffff";
+const WAVE_ALPHA = 0.55;
+const ZOOM_MIN = 12;
+const ZOOM_MAX = 400;
+const ZOOM_STEP = 4;
+const RATES = [0.75, 1, 1.25, 1.5];
+const PREV_RESTART_S = 0.75;
+const NEXT_EPSILON_S = 0.15;
 
 const BASIS_LABEL: Record<string, string> = {
   model: "SER model",
@@ -55,6 +71,19 @@ const BASIS_LABEL: Record<string, string> = {
 const PANEL_EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-panel-dim";
 const PANEL_READOUT = "font-mono text-[10px] leading-relaxed tracking-[0.04em]";
+const RANGE =
+  "h-1 cursor-pointer appearance-none rounded-full bg-panel-rule accent-panel-ink";
+
+function tint(host: HTMLElement, token: string, alpha: number): string {
+  const probe = document.createElement("span");
+  probe.style.color = `var(${token})`;
+  probe.style.display = "none";
+  host.appendChild(probe);
+  const channels = getComputedStyle(probe).color.match(/[\d.]+/g);
+  probe.remove();
+  const [r, g, b] = channels ?? ["240", "240", "240"];
+  return `rgba(${r},${g},${b},${alpha})`;
+}
 
 function fmt(s: number): string {
   const m = Math.floor(s / 60);
@@ -73,11 +102,17 @@ export default function QCPlayer({
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const wsRef = useRef<WaveSurfer | null>(null);
+  const loopRef = useRef<{ start: number; end: number } | null>(null);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [failed, setFailed] = useState(false);
   const [regenBusy, setRegenBusy] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [volume, setVolume] = useState(1);
+  const [zoom, setZoom] = useState(ZOOM_MIN);
+  const [loop, setLoop] = useState(false);
 
   const [regenErr, setRegenErr] = useState<string | null>(null);
 
@@ -119,17 +154,22 @@ export default function QCPlayer({
     .join("|");
 
   useEffect(() => {
-    if (!url || !containerRef.current) return;
+    const host = containerRef.current;
+    if (!url || !host) return;
     setReady(false);
     setFailed(false);
 
+    const fills = Object.fromEntries(
+      Object.entries(REGION).map(([k, v]) => [k, tint(host, v.token, v.alpha)]),
+    ) as Record<FlagKind, string>;
+
     const regions = RegionsPlugin.create();
     const ws = WaveSurfer.create({
-      container: containerRef.current,
+      container: host,
       height: 80,
-      waveColor: WAVE_COLOR,
-      progressColor: WAVE_PROGRESS,
-      cursorColor: WAVE_CURSOR,
+      waveColor: tint(host, "--panel-dim", WAVE_ALPHA),
+      progressColor: tint(host, "--panel-ink", 1),
+      cursorColor: tint(host, "--panel-ink", 1),
       cursorWidth: 2,
       barWidth: 2,
       barGap: 1,
@@ -141,19 +181,35 @@ export default function QCPlayer({
 
     ws.on("ready", () => {
       setReady(true);
+      setDuration(ws.getDuration());
+      setZoom((z) =>
+        z > ZOOM_MIN
+          ? z
+          : Math.min(
+              ZOOM_MAX,
+              Math.max(
+                ZOOM_MIN,
+                Math.round(host.clientWidth / Math.max(ws.getDuration(), 1)),
+              ),
+            ),
+      );
       for (const t of report.timeline) {
         regions.addRegion({
           id: t.line_id,
           start: t.start_s,
           end: t.end_s,
-          color: REGION[kindOf(t)].fill,
+          color: fills[kindOf(t)],
           drag: false,
           resize: false,
           content: t.character,
         });
       }
     });
-    ws.on("timeupdate", (t) => setNow(t));
+    ws.on("timeupdate", (t) => {
+      setNow(t);
+      const range = loopRef.current;
+      if (range && t >= range.end) ws.setTime(range.start);
+    });
     ws.on("play", () => setPlaying(true));
     ws.on("pause", () => setPlaying(false));
     ws.on("finish", () => setPlaying(false));
@@ -172,6 +228,18 @@ export default function QCPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, regionSig]);
 
+  useEffect(() => {
+    if (ready) wsRef.current?.setPlaybackRate(rate, true);
+  }, [rate, ready]);
+
+  useEffect(() => {
+    if (ready) wsRef.current?.setVolume(volume);
+  }, [volume, ready]);
+
+  useEffect(() => {
+    if (ready) wsRef.current?.zoom(zoom);
+  }, [zoom, ready]);
+
   const jumpTo = (line_id: string) => {
     setActive(line_id);
     const t = report.timeline.find((x) => x.line_id === line_id);
@@ -182,12 +250,50 @@ export default function QCPlayer({
   const activeFlag = active ? flagByLine.get(active) : undefined;
   const activeCheck = active ? checkByLine.get(active) : undefined;
 
+  useEffect(() => {
+    loopRef.current =
+      loop && activeTiming
+        ? { start: activeTiming.start_s, end: activeTiming.end_s }
+        : null;
+  }, [loop, activeTiming]);
+
+  const ordered = useMemo(
+    () => [...report.timeline].sort((a, b) => a.start_s - b.start_s),
+    [report.timeline],
+  );
+  const prevLine =
+    [...ordered].reverse().find((t) => t.start_s < now - PREV_RESTART_S) ?? null;
+  const nextLine = ordered.find((t) => t.start_s > now + NEXT_EPSILON_S) ?? null;
+
+  const stepTo = (t: LineTiming | null) => {
+    if (!t) return;
+    setActive(t.line_id);
+    wsRef.current?.setTime(t.start_s);
+  };
+
+  const toggleLoop = () => {
+    setLoop((on) => {
+      if (!on && activeTiming) wsRef.current?.setTime(activeTiming.start_s);
+      return !on;
+    });
+  };
+
   if (!url) return null;
 
   return (
     <figure className="overflow-hidden rounded-2xl bg-panel ring-1 ring-panel-rule shadow-2xl shadow-black/25 dark:shadow-black/60">
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-panel-rule bg-panel-raised px-5 py-3.5">
-        <span className="flex items-center gap-3">
+        <span className="flex items-center gap-2.5">
+          <Button
+            onClick={() => stepTo(prevLine)}
+            disabled={!ready || !prevLine}
+            variant="ghost"
+            size="icon-sm"
+            className="rounded-full text-panel-dim hover:bg-panel hover:text-panel-ink dark:hover:bg-panel"
+            aria-label="Previous line"
+          >
+            <SkipBack aria-hidden="true" />
+          </Button>
           <Button
             onClick={() => wsRef.current?.playPause()}
             disabled={!ready}
@@ -197,8 +303,21 @@ export default function QCPlayer({
           >
             {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
           </Button>
-          <span className={`${PANEL_READOUT} text-panel-ink`}>
-            {fmt(now)} / {fmt(report.duration_s ?? 0)}
+          <Button
+            onClick={() => stepTo(nextLine)}
+            disabled={!ready || !nextLine}
+            variant="ghost"
+            size="icon-sm"
+            className="rounded-full text-panel-dim hover:bg-panel hover:text-panel-ink dark:hover:bg-panel"
+            aria-label="Next line"
+          >
+            <SkipForward aria-hidden="true" />
+          </Button>
+          <span
+            aria-live="off"
+            className={`${PANEL_READOUT} tabular-nums text-panel-ink`}
+          >
+            {fmt(now)} / {fmt(duration || report.duration_s || 0)}
           </span>
         </span>
         <span className={PANEL_EYEBROW}>
@@ -218,7 +337,97 @@ export default function QCPlayer({
 
       <div ref={containerRef} className="w-full px-5 pb-1 pt-4" />
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-5 pb-4 pt-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-panel-rule/70 px-5 py-3.5">
+        <label className="flex items-center gap-2.5">
+          <span className={PANEL_EYEBROW}>zoom</span>
+          <input
+            type="range"
+            min={ZOOM_MIN}
+            max={ZOOM_MAX}
+            step={ZOOM_STEP}
+            value={zoom}
+            disabled={!ready}
+            onChange={(e) => setZoom(Number(e.target.value))}
+            aria-label="Waveform zoom in pixels per second"
+            className={`${RANGE} w-28`}
+          />
+          <span className={`${PANEL_READOUT} tabular-nums text-panel-dim`}>
+            {zoom} px/s
+          </span>
+        </label>
+
+        <span
+          role="group"
+          aria-label="Playback speed"
+          className="flex items-center gap-2"
+        >
+          <span className={PANEL_EYEBROW}>speed</span>
+          {RATES.map((r) => (
+            <Button
+              key={r}
+              onClick={() => setRate(r)}
+              disabled={!ready}
+              variant="ghost"
+              size="xs"
+              aria-pressed={rate === r}
+              aria-label={`Play at ${r} times speed`}
+              className={`h-6 rounded-full border px-2 ${PANEL_READOUT} ${
+                rate === r
+                  ? "border-panel-ink bg-panel-ink text-panel hover:bg-white dark:hover:bg-white"
+                  : "border-panel-rule text-panel-dim hover:bg-panel-raised hover:text-panel-ink dark:hover:bg-panel-raised"
+              }`}
+            >
+              {r}x
+            </Button>
+          ))}
+        </span>
+
+        <label className="flex items-center gap-2.5">
+          <span className={PANEL_EYEBROW}>monitor</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            disabled={!ready}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            aria-label="Monitoring level for local playback only, it does not change the render"
+            className={`${RANGE} w-24`}
+          />
+          <span className={`${PANEL_READOUT} tabular-nums text-panel-dim`}>
+            {Math.round(volume * 100)}%
+          </span>
+        </label>
+
+        <Button
+          onClick={toggleLoop}
+          disabled={!ready || !activeTiming}
+          variant="ghost"
+          size="xs"
+          aria-pressed={loop}
+          aria-label={
+            activeTiming
+              ? `Loop line ${activeTiming.line_id}`
+              : "Loop the selected line"
+          }
+          className={`h-6 gap-1.5 rounded-full border px-2.5 ${PANEL_READOUT} ${
+            loop
+              ? "border-panel-ink bg-panel-ink text-panel hover:bg-white dark:hover:bg-white"
+              : "border-panel-rule text-panel-dim hover:bg-panel-raised hover:text-panel-ink dark:hover:bg-panel-raised"
+          }`}
+        >
+          <Repeat aria-hidden="true" />
+          loop line
+        </Button>
+      </div>
+
+      <p className={`${PANEL_READOUT} px-5 pb-3.5 text-panel-dim/70`}>
+        These are monitoring controls. They change how you listen, not the render
+        or any measurement.
+      </p>
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-panel-rule/70 px-5 pb-4 pt-3">
         {(["mispronunciation", "emotion", "pacing", "clean"] as FlagKind[]).map((k) => (
           <span
             key={k}

@@ -272,6 +272,12 @@ class User(Strict):
     created_at: float | None = None
 
 
+class ProfileSync(Strict):
+    email: str = Field(default="", max_length=320)
+    name: str = Field(default="", max_length=200)
+    image_url: str = Field(default="", max_length=1000)
+
+
 class UserUpdate(Strict):
     name: str | None = Field(default=None, max_length=200)
     role: Role | None = None

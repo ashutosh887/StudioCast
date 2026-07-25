@@ -1,6 +1,6 @@
 "use client";
 
-import { SignInButton, useAuth, useClerk } from "@clerk/nextjs";
+import { SignInButton, useAuth, useClerk, useUser } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { syncUser } from "@/lib/auth";
@@ -11,17 +11,26 @@ import DashboardView from "./DashboardView";
  * is signed in. `/auth/sync` upserts the Clerk identity into the studio's own store before anything
  * asks for the dashboard, and a failure there is shown rather than swallowed: without the user row
  * every later call answers 404 and the surface would look empty for no stated reason.
+ *
+ * The email and display name ride in the request body because a Clerk session token carries only
+ * `sub`. The subject is still the verified claim; these are display fields, and the API keeps a name
+ * the user set on the profile page in preference to whatever Clerk reports.
  */
 export default function ClerkGate({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
+  const { user } = useUser();
   const { signOut } = useClerk();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) return;
+    if (!isLoaded || !isSignedIn || !user) return;
     let cancelled = false;
-    syncUser()
+    syncUser({
+      email: user.primaryEmailAddress?.emailAddress ?? "",
+      name: user.fullName ?? user.username ?? "",
+      image_url: user.imageUrl ?? "",
+    })
       .then(() => {
         if (!cancelled) setReady(true);
       })
@@ -33,7 +42,7 @@ export default function ClerkGate({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isLoaded, isSignedIn]);
+  }, [isLoaded, isSignedIn, user]);
 
   const handleSignOut = useCallback(() => {
     void signOut({ redirectUrl: "/" });

@@ -30,34 +30,36 @@ export default async function ExplorePage() {
   const scenes = await getScenes();
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
-      <header className="flex flex-col items-start gap-5">
-        <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          <span aria-hidden="true" className="h-px w-6 bg-held" />
-          published scenes
-        </p>
-        <h1 className="font-display text-[2.125rem] font-semibold leading-[1] tracking-[-0.035em] sm:text-[2.75rem]">
-          Every one of these was checked before you hear it<span className="text-held">.</span>
-        </h1>
-        <p className="max-w-xl leading-relaxed text-muted-foreground">
-          Scenes directed, performed, and quality-checked with StudioCast. No account needed. Press
-          play.
-        </p>
-      </header>
+    <main className="w-full pb-24">
+      <section className="border-b border-border">
+        <header className="page-shell flex flex-col items-start gap-5 py-12 sm:py-16">
+          <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            <span aria-hidden="true" className="h-px w-6 bg-held" />
+            published scenes
+          </p>
+          <h1 className="max-w-[28ch] font-display text-[2.125rem] font-semibold leading-[1] tracking-[-0.035em] sm:text-[2.75rem]">
+            Every one of these was checked before you hear it<span className="text-held">.</span>
+          </h1>
+          <p className="max-w-xl leading-relaxed text-muted-foreground">
+            Scenes directed, performed, and quality-checked with StudioCast. No account needed.
+            Press play.
+          </p>
+        </header>
+      </section>
 
       {scenes === null ? (
-        <p className="mt-14 text-muted-foreground">
+        <p className="page-shell pt-12 text-muted-foreground">
           Couldn&apos;t reach the studio right now. Try again in a moment.
         </p>
       ) : scenes.length === 0 ? (
-        <p className="mt-14 text-muted-foreground">
+        <p className="page-shell pt-12 text-muted-foreground">
           Nothing published yet.{" "}
           <Link href="/studio" className="rounded-sm underline underline-offset-4">
             Direct the first scene &rarr;
           </Link>
         </p>
       ) : (
-        <ul className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="page-shell grid grid-cols-1 gap-5 pt-10 sm:grid-cols-2 sm:pt-12 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {scenes.map((scene) => (
             <li key={scene.short_id}>
               <Link href={`/scene/${scene.short_id}`} className="group block rounded-xl">

@@ -25,8 +25,12 @@ async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function syncUser(): Promise<User> {
-  return authed<User>("/auth/sync", { method: "POST" });
+export async function syncUser(profile: {
+  email: string;
+  name: string;
+  image_url: string;
+}): Promise<User> {
+  return authed<User>("/auth/sync", { method: "POST", body: JSON.stringify(profile) });
 }
 
 export async function getDashboard(): Promise<DashboardData> {

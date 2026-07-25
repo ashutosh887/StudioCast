@@ -146,6 +146,22 @@
   }
 }
 
+/* One inset for every route. The studio console already runs to 1680px, so marketing, explore and
+   share adopt the same measure and the header never jumps width on navigation. Full-bleed section
+   rules go on the section; this class goes on the child that carries the content. */
+@utility page-shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1680px;
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 80rem) {
+    padding-inline: 3rem;
+  }
+}
+
 @keyframes cue-in {
   from {
     opacity: 0;

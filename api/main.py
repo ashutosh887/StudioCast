@@ -38,6 +38,7 @@ from schemas import (
     DevLoginRequest,
     DirectRequest,
     JobCreated,
+    ProfileSync,
     PublishRequest,
     PublishResult,
     QCReport,
@@ -273,8 +274,15 @@ async def auth_me(user: dict = Depends(current_user)) -> User:
 
 
 @app.post("/auth/sync", response_model=User)
-async def auth_sync(claims: dict = Depends(current_claims)) -> User:
-    user = await get_db().upsert_user(claims["sub"], claims.get("email", ""), claims.get("name", ""), claims.get("image_url", ""))
+async def auth_sync(req: ProfileSync | None = None, claims: dict = Depends(current_claims)) -> User:
+    profile = req or ProfileSync()
+    known = await get_db().get_user(claims["sub"]) or {}
+    user = await get_db().upsert_user(
+        claims["sub"],
+        claims.get("email") or profile.email or known.get("email", ""),
+        known.get("name") or claims.get("name") or profile.name,
+        claims.get("image_url") or profile.image_url or known.get("image_url", ""),
+    )
     return User(**user)
 
 
