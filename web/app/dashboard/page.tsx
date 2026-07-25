@@ -1,20 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { roles } from "@/content/copy";
-import type { Role } from "@/lib/types";
 import { useStudio } from "./DashboardView";
 import { Empty, Panel, READOUT, Stat, VerdictBadge } from "./panels";
-
-const ROLES: Role[] = ["creator", "reviewer", "listener"];
 
 const RECENT = 5;
 
 export default function OverviewPage() {
-  const { data, setRole, roleError } = useStudio();
-  const { user, scenes, total_scenes, total_views } = data;
+  const { data } = useStudio();
+  const { scenes, total_scenes, total_views } = data;
   const cleared = scenes.filter((s) => s.verdict === "publish").length;
   const held = scenes.filter((s) => s.verdict === "hold").length;
   const recent = scenes.slice(0, RECENT);
@@ -41,32 +36,6 @@ export default function OverviewPage() {
           scenes.
         </p>
       </Card>
-
-      <Panel
-        title="Your role"
-        hint={roles[user.role]}
-        source="read from GET /dashboard, changed with PATCH /profile"
-      >
-        <div className="flex flex-wrap items-center gap-2 px-5 py-4">
-          {ROLES.map((r) => (
-            <Button
-              key={r}
-              onClick={() => setRole(r)}
-              variant={user.role === r ? "default" : "outline"}
-              size="sm"
-              aria-pressed={user.role === r}
-              className="h-8 rounded-full px-3.5 capitalize"
-            >
-              {r}
-            </Button>
-          ))}
-          {roleError && (
-            <span className="font-mono text-[10px] tracking-[0.02em] text-destructive">
-              {roleError}
-            </span>
-          )}
-        </div>
-      </Panel>
 
       <Panel
         title="Latest scenes"

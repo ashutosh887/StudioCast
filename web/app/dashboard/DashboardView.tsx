@@ -6,8 +6,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import WorkspaceMark from "@/components/WorkspaceMark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { clearToken, getDashboard, updateRole } from "@/lib/auth";
-import type { DashboardData, Role } from "@/lib/types";
+import { getDashboard } from "@/lib/auth";
+import type { DashboardData, User } from "@/lib/types";
 import { EYEBROW } from "./panels";
 
 const SECTIONS = [
@@ -15,12 +15,13 @@ const SECTIONS = [
   { href: "/dashboard/scenes", label: "Scenes", hint: "every scene, with its verdict" },
   { href: "/dashboard/pipelines", label: "Pipelines", hint: "three stages and the Producer" },
   { href: "/dashboard/quality", label: "Quality", hint: "agreement figures and QC events" },
+  { href: "/dashboard/profile", label: "Profile", hint: "who you are signed in as" },
+  { href: "/dashboard/limits", label: "Plan", hint: "published allowances, and what is not metered" },
 ];
 
 interface Studio {
   data: DashboardData;
-  setRole: (role: Role) => void;
-  roleError: string | null;
+  mergeUser: (user: User) => void;
 }
 
 const StudioContext = createContext<Studio | null>(null);
@@ -41,7 +42,6 @@ export default function DashboardView({
   const pathname = usePathname();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [roleError, setRoleError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +52,6 @@ export default function DashboardView({
       } catch (err) {
         if (cancelled) return;
         if (err instanceof Error && /40[13]/.test(err.message)) {
-          clearToken();
           onSignOut?.();
           return;
         }
@@ -65,14 +64,8 @@ export default function DashboardView({
     };
   }, [onSignOut]);
 
-  const setRole = useCallback(async (role: Role) => {
-    setRoleError(null);
-    try {
-      const user = await updateRole(role);
-      setData((prev) => (prev ? { ...prev, user } : prev));
-    } catch {
-      setRoleError("Could not update role.");
-    }
+  const mergeUser = useCallback((user: User) => {
+    setData((prev) => (prev ? { ...prev, user } : prev));
   }, []);
 
   if (error) return <Status tone="error">{error}</Status>;
@@ -82,7 +75,7 @@ export default function DashboardView({
   const section = SECTIONS.find((s) => s.href === pathname) ?? SECTIONS[0];
 
   return (
-    <StudioContext.Provider value={{ data, setRole, roleError }}>
+    <StudioContext.Provider value={{ data, mergeUser }}>
       <div className="flex w-full flex-1">
         <aside className="sticky top-0 hidden h-dvh w-[15.5rem] shrink-0 flex-col border-r border-border bg-muted md:flex">
           <Link
