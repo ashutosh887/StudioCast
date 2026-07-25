@@ -2,8 +2,11 @@
 
     python3 api/scripts/gen_renders.py [--out DIR] [--verify]
 
-Timings match the manifest timeline, so every start_s/end_s stays literally true. The flagged
-line of each scene is rendered genuinely flat; nothing hardcodes which line gets flagged.
+Every file the manifest refers to is built from the manifest itself, so a captured scene needs no edit
+here. Timings match the timeline, so every start_s/end_s stays literally true, and the flagged line is
+rendered genuinely flat; nothing hardcodes which line gets flagged.
+
+This writes stand-ins. An existing file is kept unless --force, so it cannot overwrite a real capture.
 """
 
 from __future__ import annotations
@@ -42,16 +45,6 @@ def _monotone(text: str, pbas: int) -> list[str]:
     return [f"[[pbas {pbas}]] {word}" for word in text.split()]
 
 
-HELEN_L1 = (2.8, HELEN, 128, 0.24, ["[[pbas 40]] [[volm 0.85]] Holmes, [[slnc 140]] I am at my wit's end."])
-HOLMES_L2 = (3.6, HOLMES, 148, 0.30, ["[[pbas 44]] You have come in by train this morning, [[slnc 110]] I see."])
-HELEN_L3_FLAT = (1.8, HELEN, 140, 0.14, _monotone("You know me then", 50))
-HELEN_L3_DIRECTED = (1.8, HELEN, 185, 0.32, ["You know me, then?"])
-
-WATSON_L1_FLAT = (4.3, WATSON, 150, 0.16, ["[[pbas 42]] It is a little off the beaten track is it not"])
-WATSON_L1_DIRECTED = (4.3, WATSON, 152, 0.30, ["[[pbas 48]] It is a little off the beaten track, [[slnc 90]] is it not?"])
-MERRYWEATHER_L2 = (2.6, MERRYWEATHER, 158, 0.32, ["[[pbas 46]] Down here, gentlemen, [[slnc 100]] and mind the step."])
-HOLMES_L3 = (4.3, HOLMES, 138, 0.22, ["[[pbas 36]] [[volm 0.8]] Say nothing, [[slnc 90]] and do not move until I show a light."])
-WATSON_L4 = (3.2, WATSON, 144, 0.30, ["[[pbas 40]] The lantern died, [[slnc 110]] and below us [[pbas 54]] a stone shifted."])
 
 _SPOKEN: dict[tuple, list[float]] = {}
 
@@ -187,89 +180,97 @@ def _write(path: Path, buf: list[float], normalize: bool) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def _main_render(directed_l3: bool) -> list[float]:
-    buf = [0.0] * int(11.5 * SR)
-    if SPEECH:
-        _place(buf, 0.5, HELEN_L1)
-        _whistle(buf, 3.5, 4.4, amp=SFX_PEAK)
-        _place(buf, 4.7, HOLMES_L2)
-        _place(buf, 9.0, HELEN_L3_DIRECTED if directed_l3 else HELEN_L3_FLAT)
-        return buf
-    _segment(buf, 0.5, 3.3, 208, syllable_hz=3.1, harmonics=3)
-    _whistle(buf, 3.5, 4.4)
-    _segment(buf, 4.7, 8.3, 116, syllable_hz=3.1, harmonics=3)
-    if directed_l3:
-        _segment(buf, 9.0, 10.8, 208, target=338, syllable_hz=3.4, harmonics=4, swell=True)
-    else:
-        _segment(buf, 9.0, 10.8, 208, vibrato=False, syllable_hz=None, harmonics=3)
+
+VOICE_POOL = ["Karen", "Daniel", "Reed (English (UK))", "Rocko (English (UK))", "Moira", "Tom"]
+BASE_FREQ = [196.0, 130.8, 146.8, 110.0, 220.0, 98.0]
+
+
+def _load_manifest() -> dict:
+    import json
+
+    return json.loads((RENDERS_DIR.parent / "manifest.json").read_text())
+
+
+def _cast(entry: dict) -> dict[str, int]:
+    """A stable voice slot per character, so a rebuild casts the stand-in the same way every time."""
+    names = sorted({t["character"] for t in entry["qc"]["timeline"] if t.get("character")})
+    return {name: i % len(VOICE_POOL) for i, name in enumerate(names)}
+
+
+def _flagged_line(entry: dict) -> str | None:
+    ab = (entry["qc"] or {}).get("ab_demo") or {}
+    if ab.get("line_id"):
+        return ab["line_id"]
+    emotion = [f["line_id"] for f in entry["qc"].get("flags") or [] if f.get("type") == "emotion"]
+    return emotion[0] if emotion else None
+
+
+def _scene(entry: dict, *, directed: bool) -> list[float]:
+    """Paste each line into its own manifest slot. The flagged line is genuinely monotone unless directed."""
+    buf = [0.0] * int(round(entry["duration_s"] * SR))
+    slots = _cast(entry)
+    flagged = _flagged_line(entry)
+    for tl in entry["qc"]["timeline"]:
+        slot = slots.get(tl.get("character") or "", 0)
+        dur = max(0.2, tl["end_s"] - tl["start_s"])
+        flat = tl["line_id"] == flagged and not directed
+        if SPEECH:
+            voice = VOICE_POOL[slot]
+            chunks = _monotone(tl["text"], 50) if flat else [tl["text"]]
+            _place(buf, tl["start_s"], (dur, voice, 150, 0.16 if flat else 0.30, chunks))
+        else:
+            base = BASE_FREQ[slot]
+            _segment(buf, tl["start_s"], tl["end_s"], base,
+                     target=None if flat else base * 1.4, vibrato=not flat,
+                     amp=0.5 if flat else 1.0)
     return buf
 
 
-def _ab_clip(directed: bool) -> list[float]:
-    buf = [0.0] * int(1.8 * SR)
-    if SPEECH:
-        _place(buf, 0.0, HELEN_L3_DIRECTED if directed else HELEN_L3_FLAT)
-        return buf
-    if directed:
-        _segment(buf, 0.0, 1.8, 200, target=330, syllable_hz=3.4, harmonics=4, swell=True)
-    else:
-        _segment(buf, 0.0, 1.8, 208, vibrato=False, syllable_hz=None, harmonics=3)
-    return buf
+def _slice(buf: list[float], t0: float, t1: float) -> list[float]:
+    return buf[int(round(t0 * SR)):int(round(t1 * SR))]
 
 
-def _cellar_render(directed_l1: bool) -> list[float]:
-    buf = [0.0] * int(17.0 * SR)
-    if SPEECH:
-        _place(buf, 0.4, WATSON_L1_DIRECTED if directed_l1 else WATSON_L1_FLAT)
-        _place(buf, 5.3, MERRYWEATHER_L2)
-        _place(buf, 8.5, HOLMES_L3)
-        _place(buf, 13.4, WATSON_L4)
-        return buf
-    if directed_l1:
-        _segment(buf, 0.4, 4.7, 152, target=196, syllable_hz=3.6, harmonics=4, swell=True)
-    else:
-        _segment(buf, 0.4, 4.7, 152, vibrato=False, syllable_hz=None, harmonics=3)
-    _segment(buf, 5.3, 7.9, 132, syllable_hz=3.0, harmonics=3)
-    _segment(buf, 8.5, 12.8, 116, syllable_hz=2.8, harmonics=3)
-    _segment(buf, 13.4, 16.6, 152, target=214, syllable_hz=3.3, harmonics=4, swell=True)
-    return buf
-
-
-RENDERS = {
-    "speckled-band.wav": lambda: _main_render(directed_l3=False),
-    "speckled-band-fixed.wav": lambda: _main_render(directed_l3=True),
-    "speckled-band-l3-flat.wav": lambda: _ab_clip(directed=False),
-    "speckled-band-l3-directed.wav": lambda: _ab_clip(directed=True),
-    "red-headed-league.wav": lambda: _cellar_render(directed_l1=False),
-    "red-headed-league-fixed.wav": lambda: _cellar_render(directed_l1=True),
-}
-
-EXPECTED_FRAMES = {
-    "speckled-band.wav": 184000,
-    "speckled-band-fixed.wav": 184000,
-    "speckled-band-l3-flat.wav": 28800,
-    "speckled-band-l3-directed.wav": 28800,
-    "red-headed-league.wav": 272000,
-    "red-headed-league-fixed.wav": 272000,
-}
+def _plan() -> dict[str, tuple[list[float], int]]:
+    """Every file the manifest refers to, with the frame count the manifest implies."""
+    out: dict[str, tuple[list[float], int]] = {}
+    for entry in _load_manifest()["entries"].values():
+        flawed, fixed = _scene(entry, directed=False), _scene(entry, directed=True)
+        out[entry["render"]] = (flawed, len(flawed))
+        if entry.get("render_fixed"):
+            out[entry["render_fixed"]] = (fixed, len(fixed))
+        ab = (entry["qc"] or {}).get("ab_demo") or {}
+        timing = next((t for t in entry["qc"]["timeline"] if t["line_id"] == ab.get("line_id")), None)
+        if ab and timing:
+            flat_clip = _slice(flawed, timing["start_s"], timing["end_s"])
+            directed_clip = _slice(fixed, timing["start_s"], timing["end_s"])
+            out[ab["flat_render"]] = (flat_clip, len(flat_clip))
+            out[ab["directed_render"]] = (directed_clip, len(directed_clip))
+    return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Regenerate StudioCast demo render assets")
     ap.add_argument("--out", type=Path, default=RENDERS_DIR, help="output directory")
     ap.add_argument("--verify", action="store_true", help="re-open each file and assert format/duration")
+    ap.add_argument("--force", action="store_true",
+                    help="overwrite renders that already exist; without it, captured audio is left alone")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     print(f"dialogue source: {'macOS say (local offline stand-in)' if SPEECH else 'synthetic tone beds'}")
-    for name, build in RENDERS.items():
-        _write(args.out / name, build(), normalize=not SPEECH)
-        print(f"wrote {args.out / name}")
+    plan = _plan()
+    for name, (buf, _) in plan.items():
+        target = args.out / name
+        if target.exists() and not args.force:
+            print(f"kept {target} (already rendered; --force to replace)")
+            continue
+        _write(target, buf, normalize=not SPEECH)
+        print(f"wrote {target}")
     if args.verify:
-        for name in RENDERS:
+        for name, (_, frames) in plan.items():
             with wave.open(str(args.out / name), "rb") as w:
                 assert w.getnchannels() == 1 and w.getframerate() == SR and w.getsampwidth() == 2, name
-                assert w.getnframes() == EXPECTED_FRAMES[name], (name, w.getnframes(), EXPECTED_FRAMES[name])
-            print(f"verified {name}: 1ch/16kHz/16bit, {EXPECTED_FRAMES[name]} frames")
+                assert w.getnframes() == frames, (name, w.getnframes(), frames)
+            print(f"verified {name}: 1ch/16kHz/16bit, {frames} frames")
         print("OK")
 
 
