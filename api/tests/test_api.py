@@ -426,6 +426,62 @@ def test_direct_live_path_casts_and_locks_voice(client, monkeypatch):
     assert locked.get("Keeper") == "live_voice_marker", "live cast must persist through voice-lock"
 
 
+def test_cast_is_recast_onto_voices_the_account_can_actually_render(client, monkeypatch):
+    """An unconstrained Director invents voice_ids, and ElevenLabs 404s them — which used to drop
+    every live render to the local fallback silently. When a catalogue is known, casting is forced
+    into it, and the substitution is disclosed rather than passed off as the directed voice."""
+    import llm
+    import tts
+
+    catalogue = [
+        {"voice_id": "cat_one", "name": "George", "description": "George - warm storyteller"},
+        {"voice_id": "cat_two", "name": "Sarah", "description": "Sarah - mature, reassuring"},
+    ]
+
+    async def fake(**kwargs):
+        return _mock_script()
+
+    async def fake_catalogue(*args, **kwargs):
+        return catalogue
+
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "complete_structured", fake)
+    monkeypatch.setattr(tts, "catalogue", fake_catalogue)
+
+    _, result = run_stage(client, "direct", {"text": NOVEL, "project_id": "recast-proj"})
+    cast = result["characters"][0]
+    assert cast["voice_id"] in {"cat_one", "cat_two"}, "a fabricated voice_id must never reach the renderer"
+    assert "not available on this ElevenLabs account" in cast["casting_rationale"]
+    locked = client.get("/voices", params={"project_id": "recast-proj"}).json()
+    assert locked.get("Keeper") == cast["voice_id"], "the resolved voice is what gets locked, not the invented one"
+
+
+def test_recast_keeps_one_distinct_voice_per_character():
+    """Voice distinctiveness is a Stage-3 check, so recasting must not collapse two characters
+    onto one voice — including when one character already holds the id another would be given."""
+    import tts
+
+    catalogue = [
+        {"voice_id": "v1", "name": "George", "description": "warm"},
+        {"voice_id": "v2", "name": "Sarah", "description": "mature"},
+        {"voice_id": "v3", "name": "Laura", "description": "quirky"},
+    ]
+    cast = [
+        {"name": "Helen", "voice_id": "made_up", "casting_rationale": "Frightened."},
+        {"name": "Holmes", "voice_id": "also_fake", "casting_rationale": "Precise."},
+        {"name": "Roylott", "voice_id": "v1", "casting_rationale": "Booming."},
+    ]
+
+    out = tts.resolve_cast(cast, catalogue)
+    ids = [c["voice_id"] for c in out]
+
+    assert len(set(ids)) == len(ids), "two characters must never share a voice"
+    assert dict(zip([c["name"] for c in out], ids))["Roylott"] == "v1", "a valid cast id is kept"
+    assert tts.resolve_cast([{"name": "A", "voice_id": "x"}], []) == [{"name": "A", "voice_id": "x"}], (
+        "with no catalogue known, nothing is invented"
+    )
+
+
 def _hero_clip(name):
     from cache import RENDERS_DIR
 

@@ -6,6 +6,13 @@ os.environ["SQLITE_PATH"] = tempfile.mktemp(suffix=".db")
 os.environ["DB_BACKEND"] = "sqlite"
 os.environ["EXPORT_DIR"] = tempfile.mkdtemp(prefix="sc-exports-")
 
+# Blank the credentials the repo's own .env may hold. Env vars outrank the dotenv file, so this
+# pins every test to the offline path CI runs, instead of billing real APIs and asserting against
+# whatever a live model happened to answer. A test that wants a live seam fakes it explicitly.
+os.environ["OPENAI_API_KEY"] = ""
+os.environ["ELEVENLABS_API_KEY"] = ""
+os.environ["SARVAM_API_KEY"] = ""
+
 import pytest
 from fastapi.testclient import TestClient
 
