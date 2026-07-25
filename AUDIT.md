@@ -5,6 +5,8 @@ suite, `preflight` and the web build. The verification checklist referred to in 
 (`studiocast-verification-checklist.md`) is not in this repo, so the items below are taken from the
 workstream specification itself. Nothing here was fixed during the audit except where noted.
 
+**Final gate: 76 tests pass, `preflight` is DEMO READY exit 0, `pnpm lint` and `pnpm build` are clean.**
+
 Legend: done / partial / missing.
 
 ## Workstream 1 — two modes
@@ -26,8 +28,8 @@ Legend: done / partial / missing.
 | Retry button on live failure | **partial** | routes have `error.tsx` with retry; the studio stage panel shows the error text but has no dedicated per-stage retry control |
 
 **Acceptance:** flipping `MODE` runs the full three-beat flow both ways. Verified for `demo`
-(`preflight` runs all three beats in-process) and for `live` (the capture tool drives analyze →
-direct → qc against real models for six scenes). 73 tests green.
+(`preflight` runs all three beats in-process) and for `live` (the capture tool drove analyze → direct
+→ qc against real models for four scenes, twice each). 76 tests green.
 
 ## Workstream 2 — navigation and page-load
 
@@ -64,7 +66,7 @@ driver. Reporting it as done would be a fabricated result.
 | Flawed line plus corrected re-render | done, on the demo pair only | the captured scenes raise no emotion flag at all, so they claim no A/B |
 | Full story health report | done | beats, valence, arc overlay, stability band, foreshadowing, hook band, confusion hotspots, one-click rewrite |
 | Full QC report | done | per-line dual path, WER/CER (whisperx installed), LUFS, voice distinctiveness, verdict, Producer verdict with reasoning |
-| Explore feed, 5-6 scenes | done | `scripts/seed_explore.py` publishes all six through the real publish path |
+| Explore feed, 5-6 scenes | done | six published through the real publish path |
 | Listen counts | **deliberately not done** | fabricating engagement numbers would breach the honesty guardrails; view counts are left at their real value |
 | Populated share page | done | publish writes a share per scene with cover and metadata |
 | Every cached asset validates through the live schemas | done | `capture_live` writes only `model_dump()` output; test asserts each entry parses |
@@ -148,11 +150,10 @@ the moment the OpenAI rung shipped.
 
 ## Ranked follow-ups
 
-1. `preflight` fails five checks against the freshly captured content: the overrule scene has no
-   emotion flag to overrule, regenerate cannot reach publish while pacing flags remain, and the
-   underplayed line is not yet acoustically flat. A recapture with pace and flatness direction is
-   running; these must be re-checked after it lands.
-2. Update `README.md` and `ARCHITECTURE.md` for two modes, the render ladder, the capture tool and
-   the agent roster.
-3. WS4.2 and WS4.3, both unstarted and both flagged.
-4. The WS2 browser verification matrix, plus Clerk dynamic import and below-the-fold lazy loading.
+1. **The WS2 browser verification matrix.** The only item that needs a human. Nothing in this session
+   opened a browser, so perceived load, hydration warnings and the back/forward path are unverified.
+2. **Recapture on ElevenLabs v3** once credits return: `uv run python scripts/capture_live.py`. The
+   four captured scenes are currently OpenAI speech.
+3. **The uncached-paste path** in demo mode, described above.
+4. **The Agents SDK trace view** for 4.2, if the orchestrator is going to be shown to judges as a trace.
+5. Clerk dynamic import, if the signed-in render can be verified afterwards.
