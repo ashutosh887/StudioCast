@@ -160,7 +160,7 @@ export const hostileQA = [
   },
   {
     q: "Why ElevenLabs at an OpenAI event?",
-    a: "OpenAI TTS is one voice per call; it can't do multi-speaker drama. Eleven v3 is the only production API that renders a true multi-speaker scene in one call. GPT-5.6 is the brain (director and story critic), and the audio QC runs on gpt-audio; ElevenLabs is one actor. Pocket FM already runs on ElevenLabs too.",
+    a: "Eleven v3 renders a multi-speaker scene in one call, which is why it is the top rung. Below it the renderer falls to OpenAI speech, one voice per call stitched into the scene, so an exhausted quota costs quality instead of taking the whole pipeline down. GPT-5.6 is the brain (director and story critic), and the audio QC runs on gpt-audio; the renderer is one actor. Pocket FM already runs on ElevenLabs too.",
   },
   {
     q: "Isn't the story critic just an LLM opinion?",

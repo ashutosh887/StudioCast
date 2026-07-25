@@ -1,0 +1,126 @@
+# StudioCast audit
+
+Audited 2026-07-26 against the five workstreams as specified, by reading the code and running the
+suite, `preflight` and the web build. The verification checklist referred to in the brief
+(`studiocast-verification-checklist.md`) is not in this repo, so the items below are taken from the
+workstream specification itself. Nothing here was fixed during the audit except where noted.
+
+Legend: done / partial / missing.
+
+## Workstream 1 — two modes
+
+| Item | State | Note |
+|---|---|---|
+| Exactly two modes, one env var `MODE=live\|demo` | done | `config.mode()`; default `demo` so nothing bills by accident |
+| `DEMO_MODE` deleted | done | gone from code, `.env`, `.env.example`, `api/app.yaml` |
+| Per-feature mode flags deleted | done | `llm.available()` / `tts.available()` now read `mode()` |
+| Live calls every real seam | done | GPT-5.6, ElevenLabs v3 or OpenAI speech, whisperx, gpt-audio |
+| Existing timeouts kept | done | ffmpeg 180s, Eleven 60s, audio-LLM 30s unchanged |
+| Live failure surfaces a readable error, never fake content | done | `StageFailed` → SSE `error` → HTTP 503; test `test_live_fails_loudly_rather_than_quietly_serving_a_draft` |
+| "Offline draft" state and code paths deleted | done | `_live_or_fallback` removed; `Literal["cache","live","offline"]` → `["demo","live"]` |
+| Demo makes zero network calls | done | `cache.serving_cache()` returns true only in demo |
+| Demo uses the same schemas and SSE job system | done | same `QCReport` / `StoryHealthReport` / `PerformanceScript`, same `/jobs/{id}/stream` |
+| Demo simulates realistic pacing | done | `pipeline._pace`: analyze ~7s, direct ~17s, qc ~10s. Tests/preflight set `DEMO_PACE_SCALE=0` |
+| Persistent, honest mode indicator | done | `ModeToggle` in the shell header; live disabled with a reason when no key |
+| Tri-path source labels removed | done | one label per stage, `demo` or `live` |
+| Retry button on live failure | **partial** | routes have `error.tsx` with retry; the studio stage panel shows the error text but has no dedicated per-stage retry control |
+
+**Acceptance:** flipping `MODE` runs the full three-beat flow both ways. Verified for `demo`
+(`preflight` runs all three beats in-process) and for `live` (the capture tool drives analyze →
+direct → qc against real models for six scenes). 73 tests green.
+
+## Workstream 2 — navigation and page-load
+
+| Item | State | Note |
+|---|---|---|
+| `loading.tsx` on all five routes | done | `/`, `/studio`, `/scene/[id]`, `/dashboard`, `/explore` |
+| `error.tsx` with retry on all five | done | shared `RouteError`; `/scene/[id]` keeps its bespoke one |
+| No blank screen on dashboard navigation | done | `DashboardView` was withholding the entire shell behind its own fetch; it now paints the shell and skeletons only the content |
+| Heavy client libs dynamically imported | done | `QCPlayer` via `next/dynamic` `ssr:false`; `ScenePlayer` imports wavesurfer inside its effect because that route is a server component |
+| Clerk dynamically imported | **missing** | `ClerkProvider` is still a static import in the root layout |
+| Chart components dynamically imported | n/a | no chart library in the tree |
+| No blocking data fetch in shared layout | done | `app/dashboard/layout.tsx` only wraps `ClerkGate` |
+| `<Link>` with prefetch for nav | done | all `SiteNav`/`AppShell` links are `next/link`; prefetch is on by default in production |
+| Lazy-load below-the-fold on `/` and `/explore` | **missing** | not attempted |
+| EventSource cleaned up on navigate-away | done | `useStage` closes the stream in its unmount effect |
+| Job state recovered via `GET /jobs/{id}` | done | job id persisted per stage in `sessionStorage`, re-read on mount; running re-attaches, finished restores the result |
+| Hydration errors and console warnings cleared | **unverified** | see below |
+| Route × scenario verification matrix | **missing** | see below |
+
+**Cannot verify in this session.** There is no browser automation available here, so I could not run
+the matrix (fresh session, hard refresh on each route, back/forward across a run, cold `/scene/[id]`
+from a copied link), measure perceived load, or read console hydration warnings. The causes I could
+find by reading code are fixed; the matrix itself is outstanding and needs a human or a browser
+driver. Reporting it as done would be a fabricated result.
+
+## Workstream 3 — demo content
+
+| Item | State | Note |
+|---|---|---|
+| Cache rebuilt from a real live run | done | `scripts/capture_live.py`; no value is hand-authored |
+| Hero scene, multi-voice, ≤1500 chars | done | 11 lines, ~85s, two cast voices |
+| Music bed ducked, SFX placed, mixed | done | `ASSETS_DIR` enabled; `audiomix` sidechain duck |
+| Genuinely cinematic | **partial** | now real speech rather than the synthetic tones it shipped with, but rendered by OpenAI speech, not Eleven v3 (see below) |
+| Flawed line plus corrected re-render | done | flawed take rendered with expression suppressed; A/B follows the line QC actually flagged |
+| Full story health report | done | beats, valence, arc overlay, stability band, foreshadowing, hook band, confusion hotspots, one-click rewrite |
+| Full QC report | done | per-line dual path, WER/CER (whisperx installed), LUFS, voice distinctiveness, verdict, Producer verdict with reasoning |
+| Explore feed, 5-6 scenes | done | `scripts/seed_explore.py` publishes all six through the real publish path |
+| Listen counts | **deliberately not done** | fabricating engagement numbers would breach the honesty guardrails; view counts are left at their real value |
+| Populated share page | done | publish writes a share per scene with cover and metadata |
+| Every cached asset validates through the live schemas | done | `capture_live` writes only `model_dump()` output; test asserts each entry parses |
+
+**ElevenLabs quota is exhausted** (`quota_exceeded`, 10000 limit). The render ladder now falls to
+OpenAI `gpt-4o-mini-tts`, which is why the capture completes at all. When credits return, rerun
+`uv run python scripts/capture_live.py` to recapture on v3.
+
+## Workstream 4 — approved improvements
+
+| Item | State | Note |
+|---|---|---|
+| 4.1 Writers Room roster | done | `WritersRoom` names all nine agents across four stages with a status light per stage |
+| 4.1 README diagram and pitch copy match | **missing** | the roster is in the UI only; `README.md` and `ARCHITECTURE.md` still describe stages, not named agents |
+| 4.2 Producer as up-front orchestrator (`PRODUCER_ORCHESTRATOR`) | **missing** | not started |
+| 4.3 Persona-ensemble audience simulator (`AUDIENCE_PANEL`) | **missing** | not started |
+| 4.4 Cliffhanger labelled a diagnostic everywhere | done | studio panel and `copy.ts`; no binge-probability number anywhere |
+
+## Workstream 5 — this audit
+
+Written. The checklist it was supposed to be driven by is absent from the repo.
+
+## Locked directives
+
+Grepped across code, docs and cached demo content.
+
+| Directive | Result |
+|---|---|
+| No "Earwitness" anywhere | clean, 0 occurrences |
+| Tagline verbatim | "The quality layer for AI audio drama" in `README.md` and `copy.ts` |
+| No brand analogies ("X for Y") | clean |
+| No precise series counts | clean |
+| GPT attribution: 5.6 is Director and story critic, never the audio judge | holds; `copy.ts` states the audio QC runs on `gpt-audio` |
+| Banned claims (churn %, pay %, conversion, absolute suspense, 95% emotion) | clean, `preflight` greps `copy.ts` + `README.md` + `ARCHITECTURE.md` |
+| No em or en dashes in user-visible surfaces | clean, 39 surfaces checked |
+
+One stale claim was found and fixed during the grep rather than left to rot: the FAQ said OpenAI TTS
+"can't do multi-speaker drama" and that ElevenLabs was the only renderer, which stopped being true
+the moment the OpenAI rung shipped.
+
+## Standing rules
+
+| Rule | State |
+|---|---|
+| Strict JSON schemas, enums, nullable unions, `additionalProperties:false` | done, `Strict` sets `extra="forbid"` |
+| Three-beat 90-second demo, no fourth beat | holds |
+| Demo endpoints unauthenticated | holds: `/analyze`, `/direct`, `/qc`, `/publish` take no auth |
+| Docs current with the build | **partial** — `README.md` and `ARCHITECTURE.md` do not yet describe the two-mode switch, the render ladder or the capture tool |
+
+## Ranked follow-ups
+
+1. `preflight` fails five checks against the freshly captured content: the overrule scene has no
+   emotion flag to overrule, regenerate cannot reach publish while pacing flags remain, and the
+   underplayed line is not yet acoustically flat. A recapture with pace and flatness direction is
+   running; these must be re-checked after it lands.
+2. Update `README.md` and `ARCHITECTURE.md` for two modes, the render ladder, the capture tool and
+   the agent roster.
+3. WS4.2 and WS4.3, both unstarted and both flagged.
+4. The WS2 browser verification matrix, plus Clerk dynamic import and below-the-fold lazy loading.
