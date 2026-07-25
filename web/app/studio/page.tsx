@@ -17,6 +17,7 @@ import {
   publishScene,
   rewriteBeat,
   startStage,
+  getJob,
   streamJob,
   type Mode,
   type StageName,
@@ -89,14 +90,48 @@ function useStage<T>(stage: StageName) {
   const [jobId, setJobId] = useState<string | null>(null);
   const closer = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
+  const storeKey = `studiocast:job:${stage}`;
+
+  const attach = useCallback((id: string) => {
+    closer.current = streamJob<T>(id, {
+      onEvent: (type, payload) => {
+        const line = formatEvent(type, payload);
+        if (line)
+          setState((s) => ({
+            ...s,
+            feed: [...s.feed, line].slice(-MAX_FEED),
+          }));
+      },
+      onResult: (result) => setState((s) => ({ ...s, status: "done", result })),
+      onError: (message) =>
+        setState((s) => ({ ...s, status: "error", error: message })),
+    });
+  }, []);
 
   useEffect(() => {
     mounted.current = true;
+    const saved = sessionStorage.getItem(storeKey);
+    if (saved)
+      getJob<T>(saved)
+        .then((job) => {
+          if (!mounted.current) return;
+          if (job.status === "pending" || job.status === "running") {
+            setJobId(saved);
+            setState({ status: "running", feed: [], result: null, error: null });
+            attach(saved);
+          } else if (job.status === "done" && job.result) {
+            setJobId(saved);
+            setState({ status: "done", feed: [], result: job.result, error: null });
+          } else {
+            sessionStorage.removeItem(storeKey);
+          }
+        })
+        .catch(() => sessionStorage.removeItem(storeKey));
     return () => {
       mounted.current = false;
       closer.current?.();
     };
-  }, []);
+  }, [attach, storeKey]);
 
   const run = useCallback(
     async (body: Record<string, unknown>) => {
@@ -106,20 +141,8 @@ function useStage<T>(stage: StageName) {
         const id = await startStage(stage, body);
         if (!mounted.current) return;
         setJobId(id);
-        closer.current = streamJob<T>(id, {
-          onEvent: (type, payload) => {
-            const line = formatEvent(type, payload);
-            if (line)
-              setState((s) => ({
-                ...s,
-                feed: [...s.feed, line].slice(-MAX_FEED),
-              }));
-          },
-          onResult: (result) =>
-            setState((s) => ({ ...s, status: "done", result })),
-          onError: (message) =>
-            setState((s) => ({ ...s, status: "error", error: message })),
-        });
+        sessionStorage.setItem(storeKey, id);
+        attach(id);
       } catch (e) {
         if (!mounted.current) return;
         setState((s) => ({
@@ -129,14 +152,15 @@ function useStage<T>(stage: StageName) {
         }));
       }
     },
-    [stage],
+    [attach, stage, storeKey],
   );
 
   const reset = useCallback(() => {
     closer.current?.();
+    sessionStorage.removeItem(storeKey);
     setState(initial<T>());
     setJobId(null);
-  }, []);
+  }, [storeKey]);
 
   return { ...state, jobId, run, reset };
 }

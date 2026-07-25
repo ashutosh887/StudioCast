@@ -110,6 +110,16 @@ export function evalsReport(): Promise<EvalReport> {
   return getJSON<EvalReport>("/evals/report");
 }
 
+export interface JobSnapshot<T> {
+  status: "pending" | "running" | "done" | "error";
+  result: T | null;
+  error: string | null;
+}
+
+export function getJob<T>(jobId: string): Promise<JobSnapshot<T>> {
+  return getJSON<JobSnapshot<T>>(`/jobs/${jobId}`);
+}
+
 export interface StreamHandlers<T> {
   onEvent: (type: string, payload: Record<string, unknown>) => void;
   onResult: (result: T) => void;
