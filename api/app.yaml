@@ -5,8 +5,9 @@ env:
   # cannot burn credits by accident. Set DEMO_MODE=0 and add keys to activate live models.
   - name: DEMO_MODE
     value: "1"
-  # ffmpeg is not available in the Apps runtime, so the mix degrades to dialogue-only WAV and
-  # export falls back from mp3 to WAV. Both paths are already guarded in code.
+  # The Apps runtime has no system ffmpeg and no way to apt-get one, so requirements.txt pulls
+  # imageio-ffmpeg (the `hosted` extra) and audiomix.binary() resolves to its bundled static
+  # build. The ducked mix, the LUFS badge and mp3 export all work here as a result.
   - name: DB_BACKEND
     value: "sqlite"
   - name: PUBLIC_BASE_URL

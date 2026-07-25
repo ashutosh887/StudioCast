@@ -161,6 +161,49 @@ def test_publish_share_cover_export(client):
     assert "StudioCast" in exp.headers.get("content-disposition", "")
 
 
+def test_ffmpeg_resolves_through_the_wheel_when_there_is_no_system_binary(monkeypatch):
+    """A deployed runtime cannot be told to brew install, so resolution must not stop at PATH.
+
+    Databricks Apps has no system ffmpeg and no apt; the bundled wheel is what makes the ducked
+    mix, the LUFS badge and mp3 export work there instead of degrading. This pins the order and
+    the degrade path, without depending on which rung this machine happens to have.
+    """
+    import shutil
+
+    import audiomix
+
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    audiomix.binary.cache_clear()
+    assert audiomix.available(), "with no PATH binary it must fall through to the wheel"
+    assert audiomix.source() == "bundled wheel"
+
+    monkeypatch.setattr(shutil, "which", lambda _: "/usr/bin/ffmpeg")
+    audiomix.binary.cache_clear()
+    assert audiomix.source() == "system", "a real system binary must win over the wheel"
+
+    monkeypatch.setenv("FFMPEG_BINARY", __file__)
+    audiomix.binary.cache_clear()
+    assert audiomix.binary() == __file__, "an explicit override must win over both"
+    assert audiomix.source() == "pinned"
+
+    # .env is parsed by pydantic-settings, which never populates os.environ — so the settings
+    # channel has to be read too, or the documented .env key would be silently ignored.
+    monkeypatch.delenv("FFMPEG_BINARY")
+    import config
+
+    monkeypatch.setattr(config.get_settings(), "ffmpeg_binary", __file__)
+    audiomix.binary.cache_clear()
+    assert audiomix.binary() == __file__, "the .env key must work, not just the env var"
+
+    monkeypatch.setattr(config.get_settings(), "ffmpeg_binary", "/nope/ffmpeg")
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    monkeypatch.setitem(__import__("sys").modules, "imageio_ffmpeg", None)
+    audiomix.binary.cache_clear()
+    assert audiomix.binary() is None, "no rung available must degrade, never raise"
+    assert not audiomix.available()
+    audiomix.binary.cache_clear()
+
+
 def test_view_count_single_increment(client):
     sid = client.post("/publish", json={"text": HERO}).json()["short_id"]
     v1 = client.get(f"/shares/{sid}").json()["view_count"]

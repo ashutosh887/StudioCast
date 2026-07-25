@@ -78,11 +78,32 @@ def main() -> int:
         assert sys.version_info >= (3, 12), sys.version
         return ".".join(map(str, sys.version_info[:3]))
 
-    @check("ffmpeg on PATH (mix, LUFS, mp3 export)", critical=False)
+    @check("ffmpeg resolves (mix, LUFS, mp3 export)", critical=False)
     def _():
-        path = shutil.which("ffmpeg")
-        assert path, "not installed — mix/LUFS/mp3 degrade to dialogue-only WAV"
-        return path
+        import audiomix
+
+        exe = audiomix.binary()
+        assert exe, "no system binary and no bundled wheel — mix/LUFS/mp3 degrade to WAV"
+        return f"{audiomix.source()} · {exe}"
+
+    @check("the resolved ffmpeg carries every filter we call", critical=False)
+    def _():
+        import subprocess
+
+        import audiomix
+
+        exe = audiomix.binary()
+        assert exe, "nothing to inspect"
+        filters = subprocess.run(
+            [exe, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=60
+        ).stdout
+        missing = [f for f in ("loudnorm", "sidechaincompress", "amix", "aloop") if f not in filters]
+        assert not missing, f"stripped build — missing {missing}"
+        encoders = subprocess.run(
+            [exe, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=60
+        ).stdout
+        mp3 = "libmp3lame" in encoders
+        return "loudnorm · sidechaincompress · amix · aloop" + (" · libmp3lame" if mp3 else " · no mp3 encoder")
 
     @check("node + pnpm (frontend)", critical=False)
     def _():

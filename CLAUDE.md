@@ -32,6 +32,23 @@ is the bar.** Optional live seams reporting `○` is expected, not a failure.
 Gotcha: `uv` wants to re-lock, and re-locking while a dev server holds the venv fails. Stop the
 server first, or expect a confusing error.
 
+## ffmpeg
+
+`audiomix.binary()` is the **only** place ffmpeg is resolved — never reintroduce a bare
+`shutil.which("ffmpeg")`. Order: `FFMPEG_BINARY` → system `PATH` → `imageio-ffmpeg`'s bundled static
+build. Rung 3 exists because Databricks Apps has no system ffmpeg and no `apt`, so the wheel is the
+only way the hosted mix, LUFS badge and mp3 export work rather than degrade.
+
+It lives in the **`hosted` optional extra**, so `api/requirements.txt` (what Apps installs) must be
+regenerated with it:
+
+```bash
+cd api && uv export --no-hashes --no-dev --extra hosted --format requirements-txt -o requirements.txt
+```
+
+Forget the `--extra hosted` and the deployed app silently loses ffmpeg. `preflight` reports the
+resolved rung and fails if the build is missing `loudnorm` / `sidechaincompress` / `amix` / `aloop`.
+
 ## Databricks workspace — provisioned 2026-07-25
 
 Real, and these identifiers are load-bearing: don't invent alternatives.

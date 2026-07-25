@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str = ""
     sarvam_api_key: str = ""
 
+    # Pins a specific ffmpeg build. Empty is the norm: audiomix falls to the system binary,
+    # then to the static build bundled in the `hosted` extra (how Databricks Apps gets one).
+    ffmpeg_binary: str = ""
+
     # sqlite | postgres (a.k.a. lakebase) | mongo — all three are full-parity backends.
     db_backend: str = "sqlite"
     mongodb_uri: str = ""

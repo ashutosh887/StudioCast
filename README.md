@@ -14,9 +14,10 @@ The listen-back check is the part nobody else ships. Generation tools stop at th
 
 ## Run it
 
-Needs `python3.12`, `uv`, `node` + `pnpm`, and `ffmpeg` (`brew install ffmpeg` — without it the
-mix degrades to dialogue-only WAV, the LUFS badge goes quiet and export falls back from mp3 to
-WAV; the cached demo path still runs). `preflight` tells you which of these are missing.
+Needs `python3.12`, `uv`, and `node` + `pnpm`. **ffmpeg is not a manual step** — `brew install
+ffmpeg` is used if present, and otherwise a static build ships in the `hosted` pip extra, which is
+how the deployed runtime gets one (see [ffmpeg in production](#deploy)). `preflight` prints which
+one resolved.
 
 ```bash
 # API (FastAPI, Python 3.12, uv)
@@ -223,10 +224,26 @@ cd web && vercel deploy --prod
 
 `api/app_entry.py` resolves the injected port (`DATABRICKS_APP_PORT` / `PORT`) and binds `0.0.0.0`.
 `app.yaml` ships `DEMO_MODE=1` so a hosted instance serves the cached path and cannot burn credits
-by accident. Two honest constraints in the Apps runtime: no `ffmpeg` (the mix degrades to
-dialogue-only WAV and export falls back from mp3 to WAV — both already guarded), and no local ML
-weights (Stage-3 uses the prosody proxy plus the audio-LLM leg instead of local SER). For the
-full-fidelity path, run the API on a machine with `ffmpeg` and expose it with a Cloudflare Tunnel.
+by accident.
+
+**ffmpeg in production.** The Apps runtime has no system `ffmpeg` and no way to `apt-get` one — no
+root, no Dockerfile. So `audiomix.binary()` is the single resolution point for the whole codebase
+and it does not stop at `PATH`:
+
+1. `FFMPEG_BINARY` — an explicit path wins, so an operator can pin a specific build.
+2. the system binary on `PATH` — a developer machine's Homebrew/apt ffmpeg.
+3. **`imageio-ffmpeg`'s bundled static build** — a pip wheel, so `requirements.txt` alone gives the
+   Apps runtime a real ffmpeg. It ships in the `hosted` extra
+   (`uv export --extra hosted`, already baked into `api/requirements.txt`).
+
+Verified rather than assumed: the bundled build carries `loudnorm`, `sidechaincompress`, `amix`,
+`aloop` and `libmp3lame` — everything we call — and with `PATH` emptied it produces a byte-identical
+ducked mix and the same measured LUFS as the system binary. `preflight` prints which rung resolved
+and fails the filter check on a stripped build. **So the hosted path is full-fidelity, not
+degraded**; the degrade-to-WAV branches stay for a runtime where even the wheel is missing.
+
+One real constraint remains in the Apps runtime: no local ML weights, so Stage 3 uses the prosody
+proxy plus the audio-LLM leg instead of local SER.
 
 ---
 
@@ -237,7 +254,6 @@ with credentials or admin rights can take, and none of them block the cached dem
 
 | Step | Why it's open |
 |---|---|
-| `brew install ffmpeg` | Not installable from inside the repo. Until it's there: no ducked mix, no LUFS badge, mp3 export falls back to WAV. `preflight` reports it as an optional seam. |
 | Populate `.env` with real keys | No live model call has been exercised end to end — the offline and cached paths are what's tested. Set the keys, `DEMO_MODE=0`, then rerun `preflight` to see the seams flip green. |
 | Install the Databricks CLI, then `databricks bundle validate` | The catalog side is live, but no CLI or auth profile exists on the build machine, so the bundle itself is still parse-checked only. `brew tap databricks/tap && brew install databricks`, then `databricks auth login --host …`. |
 | Upload parquet, rerun `COPY INTO` | `POST /metrics/export` writes the flywheel locally; the Volume is empty until someone copies it up. Until then both Delta tables sit at 0 rows. |

@@ -22,10 +22,24 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: api/uv.lock
-      - run: uv sync --locked
+      - run: uv sync --locked --extra hosted
       - name: Rebuild the gitignored demo audio
         run: uv run python scripts/gen_renders.py --verify
       - run: uv run pytest -q
+      - name: The bundled ffmpeg must really work (the Databricks Apps rung)
+        run: |
+          uv run python - <<'PY'
+          import shutil, subprocess
+          import audiomix
+          shutil.which = lambda _: None          # pretend to be a runtime with no system ffmpeg
+          audiomix.binary.cache_clear()
+          exe = audiomix.binary()
+          assert exe and audiomix.source() == "bundled wheel", audiomix.source()
+          out = subprocess.run([exe, "-hide_banner", "-filters"], capture_output=True, text=True).stdout
+          missing = [f for f in ("loudnorm", "sidechaincompress", "amix", "aloop") if f not in out]
+          assert not missing, f"bundled build is stripped: missing {missing}"
+          print("bundled ffmpeg OK:", exe)
+          PY
       - name: Preflight — DEMO READY is the bar
         run: uv run python scripts/preflight.py
 

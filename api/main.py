@@ -2,7 +2,6 @@ import asyncio
 import logging
 import os
 import re
-import shutil
 import tempfile
 from contextlib import asynccontextmanager
 
@@ -12,6 +11,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
+import audiomix
 import cover as cover_gen
 import eval as evals
 import metrics
@@ -198,7 +198,7 @@ async def export_scene(short_id: str):
     safe = "".join(c for c in scene["title"] if c.isalnum() or c in " -_").strip() or "scene"
     stem = f"{safe} — Made with StudioCast"
 
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = audiomix.binary()
     if ffmpeg:
         fd, tmp = tempfile.mkstemp(suffix=".mp3")
         os.close(fd)
