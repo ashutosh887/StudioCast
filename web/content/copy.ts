@@ -204,6 +204,7 @@ export const verdicts = ["publish", "hold"] as const;
 export const share = {
   badge: "Made with StudioCast",
   remixCta: "Remix this chapter",
+  downloadCta: "Download",
   ogTitle: (sceneTitle: string) => `${sceneTitle}: a StudioCast audio drama`,
   ogDescription: "Directed, performed, and quality-checked before you hear it.",
   listenerNote: "No account needed. Press play.",

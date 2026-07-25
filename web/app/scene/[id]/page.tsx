@@ -132,9 +132,21 @@ export default async function ScenePage({
             >
               {share.badge}
             </Badge>
-            <Button asChild size="lg" className="h-9 rounded-full px-4">
-              <a href="/studio">{share.remixCta}</a>
-            </Button>
+            <span className="flex flex-wrap items-center gap-2">
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-9 rounded-full border-panel-rule px-4 text-panel-ink hover:bg-panel-ink/10"
+              >
+                <a href={`${PUBLIC_BASE}/export/${scene.short_id}`} download>
+                  {share.downloadCta}
+                </a>
+              </Button>
+              <Button asChild size="lg" className="h-9 rounded-full px-4">
+                <a href="/studio">{share.remixCta}</a>
+              </Button>
+            </span>
           </figcaption>
         </div>
       </figure>

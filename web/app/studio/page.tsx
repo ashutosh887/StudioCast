@@ -1,5 +1,6 @@
 "use client";
 
+import { getToken } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppShell from "../AppShell";
 import ABMoment from "./ABMoment";
@@ -584,7 +585,33 @@ function AnalyzeResult({ r, text }: { r: StoryHealthReport; text: string }) {
           {r.cliffhanger.band}
         </p>
         <p className="leading-relaxed text-muted-foreground">{r.cliffhanger.rationale}</p>
+        {r.cliffhanger.citations.length > 0 && (
+          <p className={`pt-0.5 ${CHIP}`}>grounded in {r.cliffhanger.citations.join(" · ")}</p>
+        )}
       </div>
+
+      {r.confusion_hotspots.length > 0 && (
+        <div className="flex flex-col gap-2.5">
+          <span className={EYEBROW}>confusion hotspots</span>
+          <ul className="flex flex-col gap-2">
+            {r.confusion_hotspots.map((h, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <Badge
+                  variant="outline"
+                  className={`mt-px h-5 shrink-0 px-2 ${CHIP} ${
+                    h.severity === "high" ? "border-held/45 text-held" : ""
+                  }`}
+                >
+                  {h.severity}
+                </Badge>
+                <span className="min-w-0 leading-relaxed text-muted-foreground">
+                  <span className="text-foreground">{h.location}</span>: {h.issue}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <ArcViz beats={r.beats} arcName={r.arc_name} consistency={r.consistency} />
       <HookMeter score={r.hook_score_0_100} />
@@ -753,7 +780,7 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
     setPubBusy(true);
     setPubErr(null);
     try {
-      const { short_id } = await publishScene(text);
+      const { short_id } = await publishScene(text, "demo", (await getToken()) ?? undefined);
       setShareId(short_id);
     } catch (e) {
       setPubErr(e instanceof Error ? e.message : "could not publish");

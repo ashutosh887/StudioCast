@@ -5,10 +5,13 @@ export const API_BASE =
 
 const TIMEOUT_MS = 15000;
 
-async function postJSON<T>(path: string, body: unknown): Promise<T> {
+async function postJSON<T>(path: string, body: unknown, bearer?: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -45,11 +48,15 @@ export function regenerateLine<T>(text: string, lineId: string): Promise<T> {
 export function publishScene(
   text: string,
   projectId = "demo",
+  bearer?: string,
 ): Promise<{ short_id: string }> {
-  return postJSON<{ short_id: string }>("/publish", {
-    text,
-    project_id: projectId,
-  });
+  // Publishing signed out is the demo path and must keep working; a bearer, when there is one, is
+  // what puts the scene on the account instead of filing it against nobody.
+  return postJSON<{ short_id: string }>(
+    "/publish",
+    { text, project_id: projectId },
+    bearer,
+  );
 }
 
 export interface MetricsSummary {
