@@ -6,7 +6,7 @@ import type { Scene } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 const SSR_BASE =
-  process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 const PUBLIC_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 async function getScenes(): Promise<Scene[] | null> {

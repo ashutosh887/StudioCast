@@ -7,14 +7,12 @@ import { brand, share } from "@/content/copy";
 import type { Scene } from "@/lib/types";
 import ScenePlayer from "./ScenePlayer";
 
-// SSR fetches the API server-to-server; the browser loads audio/cover from the
-// public URL. In prod set API_INTERNAL_URL to the backend's internal address.
 const SSR_BASE =
-  process.env.API_INTERNAL_URL ??
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  process.env.API_INTERNAL_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
   "http://localhost:8000";
 const PUBLIC_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 
 type SceneResult =
   | { status: "ok"; scene: Scene }

@@ -10,12 +10,6 @@ import { clearToken, getDashboard, updateRole } from "@/lib/auth";
 import type { DashboardData, Role } from "@/lib/types";
 import { EYEBROW } from "./panels";
 
-/**
- * The authenticated shell: sidebar, its own account header, and one fetch of GET /dashboard shared
- * with every section through context, so switching sections never refetches. A 401 or 403 here means
- * the token is stale, which an App restart causes routinely, so it signs out instead of reporting an
- * outage.
- */
 const SECTIONS = [
   { href: "/dashboard", label: "Overview", hint: "what you have published" },
   { href: "/dashboard/scenes", label: "Scenes", hint: "every scene, with its verdict" },
