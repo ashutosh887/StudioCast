@@ -4,6 +4,14 @@ bundle:
 workspace:
   host: https://dbc-356a1c68-62fb.cloud.databricks.com
 
+# Sync honours .gitignore, so the gitignored demo WAVs never reached the App and every cached scene
+# 404'd on audio while the rest of the page looked fine. Deploy regenerates them first.
+sync:
+  include:
+    - api/cache/renders/*.wav
+  exclude:
+    - web/**
+
 variables:
   catalog:
     description: Unity Catalog catalog that holds the QC flywheel tables

@@ -47,6 +47,12 @@ jobs:
         if: steps.guard.outputs.ready == 'true'
         run: databricks bundle deployment bind studiocast_api studiocast-api -t dev --auto-approve || true
 
+      # The cached scenes' audio is gitignored, so without this the hosted demo plays nothing.
+      # stdlib only, so no dependency install and no measurable cost to deploy time.
+      - name: Rebuild the demo audio the App serves
+        if: steps.guard.outputs.ready == 'true'
+        run: python3 api/scripts/gen_renders.py --verify
+
       - name: Upload the bundle
         if: steps.guard.outputs.ready == 'true'
         run: databricks bundle deploy -t dev
@@ -67,3 +73,9 @@ jobs:
             "https://studiocast-api-7474657451186636.aws.databricksapps.com/health")
           echo "health: $CODE $(cat /tmp/health.json)"
           test "$CODE" = "200"
+          # A healthy App that serves no audio still fails the demo, so assert a cached render too.
+          AUDIO=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $TOKEN" \
+            "https://studiocast-api-7474657451186636.aws.databricksapps.com/renders/speckled-band.wav")
+          echo "speckled-band.wav: $AUDIO"
+          test "$AUDIO" = "200"
