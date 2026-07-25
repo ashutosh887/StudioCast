@@ -1,9 +1,12 @@
 import json
+import logging
 import time
 from functools import lru_cache
 from pathlib import Path
 
 from config import get_settings
+
+logger = logging.getLogger("studiocast.db")
 
 BASE = Path(__file__).resolve().parent
 
@@ -78,6 +81,27 @@ class SQLiteBackend:
             self._db = db
             self._loop = loop
         return self._db
+
+    async def close(self) -> None:
+        """Release the pooled connection on shutdown.
+
+        aiosqlite runs its connection on a non-daemon thread, so without this the process
+        lingers after the server stops (port stays bound, Ctrl-C appears to hang). Only closes
+        a connection owned by the *current* loop: awaiting close() on a connection bound to an
+        already-closed loop would hang, which is strictly worse than letting it be reclaimed.
+        """
+        import asyncio
+
+        if self._db is None:
+            return
+        try:
+            if self._loop is asyncio.get_running_loop():
+                await self._db.close()
+        except Exception:
+            logger.exception("failed to close the SQLite connection cleanly")
+        finally:
+            self._db = None
+            self._loop = None
 
     async def clear_pipeline_events(self, render_id: str) -> None:
         db = await self._conn()
@@ -208,8 +232,15 @@ class MongoBackend:
     def __init__(self, uri: str) -> None:
         from pymongo import AsyncMongoClient
 
-        self.db = AsyncMongoClient(uri).get_database("studiocast")
+        self._client = AsyncMongoClient(uri)
+        self.db = self._client.get_database("studiocast")
         self._indexed = False
+
+    async def close(self) -> None:
+        try:
+            await self._client.close()
+        except Exception:
+            logger.exception("failed to close the Mongo client cleanly")
 
     async def _ensure(self) -> None:
         if self._indexed:

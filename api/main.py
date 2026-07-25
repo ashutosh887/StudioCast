@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import tempfile
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,7 +44,20 @@ logger = logging.getLogger("studiocast.api")
 
 settings = get_settings()
 
-app = FastAPI(title="StudioCast API")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Close the operational store on shutdown.
+
+    Without this the DB connection thread outlives the server: Ctrl-C looks like it hangs and
+    the port stays bound — a bad surprise between rehearsals.
+    """
+    yield
+    close = getattr(get_db(), "close", None)
+    if close:
+        await close()
+
+
+app = FastAPI(title="StudioCast API", lifespan=lifespan)
 
 _origins = [settings.public_base_url]
 if not settings.demo_mode:
