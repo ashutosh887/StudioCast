@@ -10,6 +10,9 @@ env:
   # build. The ducked mix, the LUFS badge and mp3 export all work here as a result.
   - name: DB_BACKEND
     value: "sqlite"
+  # Only used to build the CORS allow-list. A Databricks App's URL is not known until the first
+  # deploy, so replace this with it afterwards or the browser origin is refused. Share links are
+  # relative and unaffected.
   - name: PUBLIC_BASE_URL
     value: "http://localhost:3000"
   # To run the operational store on Databricks Lakebase instead, set DB_BACKEND=lakebase and

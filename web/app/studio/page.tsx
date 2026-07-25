@@ -639,8 +639,9 @@ function Stage3Signals({ report }: { report: QCReport }) {
             ))}
           </div>
           <p className="text-[11px] text-zinc-400">
-            Casting consistency verified offline; Resemblyzer cosine across each
-            character&apos;s rendered lines on event day.
+            Casting presence is what&apos;s verified here — every speaking character
+            cast to one voice. The Resemblyzer cosine stays null until its weights
+            are installed, rather than being estimated.
           </p>
         </div>
       )}
@@ -663,8 +664,8 @@ function Stage3Signals({ report }: { report: QCReport }) {
             ))}
           </div>
           <p className="text-[11px] text-zinc-400">
-            Seeded from a proper-noun lexicon; corrections feed back from the
-            WhisperX transcript diff live.
+            Seeded from a proper-noun lexicon. Corrections feed back from the
+            transcript diff wherever WhisperX weights are present.
           </p>
         </div>
       )}

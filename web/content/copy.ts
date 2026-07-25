@@ -38,10 +38,11 @@ export const stages = [
 export const modelRoles = [
   { model: "GPT-5.6 (Sol)", role: "Director and story critic; reads the chapter, writes the PerformanceScript." },
   { model: "gpt-audio", role: "Audio emotion judge; one leg of the QC dual path." },
-  { model: "emotion2vec / wav2vec2 SER", role: "Acoustic emotion; the non-LLM leg of the QC dual path." },
+  { model: "Prosody arousal proxy", role: "Acoustic emotion; the non-LLM leg of the QC dual path. Reads loudness, energy range and F0 variability straight from the PCM — no weights, so it always runs." },
+  { model: "emotion2vec / wav2vec2 SER", role: "Upgrades that acoustic leg to a trained model where the weights are installed. Not present in this build, so the proxy carries it — every line records which rung read it." },
   { model: "ElevenLabs Eleven v3", role: "Multi-speaker dialogue render." },
-  { model: "whisper / WhisperX (local)", role: "Transcription and word-level alignment for the round-trip diff." },
-  { model: "Resemblyzer", role: "Voice consistency and character-distinctiveness checks." },
+  { model: "whisper / WhisperX (local)", role: "Transcription and word-level alignment for the round-trip diff. Requires local weights; without them the transcript check reports nothing rather than assuming a match." },
+  { model: "Resemblyzer", role: "Voice consistency and character-distinctiveness cosine. Casting presence is verified today; the cosine stays null until the weights are installed rather than being estimated." },
 ] as const;
 
 export const modelHonesty =
