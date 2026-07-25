@@ -3,8 +3,11 @@
 -- questions: qc_events is one row per check (what a quality model trains on), qc_renders is one
 -- row per render (what a catalog dashboard reads).
 --
--- Idempotent by design: COPY INTO tracks which files it has already loaded, so re-running after
--- another export drop adds only the new files.
+-- Re-running this script against an unchanged Volume is a no-op: COPY INTO dedupes by filename.
+-- It is NOT safe to stage a second export pair on top of the first. export_parquet writes a full
+-- snapshot under a unique timestamped filename, so a new pair is a new filename and COPY INTO
+-- loads every row again on top of the rows already there. Delete the Volume's contents before
+-- staging a fresh pair.
 --
 -- Parameters expected: ${catalog}, ${schema}, ${volume}
 
