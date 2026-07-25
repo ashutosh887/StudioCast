@@ -378,3 +378,62 @@ def test_direct_live_path_casts_and_locks_voice(client, monkeypatch):
     assert result["characters"][0]["voice_id"] == "live_voice_marker"
     locked = client.get("/voices", params={"project_id": "live-proj"}).json()
     assert locked.get("Keeper") == "live_voice_marker", "live cast must persist through voice-lock"
+
+
+def _hero_clip(name):
+    from cache import RENDERS_DIR
+
+    return (RENDERS_DIR / name).read_bytes()
+
+
+def test_prosody_hears_the_flat_line_as_flat():
+    """The 'delivered flat' critique must be acoustically TRUE of the asset, not asserted.
+
+    This is the honesty guardrail behind beat 3: there is no hardcoded 'always flag l3'
+    detector, so the flat clip has to measure flatter than the directed one.
+    """
+    import prosody
+
+    flat = prosody.features(_hero_clip("speckled-band-l3-flat.wav"))
+    directed = prosody.features(_hero_clip("speckled-band-l3-directed.wav"))
+
+    assert prosody.measured_band(flat) == "low"
+    assert prosody.measured_band(directed) == "high"
+    assert directed["arousal"] > flat["arousal"] + 0.25, "flat vs directed must separate with margin"
+    assert directed["f0_cv"] > flat["f0_cv"], "the directed take must carry more pitch movement"
+
+
+def test_prosody_acoustic_leg_is_precision_first():
+    import prosody
+
+    flat, directed = _hero_clip("speckled-band-l3-flat.wav"), _hero_clip("speckled-band-l3-directed.wav")
+
+    # High-arousal direction delivered flat is the one case that disagrees.
+    assert prosody.acoustic_leg("surprise", flat)[0] == "neutral"
+    # Band-consistent deliveries agree; we never claim within-band discrimination.
+    assert prosody.acoustic_leg("surprise", directed)[0] == "surprise"
+    # A quiet line delivered energetically must NOT invent an emotion.
+    assert prosody.acoustic_leg("sad", directed)[0] == "sad"
+    assert prosody.acoustic_leg("neutral", flat)[0] == "neutral"
+
+
+def test_acoustic_leg_stays_acoustic_without_ser_weights():
+    """Without SER weights the acoustic leg must fall to prosody, NOT to the text proxy —
+    otherwise both 'independent' paths would be the same text classifier."""
+    import asyncio
+
+    import qc_live
+
+    label, basis, arousal = asyncio.run(
+        qc_live._acoustic_leg("surprise", "She said nothing at all.", _hero_clip("speckled-band-l3-flat.wav"), None)
+    )
+    assert basis == "prosody" and label == "neutral"
+    assert arousal is not None and 0.0 <= arousal <= 1.0
+
+
+def test_cached_reports_make_no_measurement_claim(client):
+    _, report = run_stage(client, "qc", {"text": HERO})
+    for check in report["line_checks"]:
+        assert check["ser_basis"] is None and check["arousal"] is None, (
+            "a cached report must not claim a measurement it did not take"
+        )

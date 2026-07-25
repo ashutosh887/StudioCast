@@ -12,6 +12,7 @@ rule) is exercised offline.
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import wave
@@ -19,6 +20,7 @@ import wave
 import asr
 import audiomix
 import emo
+import prosody
 import ser
 import tts
 from cache import RENDERS_DIR, key
@@ -62,18 +64,34 @@ async def render_scene(script: dict, text_key: str) -> dict | None:
     return {"render": mixed.split("/")[-1], "duration_s": rendered["duration_s"], "timeline": rendered["timeline"]}
 
 
-async def _emotion_pair(directed: str, text: str, segment: bytes | None, seg_path: str | None) -> tuple[str, str]:
+async def _acoustic_leg(directed: str, text: str, segment: bytes | None, seg_path: str | None) -> tuple[str, str, float | None]:
+    """Acoustic leg, best available: local SER model -> prosody proxy -> text proxy.
+
+    The prosody rung matters: without it, a machine with no SER weights fell back to the same
+    text classifier the audio-LLM leg uses, collapsing the two paths into one. `prosody` needs
+    no weights and no network, so the leg stays genuinely acoustic offline.
+    """
+    if seg_path and ser.available():
+        try:
+            return await ser.acoustic_emotion(seg_path), "model", None
+        except Exception:
+            logger.exception("acoustic SER failed; falling back to the prosody proxy")
+    if segment:
+        try:
+            label, feats = await asyncio.to_thread(prosody.acoustic_leg, directed, segment)
+            return label, "prosody", feats["arousal"]
+        except Exception:
+            logger.exception("prosody proxy failed; using text proxy")
+    return emo.classify(text)[0], "text", None
+
+
+async def _audiollm_leg(text: str, segment: bytes | None) -> tuple[str, str]:
     try:
-        acoustic = await ser.acoustic_emotion(seg_path) if (seg_path and ser.available()) else emo.classify(text)[0]
-    except Exception:
-        logger.exception("acoustic SER failed; using text proxy")
-        acoustic = emo.classify(text)[0]
-    try:
-        audiollm = await ser.audiollm_emotion(segment) if (segment and __import__("llm").available()) else emo.classify(text)[0]
+        if segment and __import__("llm").available():
+            return await ser.audiollm_emotion(segment), "audio_llm"
     except Exception:
         logger.exception("audio-LLM emotion failed; using text proxy")
-        audiollm = emo.classify(text)[0]
-    return acoustic, audiollm
+    return emo.classify(text)[0], "text"
 
 
 async def live_qc(script: dict, render_meta: dict) -> dict:
@@ -125,7 +143,10 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
             fd.close()
             seg_path = fd.name
         try:
-            acoustic, audiollm = await _emotion_pair(directed, line["text"], seg_bytes, seg_path)
+            (acoustic, ser_basis, arousal), (audiollm, audiollm_basis) = await asyncio.gather(
+                _acoustic_leg(directed, line["text"], seg_bytes, seg_path),
+                _audiollm_leg(line["text"], seg_bytes),
+            )
         finally:
             if seg_path:
                 _P(seg_path).unlink(missing_ok=True)
@@ -137,10 +158,21 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
                 directed_emotion=directed, detected_emotion=verdict["detected_emotion"],
                 ser_emotion=acoustic, audiollm_emotion=audiollm,
                 emotion_agreement=verdict["emotion_agreement"], wpm=wpm,
+                ser_basis=ser_basis, audiollm_basis=audiollm_basis, arousal=arousal,
             )
         )
         if verdict["should_flag"]:
-            flags.append(QCFlag(line_id=tl["line_id"], type="emotion", detail=f"Directed {directed}; both paths heard {acoustic}.", severity="medium"))
+            # Say which legs disagreed and how they listened — a text-proxy leg must never be
+            # reported as if it had heard the audio.
+            heard = {"model": "the SER model", "prosody": "the prosody proxy", "text": "a text proxy"}[ser_basis]
+            judged = "gpt-4o-audio" if audiollm_basis == "audio_llm" else "a text proxy"
+            flags.append(
+                QCFlag(
+                    line_id=tl["line_id"], type="emotion",
+                    detail=f"Directed {directed}; {heard} read {acoustic} and {judged} read {audiollm}.",
+                    severity="medium",
+                )
+            )
         elif not match:
             flags.append(QCFlag(line_id=tl["line_id"], type="mispronunciation", detail=f"Transcript drift (WER {line_wer}).", severity="medium"))
         elif not (WPM_LOW <= wpm <= WPM_HIGH):

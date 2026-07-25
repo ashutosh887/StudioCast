@@ -15,6 +15,13 @@ const REGION: Record<FlagKind, { fill: string; dot: string; label: string }> = {
   clean: { fill: "rgba(113,113,122,0.16)", dot: "bg-zinc-400", label: "Clean" },
 };
 
+const BASIS_LABEL: Record<string, string> = {
+  model: "SER model",
+  prosody: "prosody proxy",
+  text: "text proxy",
+  audio_llm: "gpt-4o-audio",
+};
+
 function fmt(s: number): string {
   const m = Math.floor(s / 60);
   const r = Math.floor(s % 60);
@@ -233,8 +240,15 @@ export default function QCPlayer({
           )}
           {activeCheck && (
             <p className="mt-1 font-mono text-[11px] text-zinc-400">
-              dual path — SER {activeCheck.ser_emotion} · audio-LLM{" "}
-              {activeCheck.audiollm_emotion}
+              dual path — SER {activeCheck.ser_emotion}
+              {activeCheck.ser_basis ? ` (${BASIS_LABEL[activeCheck.ser_basis]})` : ""} ·
+              audio-LLM {activeCheck.audiollm_emotion}
+              {activeCheck.audiollm_basis
+                ? ` (${BASIS_LABEL[activeCheck.audiollm_basis]})`
+                : ""}
+              {typeof activeCheck.arousal === "number"
+                ? ` · arousal ${activeCheck.arousal.toFixed(2)}`
+                : ""}
               {"  "}(flag only when both disagree with the direction)
             </p>
           )}

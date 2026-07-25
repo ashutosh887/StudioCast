@@ -142,6 +142,9 @@ export interface LineCheck {
   audiollm_emotion: string;
   emotion_agreement: boolean;
   wpm: number;
+  ser_basis?: "model" | "prosody" | "text" | null;
+  audiollm_basis?: "audio_llm" | "text" | null;
+  arousal?: number | null;
 }
 
 export interface VoicePair {
