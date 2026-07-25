@@ -10,7 +10,7 @@ Producer's release decision above Stage 3. Built for the Pocket FM "Zero to One"
 |---|---|
 | `api/` | FastAPI, Python 3.12, **uv**. Flat module layout — `pipeline.py` orchestrates, `producer.py` decides, `qc_live.py` / `ser.py` / `prosody.py` / `asr.py` measure, `db.py` fronts three backends. |
 | `web/` | Next.js 16, **pnpm**, Tailwind. `app/studio` is the demo surface. Read `web/AGENTS.md` first — this Next.js has breaking changes from what you remember. |
-| `api/cache/` | The offline demo. `manifest.json` is committed; `renders/*.wav` are gitignored and rebuilt by `scripts/gen_renders.py`. |
+| `api/cache/` | The offline demo. `manifest.json` is committed; `renders/*.wav` are gitignored and rebuilt by `scripts/gen_renders.py`. **They are real speech via `/usr/bin/say`** on darwin, with the old sine-tone path kept as the Linux CI fallback, because CI runs `--verify` on `ubuntu-latest`. Each line is pasted at its manifest `start_s`, so every timeline entry and both frame counts stay literally true and the manifest never needs editing. Whisper transcribes all seven lines back verbatim. |
 | `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views, CI grants). `databricks.yml` at the root is the asset bundle. |
 | `.github/workflows/` | `ci.yml` (tests + preflight + web build, no secrets) and `databricks.yml` (bundle validate always; deploy/ingest gated). |
 | `docs/` | Gitignored strategy dossiers — `DEMO.md`, `DECISIONS.md`, `KNOWLEDGE.md`, `todo.md`, `copy.md`. Read them before proposing anything; they carry decisions already made. |
@@ -119,11 +119,32 @@ Still unverified, because nothing has exercised them: the CPU/memory/disk limits
 version, whether egress to the model APIs is allowed, and whether the sandbox lets
 `imageio-ffmpeg`'s static binary execute. Don't restate guesses as facts.
 
-**Sign-in is closed.** `DEV_LOGIN_PASSWORD` being set makes `/auth/dev-login` accept exactly one
-account and reject every other email or a wrong password; leaving it empty keeps dev-login open, which
-is what local dev and the tests rely on. The hosted value is the Databricks secret
-`studiocast/dev_login_password`, referenced from `app.yaml` as `valueFrom: dev_login_password` against
-the `secret` app resource declared in `databricks.yml`. Never inline the password in either file.
+**Sign-in is Clerk.** The single seeded `admin@studiocast.vercel.app` dev-login account is gone.
+Instance `free-kodiak-67`, so `CLERK_JWT_ISSUER=https://free-kodiak-67.clerk.accounts.dev`; with that
+set, `api/auth.py` verifies the session JWT RS256 against the Clerk JWKS and `/auth/dev-login` answers
+403. The HS256 dev-token branch stays in the code because local dev and the tests rely on it, and
+`api/tests/conftest.py` blanks the issuer so the guardrail tests do not hit a live JWKS.
+
+The one non-obvious part: **a Clerk session token carries only `sub`.** Email, name and avatar are not
+claims, so `/auth/sync` takes them in the request body from Clerk's client-side user. The subject is
+still the verified claim; those are display fields only, and sync keeps a name the user set on the
+profile page rather than overwriting it from Clerk on every load.
+
+Verified end to end on 2026-07-25 by minting a real session token through the Clerk Backend API:
+`/auth/sync` and `/auth/me` both 200 with the identity populated, a rename through `PATCH /profile`
+persists, and a following sync does not clobber it. Test account `demo@studiocast.dev`. Clerk keys are
+set in Vercel for production, preview and development; `NEXT_PUBLIC_*` bakes at build time, so a key
+change needs a redeploy, not just an env edit.
+
+`web/proxy.ts` is load-bearing and easy to lose: Next.js 16 renamed the middleware convention, and
+without `clerkMiddleware()` there the session handshake silently does not work. It gates only
+`/dashboard(.*)`; `/studio`, `/explore` and `/scene` stay public because the demo path must never meet
+a login wall.
+
+**Still unproven:** JWKS verification from the Databricks App needs egress to `clerk.accounts.dev`,
+and sandbox egress is one of the open hosted-runtime unknowns. `app.yaml` carries the issuer, so the
+next deploy is what tests it. The `dev_login_password` secret resource stays declared in
+`databricks.yml` as the recovery path if that egress turns out to be blocked.
 
 The `studiocast-ci` service principal exists — Application ID `97e74af8-0a28-4e39-98d0-d87ac3d9cfc3`,
 which is also its OAuth client ID and its UC principal name. Entitlements `workspace-access` +
