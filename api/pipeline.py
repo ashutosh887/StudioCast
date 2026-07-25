@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 import arcs
+import audiomix
 import foreshadow
 import ipa
 import llm
@@ -10,6 +11,7 @@ import producer
 import qc_live
 import storage
 import tts
+import voice
 from cache import RENDERS_DIR, key, lookup
 from db import get_db
 
@@ -124,6 +126,27 @@ def _generic_qc(text: str = "") -> dict:
         voice_distinctiveness=[],
         pronunciation=ipa.guides(text) if text else [],
     ).model_dump()
+
+
+_LUFS_CACHE: dict[tuple[str, int], float | None] = {}
+
+
+async def _cached_lufs(render: str | None) -> float | None:
+    """Loudness of a cached scene, measured off the file rather than read from the fixture.
+
+    The manifest used to assert -16.2 / -16.4 LUFS while the renders it ships measure about -28,
+    which put a broadcast-ready badge on audio 12 dB away from it. A fixture may carry a figure
+    only if the file backing it does, so the number now comes from ffmpeg every time and is None
+    when there is no ffmpeg to ask."""
+    if not render:
+        return None
+    path = RENDERS_DIR / render
+    if not path.exists():
+        return None
+    slot = (render, path.stat().st_mtime_ns)
+    if slot not in _LUFS_CACHE:
+        _LUFS_CACHE[slot] = await audiomix.measure_lufs(str(path))
+    return _LUFS_CACHE[slot]
 
 
 def _planned_source(entry: dict | None) -> str:
@@ -358,6 +381,12 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
     await asyncio.sleep(STEP)
     if entry:
         report = QCReport(**entry["qc"]).model_dump()
+        report["lufs"] = await _cached_lufs(report.get("render"))
+        report["voice_distinctiveness"] = await asyncio.to_thread(
+            voice.distinctiveness,
+            str(RENDERS_DIR / report["render"]) if report.get("render") else None,
+            report.get("timeline") or [],
+        )
     elif qc_live.can_render() and qc_live.can_check():
         report = await _live_qc_run(text, script_job_id)
     else:

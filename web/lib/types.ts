@@ -159,7 +159,9 @@ export interface LineCheck {
 
 export interface VoicePair {
   pair: string;
-  cosine: number;
+  cosine: number | null;
+  f0_separation_hz: number | null;
+  basis: "prosody" | null;
   distinct: boolean;
 }
 

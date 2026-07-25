@@ -783,7 +783,7 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
         >
           {measuredLufs === null
             ? "loudness not measured"
-            : `${measuredLufs} LUFS${broadcastReady ? " · broadcast-ready ✓" : ""}`}
+            : `${measuredLufs} LUFS${broadcastReady ? " · broadcast-ready ✓" : " · under the -16 target"}`}
         </Badge>
       </div>
 
@@ -813,10 +813,18 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
                   v.distinct ? "border-agreed/40 text-agreed" : "border-held/45 text-held"
                 }`}
               >
-                {v.pair} · {v.cosine} cosine · {v.distinct ? "distinct ✓" : "too similar"}
+                {v.pair} ·{" "}
+                {v.f0_separation_hz !== null
+                  ? `${v.f0_separation_hz} Hz apart`
+                  : "separation not measured"}{" "}
+                · {v.distinct ? "distinct ✓" : "too similar"}
               </Badge>
             ))}
           </div>
+          <p className={NOTE}>
+            Mean pitch per speaker, read off the render. An embedding cosine needs weights this
+            build does not carry, so the separation is reported in Hz rather than as one.
+          </p>
         </div>
       )}
 

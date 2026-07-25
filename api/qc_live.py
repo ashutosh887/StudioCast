@@ -240,5 +240,6 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
         sfx_matches=sfxmatch.match(script.get("sfx_cues") or []),
         music_matches=music.match(script.get("music_cues") or []),
         voice_consistency=voice.consistency(script),
+        voice_distinctiveness=voice.distinctiveness(render_path, timeline),
         pronunciation=ipa.guides(script_text),
     ).model_dump()

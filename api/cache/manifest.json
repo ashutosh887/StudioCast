@@ -175,7 +175,6 @@
             "l3"
           ]
         },
-        "lufs": -16.2,
         "render": "speckled-band.wav",
         "duration_s": 11.5,
         "timeline": [
@@ -207,13 +206,7 @@
           "flat_render": "speckled-band-l3-flat.wav",
           "directed_render": "speckled-band-l3-directed.wav"
         },
-        "voice_distinctiveness": [
-          {
-            "pair": "Helen ↔ Holmes",
-            "cosine": 0.41,
-            "distinct": true
-          }
-        ],
+        "voice_distinctiveness": [],
         "sfx_matches": [
           {
             "after_line_id": "l1",
@@ -460,7 +453,6 @@
             "l1"
           ]
         },
-        "lufs": -16.4,
         "render": "red-headed-league.wav",
         "duration_s": 14.2,
         "timeline": [
@@ -494,23 +486,7 @@
           }
         ],
         "ab_demo": null,
-        "voice_distinctiveness": [
-          {
-            "pair": "Watson ↔ Merryweather",
-            "cosine": 0.46,
-            "distinct": true
-          },
-          {
-            "pair": "Watson ↔ Holmes",
-            "cosine": 0.38,
-            "distinct": true
-          },
-          {
-            "pair": "Merryweather ↔ Holmes",
-            "cosine": 0.44,
-            "distinct": true
-          }
-        ],
+        "voice_distinctiveness": [],
         "sfx_matches": [
           {
             "after_line_id": "l2",

@@ -126,7 +126,10 @@ class LineCheck(Strict):
 
 class VoicePair(Strict):
     pair: str
-    cosine: float = Field(ge=-1.0, le=1.0)  # cosine similarity is [-1,1]; clamping to 0 would fabricate the metric
+    # Must stay nullable: an embedding cosine needs weights this repo does not carry.
+    cosine: float | None = Field(default=None, ge=-1.0, le=1.0)
+    f0_separation_hz: float | None = None
+    basis: Literal["prosody"] | None = None
     distinct: bool
 
 

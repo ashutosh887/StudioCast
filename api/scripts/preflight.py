@@ -304,7 +304,35 @@ def main() -> int:
                         f"cached line {c['line_id']} asserts {field}={c[field]!r} — a fixture must "
                         "not claim a measurement no model took"
                     )
+        for name, entry in manifest["entries"].items():
+            qc = entry.get("qc") or {}
+            assert qc.get("lufs") is None, (
+                f"cached scene {name} asserts a loudness figure — loudness is measured off the "
+                "render at request time, never carried in the fixture"
+            )
+            assert not qc.get("voice_distinctiveness"), (
+                f"cached scene {name} asserts voice pairs — separation is measured off the render "
+                "at request time, and an embedding cosine is never fabricated"
+            )
         return f"no basis or arousal asserted across {lines} cached lines"
+
+    @check("reported loudness matches the file it describes")
+    def _():
+        import audiomix
+        import pipeline
+
+        if not audiomix.available():
+            return "skipped: no ffmpeg to measure with"
+        seen = []
+        for entry in manifest["entries"].values():
+            render = (entry.get("qc") or {}).get("render")
+            if not render:
+                continue
+            reported = asyncio.run(pipeline._cached_lufs(render))
+            measured = asyncio.run(audiomix.measure_lufs(str(RENDERS_DIR / render)))
+            assert reported == measured, f"reported {reported} but {render} measures {measured}"
+            seen.append(f"{render} {measured}")
+        return " · ".join(seen)
 
     @check("dual-path rule is flag-only-when-both-disagree")
     def _():

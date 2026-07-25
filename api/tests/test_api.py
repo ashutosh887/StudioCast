@@ -1,3 +1,4 @@
+import asyncio
 import os
 import json
 import time
@@ -109,6 +110,28 @@ def test_qc_holds_uncached_text_when_there_is_no_render_to_measure(client):
     assert report.line_checks == [], "a line check would assert a measurement that never happened"
     assert result["producer"]["decision"] == "hold"
     assert result["producer"]["source"] == "policy", "an unmeasured render is not sent to the model"
+
+
+def test_cached_loudness_is_measured_off_the_render_not_carried_in_the_fixture(client):
+    """The cached scenes used to assert -16.2 / -16.4 LUFS while shipping renders near -28.
+
+    That put a "broadcast-ready" badge on audio 12 dB away from the figure. The manifest now
+    carries no loudness at all and the number is measured per request, so it can only ever be
+    what the file actually is, or None when there is no ffmpeg to ask.
+    """
+    import audiomix
+    from cache import RENDERS_DIR, load_manifest
+
+    for entry in load_manifest()["entries"].values():
+        assert (entry.get("qc") or {}).get("lufs") is None, "fixture must not assert a loudness"
+
+    _, result = run_stage(client, "qc", {"text": HERO})
+    report = QCReport(**result)
+    if not audiomix.available():
+        assert report.lufs is None
+        return
+    measured = asyncio.run(audiomix.measure_lufs(str(RENDERS_DIR / report.render)))
+    assert report.lufs == measured, f"reported {report.lufs}, file measures {measured}"
 
 
 def test_qc_hero_stage3_stretch(client):
