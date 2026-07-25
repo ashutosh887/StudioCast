@@ -131,7 +131,7 @@ function ABButton({
       <span
         aria-hidden="true"
         className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
-          flagged ? "bg-held text-white" : "bg-agreed text-white"
+          flagged ? "bg-held text-background" : "bg-agreed text-background"
         }`}
       >
         {active ? <Pause className="size-3" /> : <Play className="size-3" />}

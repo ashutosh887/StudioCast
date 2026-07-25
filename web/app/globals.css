@@ -43,6 +43,7 @@
   --ring: #d1111e;
 
   --held: #d1111e;
+  --agreed: #6900d1;
 
   --panel: #0b0b0b;
   --panel-raised: #161616;
@@ -76,6 +77,7 @@
     --ring: #fa2937;
 
     --held: #fa2937;
+    --agreed: #c58aff;
 
     --panel: #121212;
     --panel-raised: #1c1c1c;
@@ -104,6 +106,7 @@
   --color-ring: var(--ring);
 
   --color-held: var(--held);
+  --color-agreed: var(--agreed);
 
   --color-panel: var(--panel);
   --color-panel-raised: var(--panel-raised);

@@ -211,7 +211,7 @@ export default function QCPlayer({
       </figcaption>
 
       {failed && (
-        <p className={`${PANEL_READOUT} border-b border-panel-rule px-5 py-2.5 text-panel-held`}>
+        <p className={`${PANEL_READOUT} border-b border-panel-rule px-5 py-2.5 text-panel-held-ink`}>
           could not load render. Check the API is serving /renders.
         </p>
       )}
@@ -275,7 +275,7 @@ export default function QCPlayer({
                 directed {activeCheck.directed_emotion} / heard{" "}
                 <span
                   className={
-                    activeCheck.emotion_agreement ? "text-panel-agreed" : "text-panel-held"
+                    activeCheck.emotion_agreement ? "text-panel-agreed" : "text-panel-held-ink"
                   }
                 >
                   {activeCheck.detected_emotion}
@@ -307,7 +307,7 @@ export default function QCPlayer({
 
           {activeFlag && (
             <div className="flex flex-col gap-1.5 border-l-2 border-panel-held bg-panel-held/[0.08] px-3.5 py-2.5">
-              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-panel-held">
+              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-panel-held-ink">
                 {activeFlag.severity} · {activeFlag.type}
               </span>
               <p className="text-[0.8125rem] leading-relaxed text-panel-ink/85">
@@ -321,14 +321,14 @@ export default function QCPlayer({
               onClick={() => regen(activeFlag.line_id)}
               disabled={regenBusy}
               size="sm"
-              className="h-8 w-fit rounded-full bg-panel-held px-3.5 text-white hover:bg-panel-held/85"
+              className="h-8 w-fit rounded-full bg-panel-held px-3.5 text-panel hover:bg-panel-held/85"
             >
               {regenBusy ? "Regenerating…" : "Regenerate this line"}
             </Button>
           )}
 
           {regenErr && (
-            <p className={`${PANEL_READOUT} text-panel-held`}>{regenErr}</p>
+            <p className={`${PANEL_READOUT} text-panel-held-ink`}>{regenErr}</p>
           )}
 
           {active &&

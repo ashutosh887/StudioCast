@@ -86,7 +86,7 @@ export default async function ScenePage({
   const result = await getScene(id);
   if (result.status === "notfound") notFound();
   if (result.status === "error") {
-    // Transient upstream failure — surface a 5xx (retryable), never a cached 404.
+    // Transient upstream failure: surface a retryable 5xx, never a cached 404.
     throw new Error("scene temporarily unavailable");
   }
   const scene = result.scene;

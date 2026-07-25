@@ -57,7 +57,7 @@ export default function ScenePlayer({ audioUrl }: { audioUrl: string }) {
         <div ref={containerRef} className="w-full" />
       </div>
       {failed && (
-        <p className="font-mono text-[11px] tracking-[0.03em] text-panel-held">
+        <p className="font-mono text-[11px] tracking-[0.03em] text-panel-held-ink">
           This render couldn&apos;t be loaded.
         </p>
       )}
