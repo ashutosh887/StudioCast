@@ -1,22 +1,4 @@
-"""Dual-path emotion seam — Stage 3 QC.
-
-Two independent emotion readings of the rendered line:
-- `acoustic_emotion` — a LOCAL SER model (emotion2vec / wav2vec2-IEMOCAP), gated on the
-  backend being importable (no key, runs on the Mac).
-- `audiollm_emotion` — OpenAI's audio model, `openai_audio_model` (default `gpt-audio`).
-  This is the ONLY LLM in Stage-3 QC; GPT-5.6 is the director/critic and is NEVER the
-  audio critic (guardrail).
-
-`reconcile()` is pure and encodes the locked rule (DECISIONS #10): flag a line ONLY when
-BOTH paths disagree with the directed emotion — one agreeing path clears it. The offline
-fallback for either path is `emo.py` over the line text (a text proxy, honestly labelled).
-
-`gpt-4o-audio-preview` was the planned id and returns 404 on this account; `gpt-audio-1.5`
-answers this one-word task with intermittent 500s. Confirm the id against `/v1/models` before
-changing it — an unreachable audio model silently costs the leg its audio basis.
-
-EVENT-DAY (confirm on the machine): the SER loader + its label set mapping.
-"""
+"""Dual-path emotion seam for Stage 3. `reconcile()` flags a line only when both paths disagree with the direction."""
 
 from __future__ import annotations
 

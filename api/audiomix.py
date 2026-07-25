@@ -1,25 +1,4 @@
-"""ffmpeg mix + loudness seam — Stage 2/3.
-
-Mixes the dialogue spine with a ducked CC0 music bed and SFX, and measures integrated
-LUFS. With no ffmpeg, `mix` returns the dialogue unchanged and `measure_lufs` returns None.
-
-`binary()` is the single resolution point for the whole codebase (`/export` uses it too), and
-it exists because a deployed runtime cannot be told to `brew install`. Order:
-
-  1. `FFMPEG_BINARY` / `ffmpeg_binary` in `.env` — an explicit path wins, so an operator can pin
-     a specific build. Both are read, because pydantic-settings parses `.env` without ever
-     populating `os.environ`, so an env-only lookup would silently ignore the `.env` key.
-  2. the system binary on PATH — a developer machine's Homebrew/apt ffmpeg.
-  3. `imageio_ffmpeg`'s bundled static build — a pip wheel, so `requirements.txt` alone gives
-     Databricks Apps a real ffmpeg with no apt, no image and no root. Verified to carry
-     loudnorm, sidechaincompress, amix, aloop and libmp3lame, which is everything we call.
-
-That makes the hosted path full-fidelity rather than degraded, while the degrade-to-WAV
-branches stay in place for a runtime where even the wheel is absent.
-
-EVENT-DAY: drop the freesound CC0 beds/SFX into an assets dir and pass their paths; the
-filtergraph ducks the bed under speech (sidechaincompress, ~-15 LUFS target per todo).
-"""
+"""ffmpeg mix and loudness seam. `binary()` is the only ffmpeg resolution point in the codebase."""
 
 from __future__ import annotations
 
@@ -103,8 +82,7 @@ async def measure_lufs(path: str) -> float | None:
 
 
 async def mix(dialogue_path: str, out_path: str, *, music_bed: str | None = None, sfx: list[str] | None = None) -> str:
-    """Dialogue + ducked bed + SFX -> out_path. Falls back to the dialogue itself when
-    ffmpeg or the assets are absent (offline demo path)."""
+    """Dialogue + ducked bed + SFX -> out_path. Falls back to the dialogue itself without ffmpeg or assets."""
     sfx = [s for s in (sfx or []) if Path(s).exists()]
     bed = music_bed if (music_bed and Path(music_bed).exists()) else None
     if not available() or (not bed and not sfx):

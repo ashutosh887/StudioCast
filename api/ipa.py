@@ -22,9 +22,7 @@ def _terms(text: str) -> list[str]:
 
 
 def guides(text: str, line_id: str | None = None, limit: int = 4) -> list[dict]:
-    """Proper-noun pronunciation guidance: IPA + a plain phonetic respelling for
-    the terms most likely to be mispronounced. The offline lexicon is the seed of
-    the IPA feedback loop; event-day it takes corrections from the WhisperX diff."""
+    """Proper-noun IPA plus a plain respelling for the terms most likely to be mispronounced."""
     out: list[dict] = []
     for low in _terms(text)[:limit]:
         ipa, respell = DICTIONARY[low]

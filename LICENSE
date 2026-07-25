@@ -1,0 +1,56 @@
+StudioCast
+
+Copyright (c) 2026 Ashutosh Jha (@ashutosh887). All rights reserved.
+
+PROPRIETARY AND CONFIDENTIAL. THIS IS NOT OPEN SOURCE SOFTWARE.
+
+This source code is made visible for the sole purposes of evaluation, review, and
+demonstration, including judging of the Pocket FM "Zero to One" hackathon. Visibility
+of this repository does not grant a license to it.
+
+1. GRANT
+
+   You are granted a limited, non-exclusive, non-transferable, revocable permission to
+   view this source code and to run it locally for the sole purpose of evaluating it.
+
+   No other rights are granted. In particular, and without limiting the foregoing, you
+   are NOT permitted to:
+
+   a) copy, reproduce, or redistribute this software or any portion of it;
+   b) modify, adapt, translate, or create derivative works from it;
+   c) use it, in whole or in part, in any product, service, or codebase, whether
+      commercial or non-commercial;
+   d) sublicense, sell, rent, lease, or otherwise transfer any rights to it;
+   e) remove or alter this notice or any attribution contained in the software;
+   f) use it to train, fine-tune, or evaluate any machine learning model, or include it
+      in any dataset assembled for that purpose.
+
+2. RESERVATION OF RIGHTS
+
+   All rights not expressly granted above are reserved by the copyright holder. No
+   right or license is granted by implication, estoppel, or otherwise.
+
+3. THIRD-PARTY COMPONENTS
+
+   This software depends on third-party packages that are distributed under their own
+   licenses. Those licenses govern those components, and nothing in this license
+   modifies them. Public-domain source texts and CC0 audio assets used in the
+   evaluation and demo material remain under their own terms.
+
+4. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+5. LIMITATION OF LIABILITY
+
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT
+   OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+6. ENQUIRIES
+
+   For any use beyond the permission granted in Section 1, including commercial use,
+   licensing, or partnership, contact the copyright holder via
+   https://github.com/ashutosh887.

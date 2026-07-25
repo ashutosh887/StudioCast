@@ -312,9 +312,7 @@ class Scene(Strict):
 
 
 class MonthlyUsage(Strict):
-    """What the meter recorded this calendar month, which is not lifetime history: it holds only
-    signed-in actions taken since the usage table shipped, and `rendered_seconds` counts only the
-    publishes that carried a measured length."""
+    """What the meter recorded this calendar month, which is not lifetime history."""
 
     since: float
     events: int

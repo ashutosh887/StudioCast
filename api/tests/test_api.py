@@ -95,12 +95,7 @@ def test_qc_hero(client):
 
 
 def test_qc_holds_uncached_text_when_there_is_no_render_to_measure(client):
-    """Uncached text with no renderer measures nothing, and must therefore claim nothing.
-
-    This used to return publish with wer 0.0, 140 wpm, four "neutral" emotions and -16.0 LUFS for
-    audio that was never rendered, and the Producer quoted that LUFS back as its evidence. An
-    absence of flags is not a clean check.
-    """
+    """An absence of flags is not a clean check."""
     _, result = run_stage(client, "qc", {"text": NOVEL})
     report = QCReport(**result)
 
@@ -113,12 +108,7 @@ def test_qc_holds_uncached_text_when_there_is_no_render_to_measure(client):
 
 
 def test_cached_loudness_is_measured_off_the_render_not_carried_in_the_fixture(client):
-    """The cached scenes used to assert -16.2 / -16.4 LUFS while shipping renders near -28.
-
-    That put a "broadcast-ready" badge on audio 12 dB away from the figure. The manifest now
-    carries no loudness at all and the number is measured per request, so it can only ever be
-    what the file actually is, or None when there is no ffmpeg to ask.
-    """
+    """A fixture may carry a figure only if the file backing it does."""
     import audiomix
     from cache import RENDERS_DIR, load_manifest
 
@@ -198,12 +188,7 @@ def test_publish_share_cover_export(client):
 
 
 def test_ffmpeg_resolves_through_the_wheel_when_there_is_no_system_binary(monkeypatch):
-    """A deployed runtime cannot be told to brew install, so resolution must not stop at PATH.
-
-    Databricks Apps has no system ffmpeg and no apt; the bundled wheel is what makes the ducked
-    mix, the LUFS badge and mp3 export work there instead of degrading. This pins the order and
-    the degrade path, without depending on which rung this machine happens to have.
-    """
+    """A deployed runtime cannot be told to brew install, so resolution must not stop at PATH."""
     import shutil
 
     import audiomix
@@ -477,9 +462,9 @@ def test_direct_live_path_casts_and_locks_voice(client, monkeypatch):
 
 
 def test_cast_is_recast_onto_voices_the_account_can_actually_render(client, monkeypatch):
-    """An unconstrained Director invents voice_ids, and ElevenLabs 404s them — which used to drop
-    every live render to the local fallback silently. When a catalogue is known, casting is forced
-    into it, and the substitution is disclosed rather than passed off as the directed voice."""
+    """An unconstrained Director invents voice_ids, which used to drop every live render to the local fallback
+    silently.
+    """
     import llm
     import tts
 
@@ -507,8 +492,7 @@ def test_cast_is_recast_onto_voices_the_account_can_actually_render(client, monk
 
 
 def test_recast_keeps_one_distinct_voice_per_character():
-    """Voice distinctiveness is a Stage-3 check, so recasting must not collapse two characters
-    onto one voice — including when one character already holds the id another would be given."""
+    """Voice distinctiveness is a Stage-3 check, so recasting must not collapse two characters onto one voice."""
     import tts
 
     catalogue = [
@@ -539,11 +523,7 @@ def _hero_clip(name):
 
 
 def test_prosody_hears_the_flat_line_as_flat():
-    """The 'delivered flat' critique must be acoustically TRUE of the asset, not asserted.
-
-    This is the honesty guardrail behind beat 3: there is no hardcoded 'always flag l3'
-    detector, so the flat clip has to measure flatter than the directed one.
-    """
+    """The 'delivered flat' critique must be acoustically true of the asset, not asserted."""
     import prosody
 
     flat = prosody.features(_hero_clip("speckled-band-l3-flat.wav"))
@@ -570,8 +550,7 @@ def test_prosody_acoustic_leg_is_precision_first():
 
 
 def test_acoustic_leg_stays_acoustic_without_ser_weights():
-    """Without SER weights the acoustic leg must fall to prosody, NOT to the text proxy —
-    otherwise both 'independent' paths would be the same text classifier."""
+    """Otherwise both 'independent' paths would be the same text classifier."""
     import asyncio
 
     import qc_live
@@ -592,10 +571,8 @@ def test_cached_reports_make_no_measurement_claim(client):
 
 
 def test_backends_expose_the_same_interface():
-    """SQLite, Postgres/Lakebase and Mongo must stay interchangeable.
-
-    DB_BACKEND is a one-line switch, so a method added to one backend and forgotten in another
-    would only surface as a 500 in whichever environment runs it — most likely the deployed one.
+    """A method added to one backend and forgotten in another surfaces only as a 500 in whichever environment
+    runs it.
     """
     import inspect
 
@@ -658,11 +635,8 @@ def test_catalog_rollup_and_rollup_parquet(client):
 
 
 def test_repeat_export_does_not_crash_the_process():
-    """Two exports in one process used to segfault.
-
-    pyarrow was imported lazily inside the request handler, so its first initialisation happened
-    on a worker thread and a later export from a different thread killed the process. Importing it
-    at module load (main thread) is the fix; this asserts the import stays eager.
+    """pyarrow must stay a main-thread import: lazily imported on a worker thread, a later export from another
+    thread segfaults.
     """
     import sys
 
@@ -696,11 +670,7 @@ def test_render_scene_returns_none_when_no_renderer_exists():
 
 
 def test_dev_token_cannot_be_forged_with_the_published_secret(client, monkeypatch):
-    """The placeholder secret must not be a usable signing key.
-
-    app.yaml deploys with Clerk unconfigured, so if the shipped placeholder signed real tokens,
-    anyone who read the repo could mint one for any user id and own the dashboard.
-    """
+    """If the shipped placeholder signed real tokens, anyone who read the repo could mint one for any user id."""
     import jwt
 
     import auth
@@ -754,11 +724,7 @@ def test_expired_unsigned_and_incomplete_tokens_are_rejected():
 
 
 def test_two_subscribers_each_see_the_whole_stream():
-    """A single queue split events between subscribers; each must now get the full stage.
-
-    Matters for a hosted instance (two people watching) and in dev (a component re-mounting
-    resubscribes to the same job).
-    """
+    """A single queue split events between subscribers; each must now get the full stage."""
     import asyncio
 
     from jobs import Job, JobStore
@@ -898,10 +864,8 @@ def test_producer_blocks_a_defect_on_a_high_stakes_beat():
 
 
 def test_producer_overrules_the_rule_on_a_low_stakes_beat():
-    """The same defect must resolve differently when the beat is not carrying weight.
-
-    This is the judgement the fixed rule cannot make, and it has to come from the data — the only
-    thing that changes between this test and the one above is the beat's stakes.
+    """The same defect must resolve differently when the beat is not carrying weight, and it has to come from
+    the data.
     """
     import asyncio
 
@@ -938,13 +902,7 @@ def test_producer_never_claims_to_have_heard_the_audio():
 
 
 def test_the_two_cached_scenes_resolve_the_same_defect_differently(client):
-    """The demo moment, end to end through the real cache and the real pipeline.
-
-    Both scenes have exactly one flagged line and both make the rule say hold. The hero's
-    flagged line sits on the highest-tension beat and the Producer upholds the hold; the
-    second scene's sits on a transitional beat and the Producer overrules it. Nothing about
-    this contrast is stored in either fixture — it falls out of the analysed beats.
-    """
+    """The demo moment, end to end. Nothing about the contrast is stored in either fixture."""
     _, hero = run_stage(client, "qc", {"text": HERO})
     _, overrule = run_stage(client, "qc", {"text": OVERRULE})
 
@@ -997,11 +955,7 @@ def test_producer_decision_lands_in_the_flywheel_and_catalog(client):
 
 
 def test_publish_meters_usage_only_for_a_signed_in_user(client):
-    """The plan page may only show counts the API actually recorded.
-
-    The stage endpoints and an anonymous publish stay unauthenticated, so nothing is attributed to
-    them. A signed-in publish records exactly one event, carrying the length that was measured.
-    """
+    """The plan page may only show counts the API actually recorded."""
     import auth
 
     headers = {"Authorization": f"Bearer {auth.mint_dev_token('dev_meter', 'meter@example.com')}"}
@@ -1047,8 +1001,7 @@ def test_dev_login_records_a_sign_in(client):
 
 
 def test_all_access_window_opens_every_feature_and_closes_on_its_date():
-    """The launch window is the only switch. While it is open no plan gates anything; the day it
-    lapses the same call falls back to the plan matrix, so nothing else has to change."""
+    """The launch window is the only switch; the day it lapses the same call falls back to the plan matrix."""
     import datetime
 
     import entitlements

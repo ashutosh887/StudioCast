@@ -1,12 +1,4 @@
-"""WhisperX transcript-diff seam — Stage 3 (render -> word timestamps + WER/CER).
-
-Gated on the local backend being importable (WhisperX / faster-whisper run offline on
-the Mac — no key). `wer()` and `cer()` are pure and usable now; `transcribe()` activates
-once the weights are installed on the demo machine.
-
-EVENT-DAY (confirm on the machine): the exact WhisperX load/align call + model size.
-The offline QC path has no audio to transcribe, so it assumes transcript_match with wer=0.
-"""
+"""Transcript-diff seam for Stage 3: render to word timestamps plus WER/CER."""
 
 from __future__ import annotations
 

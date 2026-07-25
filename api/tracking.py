@@ -1,15 +1,4 @@
-"""MLflow experiment tracking — gated, additive, never on the demo path.
-
-The flywheel already lands in Delta as data. This is the other half of the story: the eval
-figures and each QC run logged as an MLflow run, so quality is tracked over time in the same
-place the model work lives rather than living only in a README table.
-
-Gated twice over: `mlflow` is detected by import and is deliberately absent from
-`pyproject.toml` (it is a heavy dependency the demo must not need), and every call is
-fire-and-forget — a tracking failure can never affect a QC verdict or a publish.
-
-Set `MLFLOW_TRACKING_URI=databricks` and `MLFLOW_EXPERIMENT` to point it at a workspace.
-"""
+"""MLflow tracking, gated and fire-and-forget. Never on the demo path, never able to affect a verdict."""
 
 from __future__ import annotations
 

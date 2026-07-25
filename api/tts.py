@@ -1,19 +1,4 @@
-"""ElevenLabs v3 render seam — Stage 2 (PerformanceScript -> audio).
-
-Gated exactly like `llm.py`: the live path fires only when `ELEVENLABS_API_KEY`
-is set AND `DEMO_MODE` is off. With no key the caller falls back to the cached /
-deterministically-generated render (`scripts/gen_renders.py`), so the offline demo
-is unchanged. Output is 16 kHz mono PCM, written straight to a stdlib WAV that drops
-into the existing `/renders` mount (206 range serving already verified) and
-wavesurfer without an mp3 decode step.
-
-EVENT-DAY (confirm before relying on it, same discipline as the OpenAI model id):
-verify the exact ElevenLabs Python SDK method + params in the dashboard/docs — the
-preferred path is ONE Text-to-Dialogue request for the whole <=2,000-char scene
-(DECISIONS #12); the per-line loop below is the documented single-voice fallback
-(PREP Spike-1 fallback). Music bed + SFX + ducking (ffmpeg `sidechaincompress`) are
-the adjacent mix step, not this module.
-"""
+"""ElevenLabs v3 render seam for Stage 2. Output is 16 kHz mono PCM, written straight to a stdlib WAV."""
 
 from __future__ import annotations
 
@@ -49,11 +34,9 @@ def _client():
 
 
 async def catalogue(timeout: float = 20.0) -> list[dict]:
-    """The voices this account may actually render with, newest fetch cached for the process.
-
-    Casting used to be whatever `voice_id` the Director invented, which ElevenLabs rejects —
-    and a free plan additionally refuses shared *library* voices (402 paid_plan_required), so
-    a well-known id like Rachel's fails too. Only ids returned here are safe to render."""
+    """The voices this account may actually render with, cached for the process. Only ids returned here are
+    safe to render.
+    """
     if not available():
         return []
     if _CATALOGUE:
@@ -71,12 +54,9 @@ async def catalogue(timeout: float = 20.0) -> list[dict]:
 
 
 def resolve_cast(characters: list[dict], available_voices: list[dict]) -> list[dict]:
-    """Force every character onto a renderable voice, keeping voices distinct per character
-    (voice distinctiveness is a Stage-3 check, so two characters must never share an id) and
-    deterministic in cast order so replaying a script casts identically.
-
-    A remap is disclosed in the rationale: the Director's reasoning described the voice it
-    asked for, and presenting it against a substituted voice would misattribute it."""
+    """Force every character onto a renderable voice, distinct per character and deterministic in cast order. A
+    remap is disclosed in the rationale rather than passed off as the directed voice.
+    """
     if not available_voices:
         return characters
     catalogue_by_id = {v["voice_id"]: v for v in available_voices}
@@ -117,9 +97,9 @@ async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3"
 
 
 async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4) -> dict:
-    """Render each line with its character's voice and concatenate to one 16 kHz mono
-    WAV at `out_path`. Returns {render, duration_s, timeline} for the QCReport/Scene.
-    Raises TTSUnavailable when not keyed so the caller can fall back offline."""
+    """Render each line with its character's voice into one 16 kHz mono WAV. Raises TTSUnavailable when not
+    keyed, so the caller can fall back offline.
+    """
     if not available():
         raise TTSUnavailable("ELEVENLABS_API_KEY unset or DEMO_MODE on")
 

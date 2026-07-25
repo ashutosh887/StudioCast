@@ -31,9 +31,9 @@ def _content(sentence: str) -> list[str]:
 
 
 def track(text: str, limit: int = 3) -> list[dict]:
-    """Heuristic setup->payoff tracker: distinctive content words planted early
-    that recur later read as paid-off threads; those that never return read as
-    open. A lexical approximation offline; the live Director grounds it event-day."""
+    """Heuristic setup->payoff tracker. Distinctive words planted early that recur later read as paid off;
+    those that never return read as open.
+    """
     sents = _sentences(text)
     if len(sents) < 2:
         return []

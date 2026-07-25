@@ -1,16 +1,4 @@
-"""Live Stage-3 orchestrator: render a script and quality-check the real audio.
-
-Wires the gated seams into one QCReport: render (`tts`, else `tts_local`) -> `audiomix` mix ->
-`asr` transcript-diff + dual-path emotion + LUFS. Every backend is independently gated and
-degrades one rung at a time rather than failing the stage; with none available the caller stays
-on the offline/cached path. GPT-5.6 never enters here (audio critic = gpt-audio + local SER).
-
-The acoustic leg degrades SER model -> `prosody` proxy -> text proxy, recording which rung it
-used so a text-derived reading is never presented as if it had heard the audio.
-
-Not runtime-verified without keys/weights/ffmpeg — but each call shape is checked against its
-installed SDK, and the pure logic is exercised offline.
-"""
+"""Live Stage-3 orchestrator: render a script and quality-check the real audio, recording the rung each leg used."""
 
 from __future__ import annotations
 
@@ -44,12 +32,9 @@ def can_render() -> bool:
 
 
 def can_check() -> bool:
-    """Rendered audio is always measurable, so the only real gate is having a render.
-
-    This used to require local WhisperX or SER weights, which meant a machine without them sent
-    fresh text to the offline stub even though `live_qc` measures real LUFS and real wpm from the
-    timeline and reads emotion via the prosody proxy — every leg recording the rung it used. The
-    weights raise the ceiling on the acoustic leg; they were never a precondition for measuring."""
+    """Rendered audio is always measurable, so the only real gate is having a render. Local weights raise the
+    ceiling on the acoustic leg; they are not required for one.
+    """
     return True
 
 
@@ -68,12 +53,8 @@ def _slice_wav(render_path: str, start_s: float, end_s: float) -> bytes:
 
 
 async def render_scene(script: dict, text_key: str) -> dict | None:
-    """Render -> ffmpeg mix. Returns {render, duration_s, timeline} or None if unrendered.
-
-    ElevenLabs first; a local model (Chatterbox/Kokoro) is the fallback so a fresh paste can
-    still be rendered with no network — that is what keeps the booth demo alive if the venue
-    wifi dies. Returns None only when neither renderer exists, and then the caller stays on the
-    cached/offline path.
+    """Render then mix. ElevenLabs first, a local model as fallback so a fresh paste survives a dead network.
+    None only when neither renderer exists.
     """
     if not can_render():
         return None
@@ -97,12 +78,9 @@ async def render_scene(script: dict, text_key: str) -> dict | None:
 
 
 def _mix_assets(script: dict) -> tuple[str | None, list[str]]:
-    """Resolve the Director's spotted cues to files in the CC0 bank.
-
-    The bank is a prep artifact, not code: with no `ASSETS_DIR` (or an empty one) this returns
-    nothing and `audiomix.mix` hands back the dialogue untouched. The matches are still reported —
-    they are lexical, and labelled as such — so the panels are honest either way. Wired and gated
-    rather than cut, so dropping the freesound files in is all that is needed to hear a bed."""
+    """Resolve spotted cues to files in the CC0 bank. With no ASSETS_DIR this returns nothing and the mix hands
+    back the dialogue untouched; matches are still reported, labelled lexical.
+    """
     root = get_settings().assets_dir
     if not root:
         return None, []
@@ -117,11 +95,8 @@ def _mix_assets(script: dict) -> tuple[str | None, list[str]]:
 
 
 async def _acoustic_leg(directed: str, text: str, segment: bytes | None, seg_path: str | None) -> tuple[str, str, float | None]:
-    """Acoustic leg, best available: local SER model -> prosody proxy -> text proxy.
-
-    The prosody rung matters: without it, a machine with no SER weights fell back to the same
-    text classifier the audio-LLM leg uses, collapsing the two paths into one. `prosody` needs
-    no weights and no network, so the leg stays genuinely acoustic offline.
+    """Acoustic leg, best available: SER model -> prosody proxy -> text proxy. The prosody rung is what keeps
+    the two paths independent offline.
     """
     if seg_path and ser.available():
         try:

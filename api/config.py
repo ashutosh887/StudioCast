@@ -1,11 +1,4 @@
-"""Settings for every seam. Empty is the working default throughout: a blank key degrades that
-stage to its offline path rather than failing it.
-
-Two fields are load-bearing beyond their names. `openai_audio_model` is the Stage-3 audio critic and
-the only model that hears audio, so it must never be set to `openai_model`: the Director cannot judge
-its own performance. `export_dir` is the analytical seam only, and the operational store stays
-sqlite/postgres/mongo, all three full-parity backends.
-"""
+"""Settings for every seam. Empty is the working default: a blank key degrades that stage to its offline path."""
 
 from functools import lru_cache
 

@@ -1,25 +1,4 @@
-"""The Producer — the release decision that sits above Stage 3.
-
-Stage 3 applies a fixed rule: a line is flagged when both emotion paths disagree with the
-direction, and any flag means hold. That rule cannot weigh a defect against what the beat is
-worth. A flat delivery on the cliffhanger is a different problem from a flat delivery on
-"he closed the door", and a rule that treats them alike either blocks releases it shouldn't or
-ships lines it shouldn't.
-
-So the Producer takes the same signals the rule saw — direction, the acoustic leg, the audio-LLM
-leg, WER, pacing, loudness — plus the Shadow Reader's read on what each beat is carrying, and
-returns a decision with its reasoning: publish, hold, or regenerate. When it lands somewhere the
-mechanical rule wouldn't, it says so and says why. That disagreement is the point: it is where a
-judgement is being made rather than a threshold matched.
-
-Honesty, because this is the layer most tempting to overclaim:
-  * The Producer reads MEASUREMENTS, never audio. The audio critics stay `ser` + gpt-audio.
-  * `confidence` is self-reported, not calibrated. We say so wherever it is shown.
-  * The decision never silently replaces the rule's verdict — both are returned, so a reviewer
-    sees the rule said hold and the Producer said publish, and can disagree with either.
-  * With no key it runs a deterministic policy over the same inputs, labelled `policy` rather
-    than dressed up as a model.
-"""
+"""The Producer: the release decision above Stage 3. Reads measurements, never audio, and never replaces the rule's verdict."""
 
 from __future__ import annotations
 
@@ -45,10 +24,8 @@ CLIFFHANGER_TAIL_BEATS = 1
 
 
 def beat_stakes(analysis: dict | None, line_index: int, line_count: int) -> tuple[str, str]:
-    """What the beat carrying this line is worth, from the Shadow Reader's own output.
-
-    Returns (stakes, why). Deterministic and derived, never guessed: tension comes from the
-    analysed beats and the cliffhanger is whatever the report already identified.
+    """What the beat carrying this line is worth, as (stakes, why). Derived from the analysed beats, never
+    guessed.
     """
     if not analysis or not analysis.get("beats"):
         return "unknown", "no story analysis was available for this scene"
@@ -105,10 +82,8 @@ def _evidence(report: dict, analysis: dict | None) -> dict:
 
 
 def _policy(evidence: dict) -> ProducerVerdict:
-    """Deterministic fallback with the same judgement the prompt asks for.
-
-    Regenerate what matters, release what does not, and be explicit when that departs from the
-    rule. This runs with no key, so the offline demo shows a real decision rather than a stub.
+    """Deterministic fallback making the same judgement the prompt asks for, so the offline demo shows a real
+    decision rather than a stub.
     """
     flagged = evidence["flagged_lines"]
     if not flagged:
@@ -183,10 +158,9 @@ def _policy(evidence: dict) -> ProducerVerdict:
 
 
 async def decide(report: dict, analysis: dict | None) -> ProducerVerdict:
-    """Produce the release decision. Falls back to the policy on any live failure.
-
-    An unmeasured render is decided by the policy alone: asking a model to weigh evidence that does
-    not exist invites it to narrate a measurement, which is the one thing this layer must never do.
+    """Produce the release decision, falling back to the policy on any live failure. An unmeasured render is
+    decided by policy alone, because asking a model to weigh absent evidence invites it to narrate a
+    measurement.
     """
     evidence = _evidence(report, analysis)
     if evidence["lufs"] is None and not report.get("line_checks"):

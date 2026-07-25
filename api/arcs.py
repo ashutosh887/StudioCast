@@ -51,9 +51,7 @@ def classify(valences: list[float]) -> tuple[str, float]:
 
 
 def consistency(valences: list[float], band: float = 0.15, samples: int = 20) -> dict:
-    """How stably the arc label holds under small valence perturbation — an
-    honest offline stand-in for the multi-sample self-consistency we run on the
-    live judge event-day. Deterministic (fixed perturbation basis, no RNG)."""
+    """How stably the arc label holds under small valence perturbation. Deterministic, no RNG."""
     base, fit = classify(valences)
     if len(valences) < 3 or samples <= 0:
         return {"arc": base, "fit": fit, "stability": 1.0, "samples": 0, "band": band}

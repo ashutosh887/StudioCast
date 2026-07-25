@@ -13,9 +13,7 @@ def _tokens(text: str) -> list[str]:
 
 
 def match(cues: list[dict]) -> list[dict]:
-    """Map each music cue's mood to the closest CC0 mood bed. Lexical overlap
-    offline over a 4-bed library; the same seam runs mood-embedding similarity
-    over a larger bed catalogue event-day (`method` records which)."""
+    """Map each music cue's mood to the closest CC0 bed. `method` records whether it was lexical or embedding."""
     out: list[dict] = []
     for cue in cues:
         toks = _tokens(cue.get("mood", ""))

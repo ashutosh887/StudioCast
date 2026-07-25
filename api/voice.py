@@ -1,12 +1,4 @@
-"""Casting consistency and pairwise voice separation, both measured or left null.
-
-`voice_distinctiveness` used to ship four hand-authored cosines (0.41, 0.46, 0.38, 0.44) that no
-code could produce and no dependency could compute. A speaker-embedding cosine needs weights this
-repo does not carry, so `cosine` stays None exactly as it does in `consistency`, and what ships
-instead is the separation this repo CAN measure: mean F0 per speaker, read off the rendered lines by
-`prosody`, with the rung recorded in `basis`. It is named for what it is, not dressed up as an
-embedding distance.
-"""
+"""Casting consistency and pairwise voice separation, both measured or left null."""
 
 from __future__ import annotations
 
@@ -36,8 +28,9 @@ def _segment(render_path: str, start_s: float, end_s: float) -> bytes:
 
 
 def distinctiveness(render_path: str | None, timeline: list[dict]) -> list[dict]:
-    """Pairwise speaker separation in Hz, measured off the render. Empty when there is nothing to
-    measure, so no pair is ever reported without the audio behind it."""
+    """Pairwise speaker separation in Hz, measured off the render. Empty when there is nothing to measure, so
+    no pair is reported without the audio behind it.
+    """
     if not render_path or not timeline:
         return []
     pitch: dict[str, list[float]] = {}
@@ -66,11 +59,9 @@ def distinctiveness(render_path: str | None, timeline: list[dict]) -> list[dict]
 
 
 def consistency(script: dict) -> list[dict]:
-    """Per-character voice consistency. Offline we can honestly verify only
-    casting presence — every speaking character is cast to a non-empty voice_id
-    (a character who speaks but was never cast is flagged inconsistent); the
-    per-character embedding cosine is null until event-day Resemblyzer runs over
-    the rendered lines. `cosine` stays None here rather than being fabricated."""
+    """Per-character voice consistency. Offline only casting presence is verifiable, so the embedding cosine
+    stays None rather than being fabricated.
+    """
     counts: dict[str, int] = {}
     order: list[str] = []
     voice_by_char: dict[str, str] = {c["name"]: c.get("voice_id", "") for c in script.get("characters", [])}

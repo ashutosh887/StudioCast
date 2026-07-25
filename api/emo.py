@@ -27,9 +27,9 @@ def _tokens(text: str) -> list[str]:
 
 
 def classify(text: str) -> tuple[Emotion, float]:
-    """Deterministic lexicon emotion classifier for text — the offline tie-breaker
-    that complements the audio SER path, and the shippable component the eval
-    harness scores against a human-labeled set."""
+    """Deterministic lexicon emotion classifier for text: the offline tie-breaker, and what the eval harness
+    scores against a human-labeled set.
+    """
     counts: dict[str, int] = {}
     for tok in _tokens(text):
         emo = _INDEX.get(tok)

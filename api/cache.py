@@ -24,10 +24,8 @@ def key(text: str) -> str:
 
 
 def load_manifest() -> dict:
-    """Load once and reuse; reparse only when the file's mtime changes.
-
-    A malformed manifest never crashes a request — it degrades to empty so the
-    pipeline falls back to the generic (offline) path instead of hanging a stage.
+    """Load once, reparse only on mtime change. A malformed manifest degrades to empty rather than crashing a
+    request.
     """
     global _cache, _cache_mtime
     if not MANIFEST.exists():

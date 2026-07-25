@@ -1,33 +1,9 @@
-"""Regenerate the StudioCast demo render assets from the deterministic recipe.
+"""Rebuild the gitignored demo renders from the deterministic recipe.
 
-The `.wav` files under `api/cache/renders/` are gitignored, so this script IS the
-recipe: a fresh clone rebuilds the demo audio with no network and no downloads.
-Timings match the `timeline` of the matching entry in `api/cache/manifest.json`.
+    python3 api/scripts/gen_renders.py [--out DIR] [--verify]
 
-On macOS the dialogue is spoken by the built-in `say` synthesiser, one `say` call
-per line, pasted at the line's manifest offset so every `start_s` / `end_s` /
-`duration_s` stays literally true. That is a LOCAL OFFLINE STAND-IN for the Eleven
-v3 render, not a TTS model performance: it is here so the cached scenes carry
-intelligible words instead of a tone bed. Elsewhere (CI is Linux, no `say`) the
-generator falls back to the synthetic tone beds, which keep the same timings.
-
-    python3 api/scripts/gen_renders.py            # write into api/cache/renders/
-    python3 api/scripts/gen_renders.py --out /tmp/r --verify
-
-Two cached scenes:
-  * `speckled-band*` — the hero. The flagged line (l3) sits on the highest-tension
-    beat, so the Producer upholds the rule's hold.
-  * `red-headed-league*` — the second scene, where the flagged line (l1) sits on a
-    transitional beat, so the Producer overrules the hold and publishes. Same
-    defect, different stakes: that contrast is the point, and it is derived from
-    the analysed beats, not staged in the fixture.
-
-Honest framing (guardrail): the flagged line of each scene is rendered
-deliberately FLAT so the waveform matches the "delivered flat" QC critique. The
-flat take is the same voice speaking the same words with the pitch base pinned and
-the projection dropped; the directed take (and the fixed render) let the contour
-move. Nothing hardcodes "always flag this line": `prosody` measures the
-difference, and the numbers are what the guardrail check reads.
+Timings match the manifest timeline, so every start_s/end_s stays literally true. The flagged
+line of each scene is rendered genuinely flat; nothing hardcodes which line gets flagged.
 """
 
 from __future__ import annotations

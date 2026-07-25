@@ -22,8 +22,7 @@ LUFS_TOLERANCE = 2.0
 
 
 def _export_dir() -> Path:
-    """Where flywheel parquet lands. Configurable so it can target a mounted
-    Databricks Volume / DBFS path without any code change (defaults to ./exports)."""
+    """Where flywheel parquet lands. Configurable so it can target a mounted Volume with no code change."""
     configured = get_settings().export_dir
     return Path(configured) if configured else EXPORTS
 
@@ -149,11 +148,8 @@ def _render_row(item: dict) -> dict:
 
 
 async def catalog() -> dict:
-    """Roll every QC'd render into one catalog-health view.
-
-    Per-episode QC answers "ship this?"; this answers "what is the quality of the whole
-    catalog?" — the question that actually scales to a serialized library, and the aggregate the
-    lakehouse export is built to feed.
+    """Roll every QC'd render into one catalog-health view: the aggregate the lakehouse export is built to
+    feed.
     """
     db = get_db()
     reports = await db.list_qc_reports()
@@ -214,19 +210,16 @@ RENDER_SCHEMA = pa.schema([
 
 
 def _write_parquet(rows: list[dict], schema: pa.Schema, path: Path) -> None:
-    """Explicit schema, not inference: a column that is entirely null in one export (ser_conf
-    whenever nothing measured it) would otherwise be written as parquet null type, and Delta
-    refuses to merge null into DOUBLE on COPY INTO."""
+    """Explicit schema, not inference: an all-null column would be written as parquet null type, and Delta
+    refuses to merge null into DOUBLE on COPY INTO.
+    """
     table = pa.table({f.name: [r.get(f.name) for r in rows] for f in schema}, schema=schema)
     pq.write_table(table, path)
 
 
 async def export_parquet(since: float | None = None, until: float | None = None) -> dict:
-    """Write the flywheel to parquet: the qc_events fact table plus a per-render rollup.
-
-    Two tables because the lakehouse needs both — one row per check to train on, and the
-    aggregate a catalog dashboard reads. The writes run off the event loop so a large export
-    can't stall in-flight SSE streams.
+    """Write the flywheel to parquet: the qc_events fact table plus a per-render rollup. Writes run off the
+    event loop so a large export cannot stall in-flight SSE.
     """
     db = get_db()
     events = await db.fetch_qc_events(since, until)

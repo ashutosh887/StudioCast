@@ -1,11 +1,4 @@
-"""Entry point for hosted deployments (Databricks Apps, Cloud Run, Render, a plain VM).
-
-Hosts inject the port to bind under different names, so resolve it rather than hardcoding
-one. Binds 0.0.0.0 because a hosted process is reached from outside its container.
-
-Local development does not use this file — run uvicorn directly:
-    cd api && uv run uvicorn main:app --reload
-"""
+"""Entry point for hosted deployments. Resolves the host-injected port and binds 0.0.0.0."""
 
 from __future__ import annotations
 

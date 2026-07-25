@@ -1,18 +1,4 @@
-"""Auth seam — gated, OFF the demo path.
-
-The 90s demo endpoints stay unauthenticated. These helpers back the (new) user /
-dashboard surface only. Two modes:
-
-- **Clerk (prod):** when `CLERK_JWT_ISSUER` is set, verify the Clerk session JWT
-  (RS256) against the instance JWKS. `sub` -> clerk_user_id.
-- **Dev fallback:** when Clerk is NOT configured, accept a locally-signed HS256 token
-  minted by `POST /auth/dev-login` (secret = `AUTH_DEV_SECRET`). Lets the dashboard be
-  demoed/tested locally with no external service. The dev-login route is disabled once
-  Clerk is configured, so prod has no backdoor.
-
-EVENT-DAY: set `CLERK_JWT_ISSUER` (e.g. https://<slug>.clerk.accounts.dev) +
-`CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY`.
-"""
+"""Auth seam, gated and off the demo path. Clerk JWT when configured, locally-signed dev token otherwise."""
 
 from __future__ import annotations
 
@@ -44,11 +30,8 @@ def clerk_configured() -> bool:
 
 @lru_cache
 def _dev_secret() -> str:
-    """Signing key for dev-login tokens.
-
-    A configured secret is used as given. If it is still the published placeholder, generate an
-    ephemeral one: dev tokens then stop working across a restart (fine — you just log in again),
-    and a hosted instance without Clerk cannot be impersonated with a secret from the repo.
+    """Signing key for dev-login tokens. The published placeholder is swapped for an ephemeral one, so a hosted
+    instance cannot be impersonated with a secret read out of the repo.
     """
     configured = get_settings().auth_dev_secret
     if configured and configured != PLACEHOLDER_DEV_SECRET:
@@ -82,10 +65,8 @@ def _jwks_client():
 
 
 def verify_token(token: str) -> dict:
-    """Return the token claims ({sub, email, name}) or raise AuthError.
-
-    Each mode accepts exactly one algorithm — RS256 for Clerk, HS256 for dev — so a token signed
-    with the wrong scheme is rejected rather than confused for the other mode.
+    """Return the token claims or raise AuthError. Each mode accepts exactly one algorithm, RS256 for Clerk and
+    HS256 for dev, so a token signed the other way is rejected rather than confused.
     """
     import jwt
 

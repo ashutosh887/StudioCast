@@ -1,15 +1,4 @@
-"""Deterministic acoustic arousal proxy — the offline leg of the Stage-3 dual path.
-
-The acoustic leg normally runs a local SER model; without those weights it fell back to the
-same text classifier as the audio-LLM leg, collapsing two independent paths into one. This
-reads loudness, energy dynamic range and F0 variability straight from the rendered PCM with
-stdlib only — no weights, no network — so the leg stays acoustic offline.
-
-It claims an arousal BAND and nothing finer, because valence is not acoustically reliable.
-Precision-first: only a high-arousal direction delivered flat disagrees; band-consistent takes
-agree, and an over-energetic quiet line is reported in `features` rather than named as an
-emotion. Thresholds are calibrated on our own renders, not on a labelled human corpus.
-"""
+"""Deterministic acoustic arousal proxy, the offline leg of the Stage-3 dual path. Claims a band, never a finer value."""
 
 from __future__ import annotations
 
@@ -128,10 +117,8 @@ def measured_band(feats: dict) -> str:
 
 
 def acoustic_leg(directed: str, wav_bytes: bytes) -> tuple[str, dict]:
-    """Acoustic emotion label for the dual path, from prosody alone.
-
-    Returns (label, features). See the module docstring for the precision-first rule:
-    only a high-arousal direction delivered flat produces a disagreeing label.
+    """Acoustic emotion label from prosody alone. Precision-first: only a high-arousal direction delivered flat
+    disagrees.
     """
     feats = features(wav_bytes)
     feats["band"] = measured_band(feats)

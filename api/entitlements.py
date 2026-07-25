@@ -1,13 +1,4 @@
-"""Who may use what. Every feature is open to every account until `all_access_until` passes.
-
-This build ships no payment path and no quota, so gating by plan would refuse work the product
-cannot yet sell. Rather than delete the role and plan fields and lose the model, the open period is
-made explicit and dated: while the window is open `entitled` answers True for everyone and `window`
-says why, and the day it lapses the same call falls back to `PLAN_FEATURES` with no other change.
-
-The date is the only switch. Set `ALL_ACCESS_UNTIL=` to an empty string to hand gating back to the
-plan matrix immediately.
-"""
+"""Feature access. Every feature is open to every account until `all_access_until` passes."""
 
 from __future__ import annotations
 

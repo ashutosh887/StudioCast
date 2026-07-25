@@ -20,13 +20,8 @@ MAX_EVENTS_PER_JOB = 2000
 
 @dataclass
 class Job:
-    """One stage run.
-
-    Events are kept as an append-only log with a fan-out to every live subscriber, rather than a
-    single queue. Two reasons: a single queue *splits* events between concurrent subscribers
-    (React re-mounting, or two people watching a hosted instance, would each see half a stage),
-    and a client that drops mid-stream could previously recover only the final result — now it
-    replays everything it missed.
+    """One stage run. Events are an append-only log fanned out to every subscriber, not a single queue: a queue
+    splits events between concurrent subscribers and cannot replay for one that drops mid-stream.
     """
 
     id: str
@@ -87,10 +82,8 @@ class JobStore:
                 await self.fail(job, "internal error while processing this stage")
 
     def _publish(self, job: Job, item: dict) -> None:
-        """Append to the log and fan out to every live subscriber.
-
-        Synchronous on purpose: appending and fanning out must not be interleaved with a
-        subscriber attaching, or that subscriber could miss an event or replay it twice.
+        """Append to the log and fan out. Synchronous on purpose, so a subscriber attaching cannot interleave
+        and miss or double an event.
         """
         if len(job.events) < MAX_EVENTS_PER_JOB:
             job.events.append(item)
@@ -127,10 +120,8 @@ class JobStore:
         return f"event: {event_type}\ndata: {json.dumps(payload)}\n\n"
 
     async def stream(self, job: Job) -> AsyncIterator[str]:
-        """Serve the job as SSE: everything already emitted, then everything that follows.
-
-        Attaching snapshots the log and registers a queue with no await in between, so an event
-        published concurrently lands in exactly one of the two — never both, never neither.
+        """Serve the job as SSE: the existing log, then everything after. Snapshot and register happen with no
+        await between, so a concurrent event lands in exactly one.
         """
         queue: asyncio.Queue = asyncio.Queue()
         backlog = list(job.events)

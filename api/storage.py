@@ -1,12 +1,4 @@
-"""Cloudflare R2 blob seam — Tier-1 publish (S3-compatible via boto3).
-
-Gated on the R2 creds being present; with none set, `upload_file` returns None and
-`publish` keeps the local `/renders` filename (offline demo unchanged). Blobs live in
-R2, never in the DB (object keys / public URLs only — KNOWLEDGE §10).
-
-EVENT-DAY: create the bucket + public base URL; the endpoint is derived from the
-account id below.
-"""
+"""Cloudflare R2 blob seam, gated. Blobs live in R2; the DB holds object keys and URLs only."""
 
 from __future__ import annotations
 
@@ -52,10 +44,8 @@ def _client():
 
 
 async def _bounded(put, object_key: str) -> str | None:
-    """Run an upload under a hard ceiling; failure or timeout degrades to the local render.
-
-    Bounded because publish awaits this: boto3's defaults (60s connect + 60s read, times retries)
-    could stall the publish beat for minutes on a flaky network. Never raises.
+    """Run an upload under a hard ceiling; failure or timeout degrades to the local render. Bounded because
+    publish awaits it. Never raises.
     """
     try:
         return await asyncio.wait_for(asyncio.to_thread(put), timeout=UPLOAD_CEILING_S)

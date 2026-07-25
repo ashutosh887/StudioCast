@@ -49,8 +49,9 @@ DIRECT_INSTRUCTIONS = (
 )
 
 def _direct_instructions(voices: list[dict]) -> str:
-    """Casting is only real if the ids exist: an unconstrained Director invents voice_ids that
-    ElevenLabs rejects, silently dropping every live render to the local fallback."""
+    """Casting is only real if the ids exist: an unconstrained Director invents voice_ids that ElevenLabs
+    rejects, silently dropping every live render to the local fallback.
+    """
     if not voices:
         return DIRECT_INSTRUCTIONS
     listing = "; ".join(f"{v['voice_id']} = {v['description']}" for v in voices)
@@ -104,12 +105,9 @@ def _generic_script(text: str) -> dict:
 
 
 def _generic_qc(text: str = "") -> dict:
-    """The no-render report. It measures nothing, so it asserts nothing.
-
-    This used to return wer 0.0, 140 wpm, four "neutral" emotions and -16.0 LUFS with a publish
-    verdict reading "loudness in range" — for audio that was never rendered. The Producer then
-    quoted that LUFS figure back as evidence. An unmeasured render cannot be cleared, so the
-    verdict holds and says why."""
+    """The no-render report. It measures nothing, so it asserts nothing and holds rather than clearing an
+    unmeasured render.
+    """
     return QCReport(
         line_checks=[],
         flags=[],
@@ -132,12 +130,9 @@ _LUFS_CACHE: dict[tuple[str, int], float | None] = {}
 
 
 async def _cached_lufs(render: str | None) -> float | None:
-    """Loudness of a cached scene, measured off the file rather than read from the fixture.
-
-    The manifest used to assert -16.2 / -16.4 LUFS while the renders it ships measure about -28,
-    which put a broadcast-ready badge on audio 12 dB away from it. A fixture may carry a figure
-    only if the file backing it does, so the number now comes from ffmpeg every time and is None
-    when there is no ffmpeg to ask."""
+    """Loudness of a cached scene, measured off the file every time rather than read from the fixture. None
+    when there is no ffmpeg to ask.
+    """
     if not render:
         return None
     path = RENDERS_DIR / render
@@ -156,9 +151,7 @@ def _planned_source(entry: dict | None) -> str:
 
 
 def _planned_qc_source(entry: dict | None) -> str:
-    """Stage 3 goes live on being able to render, not on having an LLM key — so it needs its own
-    label. Reusing `_planned_source` reported `live` while the stage actually ran the no-render
-    stub, which is exactly the mislabelling the source guardrail exists to prevent."""
+    """Stage 3 goes live on being able to render, not on having an LLM key, so it needs its own label."""
     if entry:
         return "cache"
     return "live" if (qc_live.can_render() and qc_live.can_check()) else "offline"
@@ -193,8 +186,9 @@ async def rewrite_run(text: str) -> dict:
 
 
 def _augment_analysis(report: dict, text: str) -> dict:
-    """Attach the derived Stage-1 stretch signals we own deterministically —
-    never the LLM's job. Cache (hero) keeps its hand-authored values."""
+    """Attach the derived Stage-1 signals we own deterministically, never the LLM's job. Cache keeps its hand-
+    authored values.
+    """
     valences = [b["valence"] for b in report.get("beats", [])]
     report["consistency"] = arcs.consistency(valences) if len(valences) >= 1 else None
     report["foreshadowing"] = foreshadow.track(text)
@@ -219,10 +213,9 @@ async def analyze_run(job: Job, text: str) -> None:
 
 
 async def _voice_lock(script: dict, project_id: str, voices: list[dict] | None = None) -> None:
-    """Locks stay per project so a character keeps one voice across episodes. `voices` is passed
-    only on the live path: a lock recorded before the render account was known can hold a
-    voice_id this account cannot render, so resolution runs after locks are applied and the
-    resolved id is what gets persisted. The cached path passes nothing and is left untouched."""
+    """Locks stay per project so a character keeps one voice across episodes. Resolution runs after locks are
+    applied, so the id persisted is one this account can actually render.
+    """
     try:
         db = get_db()
         locked = await db.get_voice_casts(project_id)

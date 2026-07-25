@@ -1,11 +1,4 @@
-"""HTTP surface for StudioCast.
-
-Sign-in accepts its bearer from `Authorization` or, failing that, `X-StudioCast-Token`. The second
-header is not redundant: hosted on Databricks Apps the front door consumes `Authorization` for its
-own SSO and never forwards it, so a token sent that way reaches this process as no header at all and
-every authenticated route answers 401. The Vercel proxy copies the caller's `Authorization` into
-`X-StudioCast-Token`, which does arrive intact.
-"""
+"""HTTP surface for StudioCast. Bearer arrives as `Authorization` or `X-StudioCast-Token`; hosted, the front door eats the first."""
 
 import asyncio
 import logging
@@ -60,10 +53,8 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Close the operational store on shutdown.
-
-    Without this the DB connection thread outlives the server: Ctrl-C looks like it hangs and
-    the port stays bound — a bad surprise between rehearsals.
+    """Close the operational store on shutdown, else the DB thread outlives the server and the port stays
+    bound.
     """
     yield
     close = getattr(get_db(), "close", None)
@@ -132,11 +123,8 @@ async def optional_user(
 
 
 async def _meter(clerk_user_id: str | None, kind: str, short_id: str | None = None) -> None:
-    """Append one usage event, best effort and only for a signed-in caller.
-
-    Two rules hold it honest. Metering can never fail the action it describes, so a dead store
-    loses the count rather than the publish. And it records a length only where the published
-    scene actually carries one, so the dashboard can say what it left out.
+    """Append one usage event, best effort and signed-in only. Metering can never fail the action it describes,
+    and records a length only where the scene carries one.
     """
     if not clerk_user_id:
         return

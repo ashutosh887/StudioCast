@@ -103,10 +103,8 @@ def _month_start() -> float:
 
 
 def _usage_rollup(rows: list[dict], since: float) -> dict:
-    """Roll recorded usage into what a plan page may state.
-
-    Length is only added up where a publish actually carried a measured duration; the rest are
-    counted separately so the page can name how many it left out instead of implying zero.
+    """Roll recorded usage into what a plan page may state. Length is summed only where a publish carried a
+    measured duration; the rest are counted separately so the page can say what it left out.
     """
     by_kind: dict[str, int] = {}
     seconds, measured, unmeasured = 0.0, 0, 0
@@ -139,12 +137,8 @@ class SQLiteBackend:
         self._loop = None
 
     async def _conn(self):
-        """One long-lived connection per event loop.
-
-        Production runs a single loop, so this is one pooled connection with WAL +
-        busy_timeout (no per-op thread churn, no lock storms). It also re-opens if
-        the running loop changes (e.g. across test cases), which a naive singleton
-        can't survive.
+        """One long-lived WAL connection per event loop. Re-opens if the running loop changes, which a naive
+        singleton cannot survive.
         """
         import asyncio
 
@@ -169,12 +163,8 @@ class SQLiteBackend:
         return self._db
 
     async def close(self) -> None:
-        """Release the pooled connection on shutdown.
-
-        aiosqlite runs its connection on a non-daemon thread, so without this the process
-        lingers after the server stops (port stays bound, Ctrl-C appears to hang). Only closes
-        a connection owned by the *current* loop: awaiting close() on a connection bound to an
-        already-closed loop would hang, which is strictly worse than letting it be reclaimed.
+        """Release the pooled connection on shutdown, else the non-daemon aiosqlite thread keeps the port
+        bound. Only closes a connection owned by the current loop.
         """
         import asyncio
 
@@ -271,10 +261,8 @@ class SQLiteBackend:
         return await self.get_user(clerk_user_id)
 
     async def record_usage(self, clerk_user_id: str, kind: str, meta: dict | None = None) -> None:
-        """Append one usage event. Append-only by contract: never updated, never deleted.
-
-        Only signed-in work lands here. The stage endpoints take no login by design, so an
-        anonymous run is attributed to nobody rather than guessed onto an account.
+        """Append one usage event. Append-only by contract, and signed-in only: an anonymous run is attributed
+        to nobody rather than guessed onto an account.
         """
         db = await self._conn()
         await db.execute(
@@ -508,12 +496,8 @@ class MongoBackend:
 
 
 class PostgresBackend:
-    """Postgres backend — the operational store when everything runs on Databricks.
-
-    Databricks Lakebase is managed Postgres (OLTP), so it plugs in by DSN. Deliberately not a SQL
-    warehouse: that is OLAP, where a share-page read costs seconds instead of milliseconds. Mirrors
-    SQLiteBackend value-for-value (epoch floats, same keys), so swapping DB_BACKEND cannot change
-    an API response.
+    """Postgres backend, the operational store when everything runs on Databricks. Mirrors SQLiteBackend value-
+    for-value, so swapping DB_BACKEND cannot change an API response.
     """
 
     def __init__(self, dsn: str) -> None:

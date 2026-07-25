@@ -1,14 +1,4 @@
-"""Local TTS render seam — the wifi-death fallback for Stage 2.
-
-Same contract as `tts.py`, so `qc_live.render_scene` can drop from ElevenLabs to a laptop-local
-model with no other change. The cached hero scene always plays; a *fresh* paste at the booth is
-what needs this. Chatterbox preferred (expressive, Apple Silicon), Kokoro as the CPU floor; both
-are detected by import and deliberately absent from `pyproject.toml` because they pull heavy torch
-wheels the demo must not depend on.
-
-Speakers are assigned by index rather than ElevenLabs `voice_id`, so characters still sound
-distinct from each other even though the cast will not match the Eleven casting.
-"""
+"""Local TTS render seam, the no-network fallback for Stage 2. Same contract as `tts.py`."""
 
 from __future__ import annotations
 
@@ -71,10 +61,8 @@ def _device() -> str:
 
 
 def _to_pcm16(samples, source_sr: int) -> bytes:
-    """Float waveform at source_sr -> 16 kHz mono PCM16.
-
-    Nearest-neighbour resampling keeps the emergency path dependency-free; fidelity is not the
-    point here, having any fresh render without a network is.
+    """Float waveform at source_sr -> 16 kHz mono PCM16. Nearest-neighbour resampling keeps the emergency path
+    dependency-free.
     """
     try:
         flat = samples.detach().cpu().numpy().reshape(-1).tolist()
@@ -116,9 +104,8 @@ async def _render_line_pcm(text: str, speaker_index: int, timeout: float = 120.0
 
 
 async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4) -> dict:
-    """Render the script locally and concatenate to one 16 kHz mono WAV at `out_path`.
-
-    Mirrors `tts.render_script` exactly so the QC stage cannot tell which renderer ran.
+    """Render the script locally into one 16 kHz mono WAV. Mirrors `tts.render_script` so the QC stage cannot
+    tell which renderer ran.
     """
     if not available():
         raise LocalTTSUnavailable("no local TTS backend installed (chatterbox / kokoro)")

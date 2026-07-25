@@ -1,16 +1,8 @@
-"""Demo doctor — one command that green-lights the demo before you walk up.
+"""Demo doctor: runs the sacred path in-process with no network and prints a board.
 
-Run it before every rehearsal, after every env change, and once more at the venue:
+    uv run python scripts/preflight.py [--strict]
 
-    cd api && uv run python scripts/preflight.py
-    cd api && uv run python scripts/preflight.py --strict   # also fail on missing live seams
-
-It exercises the sacred path in-process (no server, no network) and prints a board.
-CRITICAL failures exit non-zero — those are the ones that would break the 90 seconds.
-Live seams (OpenAI / Eleven / WhisperX / SER / R2 / Mongo / Clerk) are reported but never
-fatal by default, because the demo is designed to run fully offline from cache.
-
-Secrets are never printed — only whether a key is present.
+CRITICAL failures exit non-zero. Live seams are reported but never fatal. Secrets are never printed.
 """
 
 from __future__ import annotations
@@ -348,7 +340,8 @@ def main() -> int:
                   "listeners will pay", "95% accurate", "95 % accurate"]
         negations = ("not ", "never", "n't", "no ", "without", "banned", "instead of", "rather than", "unless")
         hits = []
-        for path in [ROOT.parent / "web" / "content" / "copy.ts", ROOT.parent / "README.md"]:
+        docs = ["README.md", "ARCHITECTURE.md"]
+        for path in [ROOT.parent / "web" / "content" / "copy.ts", *(ROOT.parent / d for d in docs)]:
             if not path.exists():
                 continue
             in_banned_list = False
@@ -364,7 +357,7 @@ def main() -> int:
                 if any(b in low for b in banned) and not any(n in low for n in negations):
                     hits.append(f"{path.name}:{lineno}")
         assert not hits, f"unqualified banned claim at {hits}"
-        return f"{len(banned)} phrases checked across copy.ts + README"
+        return f"{len(banned)} phrases checked across copy.ts + {' + '.join(docs)}"
 
     section("Evals (reported as agreement, never as quality)")
 
