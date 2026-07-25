@@ -1,4 +1,4 @@
-name: ci
+name: CI
 
 # PRs and manual runs only. Pushes to main go straight to the deploy workflows so a fix reaches
 # the App and Vercel without waiting on the suite; run this before a rehearsal, or on demand.
@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   api:
+    name: API tests + preflight
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,6 +46,7 @@ jobs:
         run: uv run python scripts/preflight.py
 
   web:
+    name: Web lint + build
     runs-on: ubuntu-latest
     defaults:
       run:
