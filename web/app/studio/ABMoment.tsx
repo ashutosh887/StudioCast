@@ -95,7 +95,8 @@ export default function ABMoment({ report }: { report: QCReport }) {
 
       <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
         Same line, same cast. QC held the flat take because delivery missed the direction. This is
-        the take after regenerate.
+        the take after regenerate. Both clips are pre-rendered and shipped with the cached scene, so
+        this comparison plays with no network.
       </p>
       {err && (
         <p className="font-mono text-[11px] text-destructive">{err}</p>

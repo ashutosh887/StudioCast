@@ -7,6 +7,7 @@ import foreshadow
 import ipa
 import llm
 import metrics
+import music
 import producer
 import qc_live
 import ser
@@ -292,6 +293,20 @@ async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     await store.finish(job, script)
 
 
+def _cover_mood(script: dict | None) -> str:
+    """The cover palette, taken from the bed the Director's own mood cue matched.
+
+    It was hardcoded "tension" for every cached scene and "neutral" for everything else, which left
+    four of the five palettes in cover.py unreachable.
+    """
+    cues = (script or {}).get("music_cues") or []
+    for match in music.match(cues):
+        bed = match.get("matched_bed")
+        if bed:
+            return bed.removesuffix("_bed.mp3")
+    return "neutral"
+
+
 async def publish(text: str, project_id: str = "demo", owner_id: str | None = None) -> dict:
     entry = lookup(text)
     short_id = key(text)[:16]
@@ -304,7 +319,7 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
             "verdict": "publish",
             "duration_s": entry.get("duration_s"),
             "characters": [c["name"] for c in entry["script"]["characters"]],
-            "mood": "tension",
+            "mood": _cover_mood(entry.get("script")),
         }
     else:
         first = (text.strip().split(". ")[0] if text.strip() else "Untitled scene")[:60]
@@ -316,7 +331,7 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
             "verdict": "publish",
             "duration_s": None,
             "characters": ["Narrator"],
-            "mood": "neutral",
+            "mood": _cover_mood(None),
         }
     if storage.available():
         try:
