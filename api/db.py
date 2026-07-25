@@ -140,7 +140,10 @@ class SQLiteBackend:
 
     async def clear_pipeline_events(self, render_id: str) -> None:
         db = await self._conn()
-        await db.execute("DELETE FROM qc_events WHERE render_id=? AND acted_by='pipeline'", (render_id,))
+        await db.execute(
+            "DELETE FROM qc_events WHERE render_id=? AND (acted_by='pipeline' OR acted_by LIKE 'producer:%')",
+            (render_id,),
+        )
         await db.commit()
 
     async def insert_qc_events(self, rows: list[dict]) -> int:
@@ -303,7 +306,9 @@ class MongoBackend:
 
     async def clear_pipeline_events(self, render_id: str) -> None:
         await self._ensure()
-        await self.db.qc_events.delete_many({"render_id": render_id, "acted_by": "pipeline"})
+        await self.db.qc_events.delete_many(
+            {"render_id": render_id, "acted_by": {"$regex": "^(pipeline|producer:)"}}
+        )
 
     async def insert_qc_events(self, rows: list[dict]) -> int:
         if not rows:
@@ -471,7 +476,10 @@ class PostgresBackend:
         return data
 
     async def clear_pipeline_events(self, render_id: str) -> None:
-        await self._exec("DELETE FROM qc_events WHERE render_id=%s AND acted_by='pipeline'", (render_id,))
+        await self._exec(
+            "DELETE FROM qc_events WHERE render_id=%s AND (acted_by='pipeline' OR acted_by LIKE 'producer:%%')",
+            (render_id,),
+        )
 
     async def insert_qc_events(self, rows: list[dict]) -> int:
         if not rows:

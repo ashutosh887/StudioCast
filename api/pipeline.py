@@ -6,6 +6,7 @@ import foreshadow
 import ipa
 import llm
 import metrics
+import producer
 import qc_live
 import storage
 from cache import RENDERS_DIR, key, lookup
@@ -293,7 +294,17 @@ async def _live_qc_run(text: str, script_job_id: str | None) -> dict:
         return _generic_qc(text)
 
 
-async def qc_run(job: Job, text: str = "", script_job_id: str | None = None) -> None:
+def _analysis_for(text: str, entry: dict | None, analysis_job_id: str | None) -> dict | None:
+    if analysis_job_id:
+        prior = store.get(analysis_job_id)
+        if prior and prior.result and "beats" in prior.result:
+            return prior.result
+    if entry:
+        return entry.get("analysis")
+    return None
+
+
+async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, analysis_job_id: str | None = None) -> None:
     job.status = "running"
     entry = lookup(text) if text else None
     await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": _planned_source(entry)})
@@ -307,6 +318,12 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None) -> 
     for check in report["line_checks"]:
         await store.emit(job, "check", check)
         await asyncio.sleep(STEP)
+
+    analysis = _analysis_for(text, entry, analysis_job_id)
+    verdict = await producer.decide(report, analysis)
+    report["producer"] = verdict.model_dump()
+    await store.emit(job, "producer", report["producer"])
+    await asyncio.sleep(STEP)
     # Persist the flywheel event before signalling completion, so a client that
     # drains the stream and immediately queries /metrics can't race the write.
     await metrics.record_qc(report, report.get("render") or job.id)

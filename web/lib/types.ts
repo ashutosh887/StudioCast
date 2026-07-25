@@ -199,6 +199,15 @@ export interface PronunciationGuide {
   respelling: string;
 }
 
+export interface ProducerVerdict {
+  decision: "publish" | "hold" | "regenerate";
+  confidence: "low" | "medium" | "high";
+  reasoning: string;
+  overruled_rule: boolean;
+  regenerate_line_ids: string[];
+  source: "live" | "policy";
+}
+
 export interface QCReport {
   line_checks: LineCheck[];
   flags: QCFlag[];
@@ -214,4 +223,5 @@ export interface QCReport {
   music_matches: MusicMatch[];
   voice_consistency: VoiceConsistency[];
   pronunciation: PronunciationGuide[];
+  producer?: ProducerVerdict | null;
 }

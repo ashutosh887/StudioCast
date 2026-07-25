@@ -16,6 +16,7 @@ import {
 import type {
   ForeshadowPair,
   PerformanceScript,
+  ProducerVerdict,
   QCReport,
   RewriteResult,
   StoryHealthReport,
@@ -63,6 +64,7 @@ const MAX_FEED = 200;
 
 function useStage<T>(stage: StageName) {
   const [state, setState] = useState<StageState<T>>(initial<T>());
+  const [jobId, setJobId] = useState<string | null>(null);
   const closer = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
 
@@ -79,9 +81,10 @@ function useStage<T>(stage: StageName) {
       closer.current?.();
       setState({ status: "running", feed: [], result: null, error: null });
       try {
-        const jobId = await startStage(stage, body);
+        const id = await startStage(stage, body);
         if (!mounted.current) return; // unmounted during the POST — don't open a leaked stream
-        closer.current = streamJob<T>(jobId, {
+        setJobId(id);
+        closer.current = streamJob<T>(id, {
           onEvent: (type, payload) => {
             const line = formatEvent(type, payload);
             if (line)
@@ -107,7 +110,7 @@ function useStage<T>(stage: StageName) {
     [stage],
   );
 
-  return { ...state, run };
+  return { ...state, jobId, run };
 }
 
 const SAMPLE =
@@ -162,7 +165,13 @@ export default function Studio() {
         step="03"
         title="Audio QC"
         state={qc}
-        onRun={() => qc.run({ text })}
+        onRun={() =>
+          qc.run({
+            text,
+            script_job_id: direct.jobId,
+            analysis_job_id: analyze.jobId,
+          })
+        }
         runLabel="Quality-check"
       >
         {qc.result && <QCResult r={qc.result} text={text} />}
@@ -421,6 +430,7 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
           {reason}
         </p>
       ))}
+      {report.producer && <ProducerCard verdict={report.producer} ruleVerdict={report.summary.verdict} />}
       {report.voice_distinctiveness.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {report.voice_distinctiveness.map((v) => (
@@ -461,6 +471,44 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
           {pubErr && <span className="text-xs text-red-500">{pubErr}</span>}
         </div>
       )}
+    </div>
+  );
+}
+
+function ProducerCard({
+  verdict,
+  ruleVerdict,
+}: {
+  verdict: ProducerVerdict;
+  ruleVerdict: string;
+}) {
+  const tone =
+    verdict.decision === "publish"
+      ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
+      : verdict.decision === "regenerate"
+        ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+        : "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40";
+
+  return (
+    <div className={`rounded-lg border px-3 py-3 ${tone}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">
+          Producer
+        </span>
+        <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-zinc-800 dark:bg-black/30 dark:text-zinc-100">
+          {verdict.decision}
+        </span>
+        {verdict.overruled_rule && (
+          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-300">
+            overruled the rule ({ruleVerdict})
+          </span>
+        )}
+        <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+          {verdict.confidence} confidence (self-reported, not calibrated) ·{" "}
+          {verdict.source === "live" ? "live model" : "policy"} · reads measurements, not audio
+        </span>
+      </div>
+      <p className="mt-2 text-zinc-700 dark:text-zinc-300">{verdict.reasoning}</p>
     </div>
   );
 }

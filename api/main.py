@@ -132,7 +132,7 @@ async def direct(req: DirectRequest) -> JobCreated:
 @app.post("/qc", response_model=JobCreated)
 async def qc(req: QCRequest) -> JobCreated:
     job = store.create("qc")
-    store.spawn(job, pipeline.qc_run(job, req.text or "", req.script_job_id))
+    store.spawn(job, pipeline.qc_run(job, req.text or "", req.script_job_id, req.analysis_job_id))
     return JobCreated(job_id=job.id)
 
 

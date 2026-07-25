@@ -47,6 +47,22 @@ def _rows_from_report(report: dict, render_id: str) -> list[dict]:
                 "acted_at": now,
             }
         )
+    verdict = report.get("producer")
+    if verdict:
+        rows.append(
+            {
+                "render_id": render_id,
+                "line_id": None,
+                "check_type": "producer_decision",
+                "directed_value": report["summary"]["verdict"],
+                "detected_value": verdict["decision"],
+                "ser_conf": None,
+                "audio_llm_conf": None,
+                "human_action": "overruled_rule" if verdict["overruled_rule"] else "upheld_rule",
+                "acted_by": f"producer:{verdict['source']}",
+                "acted_at": now,
+            }
+        )
     return rows
 
 
@@ -121,6 +137,10 @@ def _render_row(item: dict) -> dict:
         "lufs": lufs,
         "loudness_in_spec": (abs(lufs - PODCAST_LUFS) <= LUFS_TOLERANCE) if isinstance(lufs, (int, float)) else None,
         "regenerated_lines": len(report.get("regenerated_line_ids") or []),
+        "producer_decision": (report.get("producer") or {}).get("decision"),
+        "producer_confidence": (report.get("producer") or {}).get("confidence"),
+        "producer_overruled_rule": (report.get("producer") or {}).get("overruled_rule"),
+        "producer_source": (report.get("producer") or {}).get("source"),
         "created_at": item.get("created_at"),
     }
 
@@ -143,9 +163,12 @@ async def catalog() -> dict:
         for item in reports
         for f in ((item.get("report") or {}).get("flags") or [])
     )
+    overruled = [r for r in rows if r["producer_overruled_rule"]]
     return {
         "renders": len(rows),
         "held": len(held),
+        "producer_decisions": dict(Counter(r["producer_decision"] for r in rows if r["producer_decision"])),
+        "producer_overruled_rule": len(overruled),
         "publish_rate": round((len(rows) - len(held)) / len(rows), 3) if rows else None,
         "lines_total": sum(r["lines_total"] for r in rows),
         "lines_flagged": sum(r["lines_flagged"] for r in rows),
@@ -160,7 +183,8 @@ EVENT_COLUMNS = ["render_id", "line_id", "check_type", "directed_value", "detect
                  "ser_conf", "audio_llm_conf", "human_action", "acted_by", "acted_at"]
 RENDER_COLUMNS = ["render_id", "verdict", "lines_total", "lines_flagged", "flags_total",
                   "emotion_agreement_rate", "mean_wpm", "lufs", "loudness_in_spec",
-                  "regenerated_lines", "created_at"]
+                  "regenerated_lines", "producer_decision", "producer_confidence",
+                  "producer_overruled_rule", "producer_source", "created_at"]
 
 
 def _write_parquet(rows: list[dict], columns: list[str], path: Path) -> None:

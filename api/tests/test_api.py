@@ -705,3 +705,103 @@ def test_failing_upload_does_not_break_publish(client, monkeypatch):
     scene = client.get(f"/shares/{published.json()['short_id']}").json()
     assert scene["render"], "the local render must still be served"
     assert not scene.get("render_url"), "no remote URL should be claimed when the upload failed"
+
+
+def _flagged_report():
+    return {
+        "line_checks": [
+            {"line_id": "l1", "transcript_match": True, "wer": 0.0, "directed_emotion": "fear",
+             "detected_emotion": "fear", "ser_emotion": "fear", "audiollm_emotion": "fear",
+             "emotion_agreement": True, "wpm": 140.0, "ser_basis": "prosody",
+             "audiollm_basis": "text", "arousal": 0.55},
+            {"line_id": "l2", "transcript_match": True, "wer": 0.0, "directed_emotion": "surprise",
+             "detected_emotion": "neutral", "ser_emotion": "neutral", "audiollm_emotion": "neutral",
+             "emotion_agreement": False, "wpm": 132.0, "ser_basis": "prosody",
+             "audiollm_basis": "text", "arousal": 0.19},
+        ],
+        "flags": [{"line_id": "l2", "type": "emotion", "detail": "flat", "severity": "medium"}],
+        "summary": {"verdict": "hold", "reasons": ["emotion mismatch"], "flagged_line_ids": ["l2"]},
+        "lufs": -16.2,
+    }
+
+
+def _stakes_analysis(tension, cliffhanger=True):
+    return {
+        "beats": [
+            {"index": 0, "summary": "open", "valence": -0.2, "tension": tension},
+            {"index": 1, "summary": "turn", "valence": 0.1, "tension": tension},
+        ],
+        "cliffhanger": {"band": "Strong", "present": cliffhanger, "strength_0_100": 80,
+                        "rationale": "withheld", "citations": []},
+    }
+
+
+def test_producer_blocks_a_defect_on_a_high_stakes_beat():
+    import asyncio
+
+    import producer
+
+    verdict = asyncio.run(producer.decide(_flagged_report(), _stakes_analysis(tension=0.9)))
+    assert verdict.decision == "regenerate"
+    assert verdict.regenerate_line_ids == ["l2"]
+    assert verdict.overruled_rule is False
+    assert "l2" in verdict.reasoning
+
+
+def test_producer_overrules_the_rule_on_a_low_stakes_beat():
+    """The same defect must resolve differently when the beat is not carrying weight.
+
+    This is the judgement the fixed rule cannot make, and it has to come from the data — the only
+    thing that changes between this test and the one above is the beat's stakes.
+    """
+    import asyncio
+
+    import producer
+
+    verdict = asyncio.run(
+        producer.decide(_flagged_report(), _stakes_analysis(tension=0.15, cliffhanger=False))
+    )
+    assert verdict.decision == "publish"
+    assert verdict.overruled_rule is True, "it must declare that it departed from the rule"
+    assert "overruling" in verdict.reasoning.lower()
+    assert verdict.regenerate_line_ids == []
+
+
+def test_producer_holds_when_it_cannot_judge_the_stakes():
+    import asyncio
+
+    import producer
+
+    verdict = asyncio.run(producer.decide(_flagged_report(), None))
+    assert verdict.decision == "regenerate", "with no story context the safe move is to block"
+    assert verdict.overruled_rule is False
+
+
+def test_producer_never_claims_to_have_heard_the_audio():
+    import producer
+
+    evidence = producer._evidence(_flagged_report(), _stakes_analysis(tension=0.9))
+    assert "arousal" in evidence["flagged_lines"][0]
+    assert "render" not in evidence and "timeline" not in evidence, (
+        "the Producer reasons over measurements only; handing it audio would invite the claim"
+    )
+    assert "not heard the audio" in producer.PRODUCER_INSTRUCTIONS
+
+
+def test_qc_stage_streams_a_producer_verdict(client):
+    events, report = run_stage(client, "qc", {"text": HERO})
+    assert report["producer"], "the QC stage must return a release decision"
+    assert report["producer"]["source"] == "policy", "offline must be labelled policy, not live"
+    assert any(ev == "producer" for ev, _ in events), "the verdict must reach the UI as its own event"
+    assert report["producer"]["decision"] in {"publish", "hold", "regenerate"}
+
+
+def test_producer_decision_lands_in_the_flywheel_and_catalog(client):
+    run_stage(client, "qc", {"text": HERO})
+    summary = client.get("/metrics/summary").json()
+    assert "producer_decision" in summary["by_check"], "the decision must be a flywheel event"
+
+    catalog = client.get("/metrics/catalog").json()
+    assert catalog["producer_decisions"], "catalog must roll up producer decisions"
+    detail = catalog["renders_detail"][0]
+    assert detail["producer_decision"] and detail["producer_source"] == "policy"

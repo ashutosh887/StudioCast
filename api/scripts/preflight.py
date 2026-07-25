@@ -189,6 +189,26 @@ def main() -> int:
         assert qc.ab_demo, "A/B clips missing — the comprehension beat needs them"
         return f"{qc.summary.verdict} · flagged {qc.summary.flagged_line_ids} · {qc.lufs} LUFS"
 
+    @check("beat 3 — the Producer returns a reasoned release decision")
+    def _():
+        verdict = stages["qc"].get("producer")
+        assert verdict, "no producer verdict on the report"
+        assert verdict["reasoning"].strip(), "a decision without reasoning is just a threshold"
+        assert verdict["source"] in {"live", "policy"}
+        return (
+            f"{verdict['decision']} · {verdict['confidence']} confidence · {verdict['source']}"
+            + (" · overruled the rule" if verdict["overruled_rule"] else "")
+        )
+
+    @check("the Producer reasons over measurements, never audio")
+    def _():
+        import producer
+
+        assert "not heard the audio" in producer.PRODUCER_INSTRUCTIONS
+        evidence = producer._evidence(stages["qc"], stages["analysis"])
+        assert "render" not in evidence and "timeline" not in evidence
+        return f"{len(evidence['flagged_lines'])} flagged line(s) judged on stakes"
+
     @check("beat 3 — regenerate flips the verdict to publish")
     def _():
         line_id = stages["qc"]["summary"]["flagged_line_ids"][0]

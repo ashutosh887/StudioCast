@@ -28,7 +28,7 @@ python3 api/scripts/gen_renders.py
 Offline by default: a cache-driven demo path streams the hero scene ("The Adventure of the Speckled Band") with zero external calls. Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and switch on when `.env` is populated.
 
 ```bash
-cd api && uv run pytest                    # 49 tests
+cd api && uv run pytest                    # 55 tests
 cd api && uv run python scripts/preflight.py   # one-command demo doctor
 cd web && pnpm lint && pnpm build
 ```
@@ -58,7 +58,9 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 
 **Stage 2 · The Director** — multi-voice casting with a stated rationale per character · **voice-lock** that persists and reuses the cast across chapters of a project · per-line emotion direction · SFX and music cue spotting · mood → CC0 music-bed match · ElevenLabs v3 render, mixed with ffmpeg (bed ducked under dialogue via sidechain compression, SFX overlaid).
 
-**Stage 3 · Audio QC** — WhisperX transcript diff (per-line WER + proper-noun CER) · **dual-path emotion**: a non-LLM acoustic SER model *and* an audio-LLM, a line flagged only when **both** disagree with the direction · pacing (wpm) · LUFS loudness badge · voice-distinctiveness cosine between characters · IPA pronunciation guide for proper nouns · per-line **publish / hold** verdict · click a flag → regenerate that one line → the verdict flips live · A/B toggle of the flagged take vs the re-rendered one.
+**Stage 3 · Audio QC** — WhisperX transcript diff (per-line WER + proper-noun CER) · **dual-path emotion**: a non-LLM acoustic SER model *and* an audio-LLM, a line flagged only when **both** disagree with the direction (with a dependency-free prosody arousal proxy as the offline acoustic leg) · pacing (wpm) · LUFS loudness badge · voice-distinctiveness cosine between characters · IPA pronunciation guide for proper nouns · per-line **publish / hold** verdict · click a flag → regenerate that one line → the verdict flips live · A/B toggle of the flagged take vs the re-rendered one.
+
+**The Producer · the release decision** — above the rule sits a decision layer that weighs each flagged line against *what the beat is carrying*, using the Shadow Reader's own tension and cliffhanger read. It returns **publish / hold / regenerate** with its reasoning, and when it lands somewhere the mechanical rule wouldn't it says so: *"the rule says hold, and I am overruling it — that line sits on a transitional beat, where a flat reading costs less than delaying the episode."* Both verdicts are always shown, so a reviewer can disagree with either. It reasons over **measurements, never audio** (the audio critics stay the SER model and gpt-4o-audio), its confidence is labelled self-reported and uncalibrated, and with no key it runs a deterministic policy over the same inputs — labelled `policy`, not dressed up as a model. Every decision becomes a flywheel event and a column in the lakehouse export.
 
 **Studio panels** — waveform player with one clickable region per line colour-coded by flag type · arc viz with genre reference curve and stability shading · foreshadowing list · Stage-3 signals (SFX / voice / IPA / music) · QC-flywheel metrics with parquet export · eval bench with confusion-matrix heatmap.
 
@@ -73,18 +75,18 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 | **Publish & share** | `POST /publish` · `GET /shares/{id}` · `GET /shares/{id}/cover.svg` · `GET /export/{id}` · `GET /explore` |
 | **Voices** | `GET /voices` (the locked cast for a project) |
 | **Auth** | `POST /auth/dev-login` · `POST /auth/sync` · `GET /auth/me` · `PATCH /profile` · `GET /dashboard` |
-| **Admin** (`x-admin-key`) | `GET /metrics/summary` · `GET /metrics/catalog` · `POST /metrics/export` · `GET /evals/report` |
+| **Admin** (`x-admin-key`) | `GET /metrics/summary` · `GET /metrics/catalog` (per-render + producer rollup) · `POST /metrics/export` · `GET /evals/report` |
 | **Ops** | `GET /health` · `/renders/*` (static, range-capable for waveform seek) |
 
 ---
 
 ## How it maps to the five judging axes
 
-### 1 · Innovation — the listen-back QC loop
-StudioCast is the only stage that **hears its own output**. Audio QC re-transcribes the render (WhisperX), reads its emotion two independent ways, checks pacing and loudness, and returns a **publish / hold** verdict with per-line flags. Click a flag → regenerate that one line → the verdict flips live. Generation → verification → regeneration is a closed loop, not a one-shot.
+### 1 · Innovation — the listen-back QC loop, and a release decision on top of it
+StudioCast is the only stage that **hears its own output**, and the Producer layer above it makes a *judgement* rather than matching a threshold — sometimes overruling the rule, always saying why. Audio QC re-transcribes the render (WhisperX), reads its emotion two independent ways, checks pacing and loudness, and returns a **publish / hold** verdict with per-line flags. Click a flag → regenerate that one line → the verdict flips live. Generation → verification → regeneration is a closed loop, not a one-shot.
 
 ### 2 · Technical execution — a production closed loop, not a script
-Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 49 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
+Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 55 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
 
 ### 3 · Use of AI — each model justified, none a wrapper
 Honest attribution, enforced everywhere:

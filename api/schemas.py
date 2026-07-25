@@ -188,6 +188,20 @@ class PronunciationGuide(Strict):
     respelling: str
 
 
+ProducerDecision = Literal["publish", "hold", "regenerate"]
+Confidence = Literal["low", "medium", "high"]
+VerdictSource = Literal["live", "policy"]
+
+
+class ProducerVerdict(Strict):
+    decision: ProducerDecision
+    confidence: Confidence
+    reasoning: str
+    overruled_rule: bool
+    regenerate_line_ids: list[str] = Field(default_factory=list)
+    source: VerdictSource = "policy"
+
+
 class QCReport(Strict):
     line_checks: list[LineCheck]
     flags: list[QCFlag]
@@ -203,6 +217,7 @@ class QCReport(Strict):
     music_matches: list[MusicMatch] = Field(default_factory=list)
     voice_consistency: list[VoiceConsistency] = Field(default_factory=list)
     pronunciation: list[PronunciationGuide] = Field(default_factory=list)
+    producer: ProducerVerdict | None = None
 
 
 MAX_TEXT = 200_000  # a full public-domain chapter (e.g. the ~56k-char Speckled Band) must not 422 at the booth
@@ -221,6 +236,7 @@ class DirectRequest(Strict):
 class QCRequest(Strict):
     text: str | None = Field(default=None, max_length=MAX_TEXT)
     script_job_id: str | None = Field(default=None, max_length=MAX_ID)
+    analysis_job_id: str | None = Field(default=None, max_length=MAX_ID)
 
 
 class RegenerateRequest(Strict):
