@@ -62,7 +62,7 @@ export default async function ExplorePage() {
         <ul className="page-shell grid grid-cols-1 gap-5 pt-10 sm:grid-cols-2 sm:pt-12 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {scenes.map((scene) => (
             <li key={scene.short_id}>
-              <Link href={`/scene/${scene.short_id}`} className="group block rounded-xl">
+              <Link href={`/scene/${scene.short_id}`} prefetch={false} className="group block rounded-xl">
                 <Card className="gap-0 py-0 transition-shadow group-hover:shadow-lg group-hover:shadow-black/10 dark:group-hover:shadow-black/40">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img

@@ -77,6 +77,7 @@ export interface RewriteResult {
   target: string;
   rewrite: string;
   rationale: string;
+  source: "cache" | "live" | "offline" | null;
 }
 
 export interface ForeshadowPair {

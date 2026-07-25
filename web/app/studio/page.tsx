@@ -50,17 +50,16 @@ const NOTE = "text-[0.8125rem] leading-relaxed text-muted-foreground";
 const CHIP =
   "font-mono text-[10px] font-normal tracking-[0.03em] text-muted-foreground";
 
+const SOURCE_LABEL: Record<string, string> = {
+  cache: "cached",
+  live: "live model",
+  offline: "offline draft",
+};
+
 function formatEvent(type: string, p: Record<string, unknown>): string | null {
   if (type === "progress") {
-    const tag =
-      p.source === "cache"
-        ? "  · cached"
-        : p.source === "live"
-          ? "  · live model"
-          : p.source === "offline"
-            ? "  · offline draft"
-            : "";
-    return `${String(p.message)}${tag}`;
+    const label = SOURCE_LABEL[String(p.source)];
+    return `${String(p.message)}${label ? `  · ${label}` : ""}`;
   }
   if (type === "reaction") return `💭  "${String(p.text)}"`;
   if (type === "line")
@@ -654,7 +653,10 @@ function AnalyzeResult({ r, text }: { r: StoryHealthReport; text: string }) {
 
       {rewrite && (
         <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/40 p-4">
-          <span className={EYEBROW}>{rewrite.target}</span>
+          <span className={EYEBROW}>
+            {rewrite.target}
+            {rewrite.source ? ` · ${SOURCE_LABEL[rewrite.source] ?? rewrite.source}` : ""}
+          </span>
           <p className="font-display text-[1.0625rem] leading-snug">
             &ldquo;{rewrite.rewrite}&rdquo;
           </p>

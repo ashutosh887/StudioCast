@@ -13,6 +13,8 @@ const SSR_BASE =
   "http://localhost:8000";
 const PUBLIC_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+// The player card embeds this page, so it is the site origin and not the API base.
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 type SceneResult =
   | { status: "ok"; scene: Scene }
@@ -66,6 +68,8 @@ export async function generateMetadata({
     },
     other: audioUrl
       ? {
+          // card:"player" degrades to a plain summary without the iframe url itself.
+          "twitter:player": `${SITE_BASE}/scene/${scene.short_id}`,
           "twitter:player:stream": audioUrl,
           "twitter:player:width": "480",
           "twitter:player:height": "120",

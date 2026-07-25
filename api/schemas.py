@@ -70,6 +70,7 @@ class RewriteResult(Strict):
     target: str
     rewrite: str
     rationale: str
+    source: Literal["cache", "live", "offline"] | None = None
 
 
 class CharacterCast(Strict):

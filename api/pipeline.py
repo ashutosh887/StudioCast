@@ -203,11 +203,11 @@ async def _live_or_fallback(job: Job, schema, instructions: str, text: str, fall
 async def rewrite_run(text: str) -> dict:
     entry = lookup(text)
     if entry and entry.get("rewrite"):
-        return entry["rewrite"]
+        return {**entry["rewrite"], "source": "cache"}
     if llm.available():
         try:
             parsed = await llm.complete_structured(instructions=REWRITE_INSTRUCTIONS, input_text=text, schema=RewriteResult)
-            return parsed.model_dump()
+            return {**parsed.model_dump(), "source": "live"}
         except Exception:
             logger.exception("live rewrite failed; using offline draft")
     stripped = text.strip()
@@ -216,6 +216,7 @@ async def rewrite_run(text: str) -> dict:
         target="weakest beat: the ending",
         rewrite=f"Hold on the unresolved threat: {tail}, but leave the how unsaid, so the question follows them into the next episode.",
         rationale="Widens the Zeigarnik gap by withholding the method: the mechanism retention is known to depend on.",
+        source="offline",
     ).model_dump()
 
 
