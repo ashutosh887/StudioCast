@@ -18,15 +18,21 @@ import asyncio
 import io
 import logging
 import wave
+from pathlib import Path
 
 import asr
 import audiomix
 import emo
+import ipa
+import music
 import prosody
 import ser
+import sfxmatch
 import tts
 import tts_local
+import voice
 from cache import RENDERS_DIR, key
+from config import get_settings
 
 logger = logging.getLogger("studiocast.qc_live")
 
@@ -85,8 +91,29 @@ async def render_scene(script: dict, text_key: str) -> dict | None:
         logger.info("rendering locally with %s (no ElevenLabs key)", tts_local.backend_name())
         rendered = await tts_local.render_script(script, dialogue_path)
     final_path = RENDERS_DIR / f"live-{stem}.wav"
-    mixed = await audiomix.mix(str(dialogue_path), str(final_path), music_bed=None, sfx=None)
+    bed, sfx = _mix_assets(script)
+    mixed = await audiomix.mix(str(dialogue_path), str(final_path), music_bed=bed, sfx=sfx)
     return {"render": mixed.split("/")[-1], "duration_s": rendered["duration_s"], "timeline": rendered["timeline"]}
+
+
+def _mix_assets(script: dict) -> tuple[str | None, list[str]]:
+    """Resolve the Director's spotted cues to files in the CC0 bank.
+
+    The bank is a prep artifact, not code: with no `ASSETS_DIR` (or an empty one) this returns
+    nothing and `audiomix.mix` hands back the dialogue untouched. The matches are still reported —
+    they are lexical, and labelled as such — so the panels are honest either way. Wired and gated
+    rather than cut, so dropping the freesound files in is all that is needed to hear a bed."""
+    root = get_settings().assets_dir
+    if not root:
+        return None, []
+    base = Path(root)
+    beds = music.match(script.get("music_cues") or [])
+    cues = sfxmatch.match(script.get("sfx_cues") or [])
+    bed_name = next((m["matched_bed"] for m in beds if m.get("matched_bed")), None)
+    bed = str(base / bed_name) if bed_name and (base / bed_name).exists() else None
+    sfx = [str(base / c["matched_asset"]) for c in cues
+           if c.get("matched_asset") and (base / c["matched_asset"]).exists()]
+    return bed, sfx
 
 
 async def _acoustic_leg(directed: str, text: str, segment: bytes | None, seg_path: str | None) -> tuple[str, str, float | None]:
@@ -155,7 +182,7 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
             line_wer = asr.wer(line["text"], hyp)
             match = line_wer < 0.5
         else:
-            line_wer, match = 0.0, True
+            line_wer, match = None, None
 
         import tempfile
         from pathlib import Path as _P
@@ -196,16 +223,22 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
                     severity="medium",
                 )
             )
-        elif not match:
+        elif match is False:
             flags.append(QCFlag(line_id=tl["line_id"], type="mispronunciation", detail=f"Transcript drift (WER {line_wer}).", severity="medium"))
         elif not (WPM_LOW <= wpm <= WPM_HIGH):
             flags.append(QCFlag(line_id=tl["line_id"], type="pacing", detail=f"{wpm} wpm is outside the {WPM_LOW}-{WPM_HIGH} band.", severity="low"))
 
     flagged = sorted({f.line_id for f in flags})
-    reasons = [f.detail for f in flags] or ["No direction mismatches; loudness in range."]
+    loudness = "loudness in range" if lufs is not None else "loudness not measured"
+    reasons = [f.detail for f in flags] or [f"No direction mismatches; {loudness}."]
+    script_text = " ".join(ln.get("text", "") for ln in script["lines"])
     return QCReport(
         line_checks=checks, flags=flags,
         summary=QCSummary(verdict="hold" if flagged else "publish", reasons=reasons, flagged_line_ids=flagged),
-        lufs=lufs if lufs is not None else -16.0,
+        lufs=lufs,
         render=render_name, duration_s=render_meta["duration_s"], timeline=timeline,
+        sfx_matches=sfxmatch.match(script.get("sfx_cues") or []),
+        music_matches=music.match(script.get("music_cues") or []),
+        voice_consistency=voice.consistency(script),
+        pronunciation=ipa.guides(script_text),
     ).model_dump()

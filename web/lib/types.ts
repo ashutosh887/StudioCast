@@ -134,8 +134,8 @@ export interface QCSummary {
 
 export interface LineCheck {
   line_id: string;
-  transcript_match: boolean;
-  wer: number;
+  transcript_match: boolean | null;
+  wer: number | null;
   directed_emotion: string;
   detected_emotion: string;
   ser_emotion: string;

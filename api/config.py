@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # then to the static build bundled in the `hosted` extra (how Databricks Apps gets one).
     ffmpeg_binary: str = ""
 
+    # The CC0 music-bed / SFX bank the Director's cues are mixed from. Empty means the live mix is
+    # dialogue-only; the cue matches are still reported, labelled lexical.
+    assets_dir: str = ""
+
     # sqlite | postgres (a.k.a. lakebase) | mongo — all three are full-parity backends.
     db_backend: str = "sqlite"
     mongodb_uri: str = ""

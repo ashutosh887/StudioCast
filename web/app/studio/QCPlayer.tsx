@@ -235,7 +235,11 @@ export default function QCPlayer({
                 </span>
               </span>
               <span>{activeCheck.wpm} wpm</span>
-              <span>wer {activeCheck.wer.toFixed(2)}</span>
+              <span>
+                {typeof activeCheck.wer === "number"
+                  ? `wer ${activeCheck.wer.toFixed(2)}`
+                  : "not transcribed"}
+              </span>
             </div>
           )}
           {activeCheck && (

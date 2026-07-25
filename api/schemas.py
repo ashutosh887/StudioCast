@@ -110,8 +110,10 @@ AudioLLMBasis = Literal["audio_llm", "text"]
 
 class LineCheck(Strict):
     line_id: str
-    transcript_match: bool
-    wer: float = Field(ge=0.0)
+    # None when no ASR ran. Defaulting these to "matched, WER 0.0" reported a transcript check
+    # that never happened, which reads as a clean result rather than an absent one.
+    transcript_match: bool | None = None
+    wer: float | None = Field(default=None, ge=0.0)
     directed_emotion: Emotion
     detected_emotion: Emotion
     ser_emotion: Emotion
