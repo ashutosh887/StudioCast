@@ -275,7 +275,7 @@ export default function Studio() {
         </div>
       </div>
 
-      <div className="grid w-full lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)_minmax(0,20rem)]">
+      <div className="grid w-full lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
         <aside className="flex min-w-0 flex-col gap-5 border-b border-border p-5 lg:sticky lg:top-[6.75rem] lg:h-[calc(100dvh-6.75rem)] lg:overflow-y-auto lg:border-b-0">
           <div className="flex flex-col gap-2.5">
             <span className={EYEBROW}>source</span>
@@ -386,11 +386,12 @@ export default function Studio() {
           </StagePanel>
         </section>
 
-        <aside className="flex min-w-0 flex-col gap-6 border-t border-border p-5 lg:border-t-0">
-          <MetricsPanel />
-          <EvalPanel />
-        </aside>
       </div>
+
+      <section className="grid w-full gap-6 border-t border-border p-5 sm:p-7 xl:grid-cols-2">
+        <MetricsPanel />
+        <EvalPanel />
+      </section>
     </AppShell>
   );
 }

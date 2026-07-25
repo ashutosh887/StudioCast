@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { Show, SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import WorkspaceMark from "@/components/WorkspaceMark";
@@ -196,17 +196,32 @@ export default function AppShell({
 }
 
 function SignedOutFooter() {
+  const { user } = useUser();
   return (
-    <div className="flex flex-col gap-2 px-1">
+    <div className="flex flex-col gap-2">
       <Show when="signed-in">
-        <div className="flex items-center gap-2.5">
-          <UserButton appearance={{ elements: { avatarBox: "size-7" } }} userProfileMode="modal" />
-          <Link
-            href="/dashboard"
-            className="rounded-sm font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            your studio
-          </Link>
+        <div className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border">
+          <Avatar
+            user={{
+              name: user?.fullName ?? "",
+              email: user?.primaryEmailAddress?.emailAddress ?? "",
+              image_url: user?.imageUrl ?? "",
+              role: "",
+              plan_tier: "",
+            }}
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-[0.8125rem] font-medium leading-tight">
+              {user?.fullName || user?.primaryEmailAddress?.emailAddress}
+            </span>
+            <Link
+              href="/dashboard"
+              className="truncate rounded-sm font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
+            >
+              your studio
+            </Link>
+          </span>
+          <UserButton appearance={{ elements: { avatarBox: "size-6" } }} userProfileMode="modal" />
         </div>
       </Show>
       <Show when="signed-out">
