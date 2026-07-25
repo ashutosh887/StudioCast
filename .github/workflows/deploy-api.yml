@@ -1,7 +1,6 @@
 name: deploy-api
 
-# Deploy only. No tests, no preflight, no web build — those live in ci.yml so a bugfix push
-# reaches the running App in a couple of minutes instead of waiting on the suite.
+# Deploy only. Tests and preflight live in ci.yml so a fix reaches the App in minutes.
 on:
   push:
     branches: [main]
@@ -18,7 +17,6 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # Without credentials this is a no-op rather than a red build.
     if: github.repository == 'ashutosh887/StudioCast'
     env:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
@@ -40,15 +38,12 @@ jobs:
       - uses: databricks/setup-cli@main
         if: steps.guard.outputs.ready == 'true'
 
-      # The App already exists, created by a local deploy under a different principal. Bundle state
-      # is per-principal, so without this the service principal tries to CREATE studiocast-api and
-      # gets 409 ALREADY_EXISTS. Binding adopts it instead. Idempotent once bound.
+      # Bundle state is per-principal, so without this the SP tries to CREATE and gets a 409.
       - name: Adopt the existing App into this principal's bundle state
         if: steps.guard.outputs.ready == 'true'
         run: databricks bundle deployment bind studiocast_api studiocast-api -t dev --auto-approve || true
 
-      # The cached scenes' audio is gitignored, so without this the hosted demo plays nothing.
-      # stdlib only, so no dependency install and no measurable cost to deploy time.
+      # The cached audio is gitignored, so without this the hosted demo plays nothing.
       - name: Rebuild the demo audio the App serves
         if: steps.guard.outputs.ready == 'true'
         run: python3 api/scripts/gen_renders.py --verify
@@ -73,7 +68,6 @@ jobs:
             "https://studiocast-api-7474657451186636.aws.databricksapps.com/health")
           echo "health: $CODE $(cat /tmp/health.json)"
           test "$CODE" = "200"
-          # A healthy App that serves no audio still fails the demo, so assert a cached render too.
           AUDIO=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 \
             -H "Authorization: Bearer $TOKEN" \
             "https://studiocast-api-7474657451186636.aws.databricksapps.com/renders/speckled-band.wav")

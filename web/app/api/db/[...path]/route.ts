@@ -1,14 +1,8 @@
 /**
- * Server-side proxy to the API hosted on Databricks Apps.
- *
- * Databricks Apps cannot be made public: anonymous access and bypassing SSO are not supported, so
- * a browser calling the App directly is redirected to the workspace OIDC endpoint and every fetch
- * and SSE stream fails. This route is the only thing that talks to the App, authenticating as the
- * studiocast-ci service principal via OAuth client credentials, so the public site stays public
- * while the backend stays inside the workspace.
- *
- * Streaming matters: the QC stages are consumed as SSE, so the upstream body is passed straight
- * through rather than awaited, and the response is marked no-transform so no proxy buffers it.
+ * Server-side proxy to the API on Databricks Apps, which cannot be made public: anonymous access
+ * and SSO bypass are unsupported, so a browser calling it directly is bounced to workspace OIDC.
+ * The App also consumes `Authorization` for that SSO, which is why the caller's own token is
+ * forwarded as `x-studiocast-token` instead. Bodies stream through unawaited for SSE.
  */
 
 const APP_URL = process.env.DATABRICKS_APP_URL;

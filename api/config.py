@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     clerk_jwt_issuer: str = ""
     auth_dev_secret: str = "studiocast-dev-secret-change-me-in-production-please"
 
+    dev_login_email: str = ""
+    dev_login_password: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

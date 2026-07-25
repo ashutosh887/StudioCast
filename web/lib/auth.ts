@@ -34,10 +34,14 @@ async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function devLogin(email: string, name: string): Promise<{ token: string; user: User }> {
+export async function devLogin(
+  email: string,
+  name: string,
+  password = "",
+): Promise<{ token: string; user: User }> {
   const result = await authed<{ token: string; user: User }>("/auth/dev-login", {
     method: "POST",
-    body: JSON.stringify({ email, name }),
+    body: JSON.stringify({ email, name, password }),
   });
   setToken(result.token);
   return result;

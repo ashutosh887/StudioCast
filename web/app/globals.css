@@ -2,15 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Palette is lifted from Pocket FM's own production design tokens (the --color-fm-* custom
-   properties served by www.pocketfm.com): primary crimson #d1111e with the #fa2937 / #ff3e4c
-   highlights, the violet secondary ramp around #8000ff, and the neutral ink ramp from #0a0a0a.
-   Crimson is reserved for a held line and violet for a reading that agreed with its direction, so
-   neither hue is ever decorative. The QC panel keeps its ink surface in both colour schemes because
-   it is a piece of studio hardware, not page furniture.
-
-   The dark variant is redefined so it still follows prefers-color-scheme: the rest of the app
-   relies on that, and shadcn's default class-only variant would silently strand it in light mode. */
+/* Crimson is only ever a held line and violet only ever a reading that agreed with its direction:
+   neither hue is decorative, so don't reach for them as accents. The dark variant is redefined
+   because shadcn's class-only default would strand prefers-color-scheme in light mode. */
 @custom-variant dark {
   @media (prefers-color-scheme: dark) {
     &:not(.light *) {
@@ -141,8 +135,7 @@
   html {
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;
-    /* Short routes (the dashboard card) do not scroll while the landing does, so without a reserved
-       gutter the whole layout jumps sideways by the scrollbar width on every navigation. */
+    /* Reserved so short routes don't shift sideways by the scrollbar width on navigation. */
     scrollbar-gutter: stable;
   }
   :focus-visible {

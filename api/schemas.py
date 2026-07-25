@@ -110,8 +110,7 @@ AudioLLMBasis = Literal["audio_llm", "text"]
 
 class LineCheck(Strict):
     line_id: str
-    # None when no ASR ran. Defaulting these to "matched, WER 0.0" reported a transcript check
-    # that never happened, which reads as a clean result rather than an absent one.
+    # Must stay nullable: a default of "matched, WER 0.0" asserts a check that never ran.
     transcript_match: bool | None = None
     wer: float | None = Field(default=None, ge=0.0)
     directed_emotion: Emotion
@@ -208,8 +207,7 @@ class QCReport(Strict):
     line_checks: list[LineCheck]
     flags: list[QCFlag]
     summary: QCSummary
-    # None when nothing was rendered. A required float forced the no-audio path to invent a
-    # loudness figure, which the Producer then cited as evidence.
+    # Must stay nullable: a required float forces the no-render path to invent a loudness figure.
     lufs: float | None = None
     render: str | None = None
     duration_s: float | None = None
@@ -282,6 +280,7 @@ class UserUpdate(Strict):
 class DevLoginRequest(Strict):
     email: str = Field(max_length=320)
     name: str = Field(default="", max_length=200)
+    password: str = Field(default="", max_length=200)
 
 
 class AuthToken(Strict):

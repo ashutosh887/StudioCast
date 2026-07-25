@@ -30,8 +30,15 @@ resources:
   apps:
     studiocast_api:
       name: studiocast-api
-      description: StudioCast API — Story Analysis, Director, Audio QC, Producer
+      description: StudioCast API. Story Analysis, Director, Audio QC, Producer
       source_code_path: ./api
+      resources:
+        - name: dev_login_password
+          description: Password for the single seeded studio account
+          secret:
+            scope: studiocast
+            key: dev_login_password
+            permission: READ
 
   jobs:
     studiocast_ingest_qc:

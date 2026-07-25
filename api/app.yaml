@@ -1,19 +1,13 @@
 command: ["python", "app_entry.py"]
 
 env:
-  # The hosted deployment serves the cached demo path by default: no keys required, and it
-  # cannot burn credits by accident. Set DEMO_MODE=0 and add keys to activate live models.
   - name: DEMO_MODE
     value: "1"
-  # The Apps runtime has no system ffmpeg and no way to apt-get one, so requirements.txt pulls
-  # imageio-ffmpeg (the `hosted` extra) and audiomix.binary() resolves to its bundled static
-  # build. The ducked mix, the LUFS badge and mp3 export all work here as a result.
   - name: DB_BACKEND
     value: "sqlite"
-  # Only used to build the CORS allow-list. A Databricks App's URL is not known until the first
-  # deploy, so replace this with it afterwards or the browser origin is refused. Share links are
-  # relative and unaffected.
   - name: PUBLIC_BASE_URL
-    value: "http://localhost:3000"
-  # To run the operational store on Databricks Lakebase instead, set DB_BACKEND=lakebase and
-  # supply POSTGRES_URI as an app secret (never inline a DSN in this file).
+    value: "https://studiocast.vercel.app"
+  - name: DEV_LOGIN_EMAIL
+    value: "admin@studiocast.vercel.app"
+  - name: DEV_LOGIN_PASSWORD
+    valueFrom: dev_login_password

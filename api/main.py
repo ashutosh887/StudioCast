@@ -11,6 +11,7 @@ import asyncio
 import logging
 import os
 import re
+import secrets
 import tempfile
 from contextlib import asynccontextmanager
 
@@ -254,6 +255,13 @@ async def explore(limit: int = 24) -> list[Scene]:
 async def dev_login(req: DevLoginRequest) -> AuthToken:
     if auth.clerk_configured():
         raise HTTPException(status_code=403, detail="dev login disabled; sign in with Clerk")
+    if settings.dev_login_password:
+        allowed = settings.dev_login_email.strip().lower()
+        presented = req.email.strip().lower()
+        if not secrets.compare_digest(presented, allowed) or not secrets.compare_digest(
+            req.password, settings.dev_login_password
+        ):
+            raise HTTPException(status_code=401, detail="that email and password do not match an account")
     uid = "dev_" + re.sub(r"[^a-z0-9]", "", req.email.lower())[:24]
     user = await get_db().upsert_user(uid, req.email, req.name)
     return AuthToken(token=auth.mint_dev_token(uid, req.email, req.name), user=User(**user))

@@ -24,6 +24,7 @@ export default function DashboardPage() {
 function DevDashboard() {
   const [signedIn, setSignedIn] = useState(() => Boolean(getToken()));
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,10 +34,15 @@ function DevDashboard() {
     setBusy(true);
     setError(null);
     try {
-      await devLogin(email, name || email.split("@")[0]);
+      await devLogin(email, name || email.split("@")[0], password);
       setSignedIn(true);
-    } catch {
-      setError("Sign-in failed. Is the API running on :8000?");
+    } catch (err) {
+      const status = err instanceof Error ? err.message : "";
+      setError(
+        status.includes("401")
+          ? "That email and password do not match the studio account."
+          : "Sign-in could not reach the API. Try again in a moment.",
+      );
     } finally {
       setBusy(false);
     }
@@ -74,6 +80,16 @@ function DevDashboard() {
           className="rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm transition-colors hover:border-foreground/25"
         />
         <input
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+          aria-label="Password"
+          autoComplete="current-password"
+          className="rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm transition-colors hover:border-foreground/25"
+        />
+        <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -89,7 +105,7 @@ function DevDashboard() {
         )}
       </form>
       <p className="font-mono text-[10px] leading-relaxed tracking-[0.04em] text-muted-foreground">
-        Dev sign-in, no password. Clerk auth activates once its keys are set.
+        Studio access is invite only. Reach out on LinkedIn or X for an account.
       </p>
     </main>
   );
