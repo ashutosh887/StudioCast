@@ -87,10 +87,18 @@ allowed, whether the sandbox lets `imageio-ffmpeg`'s static binary execute, whet
 public or SSO-gated, and the `app.yaml` secret-injection syntax. Don't restate guesses about these
 as facts — the README says they're unverified, and only a real deploy changes that.
 
-The `studiocast-ci` service principal **does not exist yet**; CI short-circuits at its credentials
-guard until it does. `api/databricks/grants_ci.sql` holds its grants — a service principal is a
-separate UC principal from `ashutoshj887@gmail.com`, so it inherits none of the catalog owner's
-access.
+The `studiocast-ci` service principal exists — Application ID `97e74af8-0a28-4e39-98d0-d87ac3d9cfc3`,
+which is also its OAuth client ID and its UC principal name. Entitlements `workspace-access` +
+`databricks-sql-access` + `workspace-consume` are confirmed, OAuth works, and
+`bundle validate -t dev` passes as this principal, deploying to
+`/Workspace/Users/97e74af8-…/.bundle/studiocast/dev`.
+
+Two things still gate it. It has **no Unity Catalog access** — `databricks schemas list studiocast`
+returns `does not have USE CATALOG`, because UC privileges are not implied by workspace admin, and
+the SP cannot grant them to itself; only the catalog owner can, via Catalog Explorer or
+`api/databricks/grants_ci.sql`. And the GitHub repo secrets aren't set, so CI still stops at its
+credentials guard. It currently reads the warehouse via `admins` group membership rather than an
+explicit grant, so removing it from `admins` makes the CAN_USE grant necessary.
 
 ## Code style
 
