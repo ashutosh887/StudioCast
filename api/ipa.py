@@ -21,6 +21,11 @@ def _terms(text: str) -> list[str]:
     return seen
 
 
+def proper_nouns(text: str) -> list[str]:
+    """The lexicon terms present in this line, for restricting CER to names."""
+    return [low.capitalize() for low in _terms(text)]
+
+
 def guides(text: str, line_id: str | None = None, limit: int = 4) -> list[dict]:
     """Proper-noun IPA plus a plain respelling for the terms most likely to be mispronounced."""
     out: list[dict] = []

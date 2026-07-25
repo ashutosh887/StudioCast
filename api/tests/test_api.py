@@ -9,6 +9,7 @@ from conftest import HERO, OVERRULE, run_stage
 
 from schemas import (
     Beat,
+    QCFlag,
     CharacterCast,
     Cliffhanger,
     FixSuggestion,
@@ -1071,3 +1072,20 @@ def test_human_accept_and_reject_land_in_the_flywheel_and_survive_replay(client)
     run_stage(client, "qc", {"text": HERO})
     after = client.get("/metrics/summary").json()["by_action"]
     assert after.get("accepted_flag") == 1, "a QC replay must not wipe the reviewer's own rows"
+
+
+def test_dead_air_and_proper_noun_cer_are_measured_not_assumed():
+    """Two named Stage-3 checks that had no implementation: silence was never measured anywhere, and
+    asr.cer had zero callers. Both stay None or absent when there is nothing to measure."""
+    import asr
+    import ipa
+    import qc_live
+
+    assert ipa.proper_nouns("Holmes met Dracula") == ["Holmes", "Dracula"]
+    assert asr.cer("Holmes", "Holmes") == 0.0
+    assert asr.cer("Holmes", "Homes") > 0.0
+    assert asr.cer("Holmes", "") == 1.0, "a name the transcript never returned is a full error"
+
+    # the nearest-token pick measures the name, not the alignment
+    assert qc_live._nearest("i am at my homes end", ["Holmes"]) == ["homes"]
+    assert "silence" in QCFlag.model_fields["type"].annotation.__args__

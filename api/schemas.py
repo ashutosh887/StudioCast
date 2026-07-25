@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 Emotion = Literal["neutral", "happy", "sad", "angry", "fear", "surprise", "disgust"]
 Severity = Literal["low", "medium", "high"]
 CliffhangerBand = Literal["Weak", "Moderate", "Strong"]
-FlagType = Literal["mispronunciation", "emotion", "pacing"]
+FlagType = Literal["mispronunciation", "emotion", "pacing", "silence"]
 Verdict = Literal["publish", "hold"]
 
 
@@ -114,6 +114,8 @@ class LineCheck(Strict):
     # Must stay nullable: a default of "matched, WER 0.0" asserts a check that never ran.
     transcript_match: bool | None = None
     wer: float | None = Field(default=None, ge=0.0)
+    # Restricted to proper nouns: a name mangled by one character is a re-render, a common word is not.
+    proper_noun_cer: float | None = Field(default=None, ge=0.0)
     directed_emotion: Emotion
     detected_emotion: Emotion
     ser_emotion: Emotion

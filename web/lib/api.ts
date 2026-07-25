@@ -156,3 +156,13 @@ export function recordFlagFeedback(
 ): Promise<{ recorded: string; line_id: string }> {
   return postJSON("/qc/feedback", { text, line_id: lineId, action });
 }
+
+export interface Health {
+  status: string;
+  demo_mode: boolean;
+  db_backend: string;
+}
+
+export function health(): Promise<Health> {
+  return getJSON<Health>("/health");
+}

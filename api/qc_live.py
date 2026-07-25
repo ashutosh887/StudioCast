@@ -25,6 +25,8 @@ from config import get_settings
 logger = logging.getLogger("studiocast.qc_live")
 
 WPM_LOW, WPM_HIGH = 110, 180
+DEAD_AIR_S = 1.5
+PROPER_NOUN_CER_LIMIT = 0.2
 
 
 def can_render() -> bool:
@@ -99,6 +101,17 @@ def _mix_assets(script: dict, timeline: list[dict] | None = None) -> tuple[str |
     return bed, sfx, sfx_at
 
 
+def _nearest(hypothesis: str, names: list[str]) -> list[str]:
+    """Pick the transcribed token closest to each expected name, so CER measures the name and not
+    the alignment. A missing name scores against an empty string, which is a full error."""
+    tokens = hypothesis.split()
+    picked = []
+    for name in names:
+        best = min(tokens, key=lambda w: asr.cer(name, w), default="")
+        picked.append(best)
+    return picked
+
+
 async def _acoustic_leg(directed: str, text: str, segment: bytes | None, seg_path: str | None) -> tuple[str, str, float | None]:
     """Acoustic leg, best available: SER model -> prosody proxy -> text proxy. The prosody rung is what keeps
     the two paths independent offline.
@@ -161,8 +174,10 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
             )
             line_wer = asr.wer(line["text"], hyp)
             match = line_wer < 0.5
+            names = ipa.proper_nouns(line["text"])
+            noun_cer = asr.cer(" ".join(names), " ".join(_nearest(hyp, names))) if names else None
         else:
-            line_wer, match = None, None
+            line_wer, match, noun_cer = None, None, None
 
         import tempfile
         from pathlib import Path as _P
@@ -187,6 +202,7 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
         checks.append(
             LineCheck(
                 line_id=tl["line_id"], transcript_match=match, wer=line_wer,
+                proper_noun_cer=noun_cer,
                 directed_emotion=directed, detected_emotion=verdict["detected_emotion"],
                 ser_emotion=acoustic, audiollm_emotion=audiollm,
                 emotion_agreement=verdict["emotion_agreement"], wpm=wpm,
@@ -203,10 +219,27 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
                     severity="medium",
                 )
             )
+        # Independent checks, not an elif chain: an emotion-flagged line was hiding its own
+        # transcript drift and pacing defect behind the first flag that matched.
+        if noun_cer is not None and noun_cer > PROPER_NOUN_CER_LIMIT:
+            flags.append(QCFlag(
+                line_id=tl["line_id"], type="mispronunciation",
+                detail=f"A proper noun came back wrong (CER {noun_cer} over {', '.join(names)}).",
+                severity="high",
+            ))
         elif match is False:
             flags.append(QCFlag(line_id=tl["line_id"], type="mispronunciation", detail=f"Transcript drift (WER {line_wer}).", severity="medium"))
-        elif not (WPM_LOW <= wpm <= WPM_HIGH):
+        if not (WPM_LOW <= wpm <= WPM_HIGH):
             flags.append(QCFlag(line_id=tl["line_id"], type="pacing", detail=f"{wpm} wpm is outside the {WPM_LOW}-{WPM_HIGH} band.", severity="low"))
+
+    for prev, nxt in zip(timeline, timeline[1:]):
+        gap = round(nxt["start_s"] - prev["end_s"], 2)
+        if gap > DEAD_AIR_S:
+            flags.append(QCFlag(
+                line_id=nxt["line_id"], type="silence",
+                detail=f"{gap}s of dead air before this line, over the {DEAD_AIR_S}s limit.",
+                severity="low",
+            ))
 
     flagged = sorted({f.line_id for f in flags})
     loudness = "loudness in range" if lufs is not None else "loudness not measured"

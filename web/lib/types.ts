@@ -154,6 +154,7 @@ export interface LineCheck {
   line_id: string;
   transcript_match: boolean | null;
   wer: number | null;
+  proper_noun_cer?: number | null;
   directed_emotion: string;
   detected_emotion: string;
   ser_emotion: string;
