@@ -203,6 +203,16 @@ export function lockedVoices(projectId = "demo"): Promise<Record<string, string>
   );
 }
 
+export interface DemoScene {
+  label: string;
+  note: string;
+  text: string;
+}
+
+export function demoScenes(): Promise<DemoScene[]> {
+  return getJSON<DemoScene[]>("/scenes");
+}
+
 export interface RunMode {
   mode: Mode;
   reason: string;

@@ -11,12 +11,14 @@ import EvalPanel from "./EvalPanel";
 import MetricsPanel from "./MetricsPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cliffhangerBands, consoleStages, demoScenes } from "@/content/copy";
+import { cliffhangerBands, consoleStages } from "@/content/copy";
 import {
   lockedVoices,
   publishScene,
   rewriteBeat,
   startStage,
+  demoScenes,
+  type DemoScene as DemoSceneT,
   getJob,
   streamJob,
   type Mode,
@@ -193,7 +195,22 @@ function recognizer(): (new () => Recognizer) | null {
 
 
 export default function Studio() {
-  const [text, setText] = useState<string>(demoScenes[0].text);
+  const [scenes, setScenes] = useState<DemoSceneT[]>([]);
+  const [text, setText] = useState<string>("");
+
+  useEffect(() => {
+    let alive = true;
+    demoScenes()
+      .then((list) => {
+        if (!alive || list.length === 0) return;
+        setScenes(list);
+        setText((current) => current || list[0].text);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   const analyze = useStage<StoryHealthReport>("analyze");
   const direct = useStage<PerformanceScript>("direct");
   const qc = useStage<QCReport>("qc");
@@ -307,7 +324,7 @@ export default function Studio() {
           <div className="flex flex-col gap-2.5">
             <span className={EYEBROW}>source</span>
             <ul className="flex flex-col overflow-hidden rounded-lg border border-border">
-              {demoScenes.map((s) => (
+              {scenes.map((s) => (
                 <li key={s.label} className="border-b border-border last:border-b-0">
                   <button
                     type="button"

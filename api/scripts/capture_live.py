@@ -120,6 +120,7 @@ async def capture(slug: str, title: str, text: str) -> tuple[str, dict]:
     store.get(script_job.id)
     entry = {
         "title": title,
+        "text": text,
         "analysis": analysis,
         "script": script,
         "qc": qc,

@@ -96,19 +96,6 @@ export const stageSurface = [
   },
 ] as const;
 
-export const demoScenes = [
-  {
-    label: "The Speckled Band",
-    note: "the flagged line is the cliffhanger, so the Producer upholds the hold",
-    text: "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a speckled band. I dare not stay in that house another evening.",
-  },
-  {
-    label: "The Red-Headed League",
-    note: "the same defect on a transitional beat, so the Producer overrules the hold",
-    text: "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us at the corner, and we went down together into the cellar beneath the shop. Holmes tapped the flagstones and listened, and said nothing at all for a long minute. Then the lantern died, and somewhere below us a stone shifted.",
-  },
-] as const;
-
 export const consoleStages = [
   { step: "01", short: "read", title: "Story Analysis" },
   { step: "02", short: "direct", title: "The Director" },

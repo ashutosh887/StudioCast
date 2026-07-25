@@ -31,6 +31,7 @@ from schemas import (
     AnalyzeRequest,
     AuthToken,
     DashboardData,
+    DemoScene,
     DevLoginRequest,
     FeedbackRequest,
     DirectRequest,
@@ -359,6 +360,35 @@ async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
         usage=MonthlyUsage(**await db.usage_this_month(user["clerk_user_id"])),
         access=AccessWindow(**entitlements.window()),
     )
+
+
+@app.get("/scenes", response_model=list[DemoScene])
+async def demo_scenes() -> list[DemoScene]:
+    """The console's ready-made scenes, read from the cache so the button text and the fixture cannot drift."""
+    from cache import load_manifest
+
+    out = []
+    for entry in load_manifest().get("entries", {}).values():
+        if not entry.get("text"):
+            continue
+        verdict = ((entry.get("qc") or {}).get("producer") or {}).get("decision")
+        flagged = [f["line_id"] for f in (entry.get("qc") or {}).get("flags") or [] if f["type"] == "emotion"]
+        out.append(DemoScene(
+            label=entry["title"].split(":")[0].strip(),
+            note=_scene_note(verdict, flagged),
+            text=entry["text"],
+        ))
+    return out
+
+
+def _scene_note(verdict: str | None, flagged: list[str]) -> str:
+    if not flagged:
+        return "every line agreed with its direction, so the Producer clears it"
+    if verdict == "regenerate":
+        return f"{len(flagged)} line(s) delivered flat, so the Producer holds for a re-render"
+    if verdict == "publish":
+        return f"{len(flagged)} line(s) missed the direction on a low-stakes beat, so the Producer overrules the hold"
+    return f"{len(flagged)} line(s) missed the direction, and the stakes are unclear, so the Producer blocks"
 
 
 @app.get("/mode", response_model=RunMode)

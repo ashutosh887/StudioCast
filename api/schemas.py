@@ -329,6 +329,12 @@ class MonthlyUsage(Strict):
     unmeasured_renders: int
 
 
+class DemoScene(Strict):
+    label: str
+    note: str
+    text: str
+
+
 Mode = Literal["demo", "live"]
 
 
