@@ -46,6 +46,32 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 
 ---
 
+## What's built
+
+**Stage 1 · Story Analysis** — rubric-anchored critique with rationale and citations · emotional-arc classifier over Reagan's six shapes (control-point Pearson fit) with a **self-consistency stability band** showing how far valence can drift before the label flips · second-episode hook meter (first-30s framing) · foreshadowing tracker (setup → payoff, plus open threads) · one-click beat rewrite.
+
+**Stage 2 · The Director** — multi-voice casting with a stated rationale per character · **voice-lock** that persists and reuses the cast across chapters of a project · per-line emotion direction · SFX and music cue spotting · mood → CC0 music-bed match · ElevenLabs v3 render, mixed with ffmpeg (bed ducked under dialogue via sidechain compression, SFX overlaid).
+
+**Stage 3 · Audio QC** — WhisperX transcript diff (per-line WER + proper-noun CER) · **dual-path emotion**: a non-LLM acoustic SER model *and* an audio-LLM, a line flagged only when **both** disagree with the direction · pacing (wpm) · LUFS loudness badge · voice-distinctiveness cosine between characters · IPA pronunciation guide for proper nouns · per-line **publish / hold** verdict · click a flag → regenerate that one line → the verdict flips live · A/B toggle of the flagged take vs the re-rendered one.
+
+**Studio panels** — waveform player with one clickable region per line colour-coded by flag type · arc viz with genre reference curve and stability shading · foreshadowing list · Stage-3 signals (SFX / voice / IPA / music) · QC-flywheel metrics with parquet export · eval bench with confusion-matrix heatmap.
+
+**Platform** — SSE job streaming with guaranteed failure propagation, job recovery and terminal replay · honest `cache` / `offline` / `live` source labelling on every stage · SQLite (WAL) or Mongo behind one interface · append-only QC-event flywheel exported to parquet · publish → share page with OG audio card and a mood-driven SVG cover · R2 blob offload · public explore feed · Clerk-or-dev auth with a creator dashboard · admin-gated metrics and eval endpoints.
+
+## API surface
+
+| | |
+|---|---|
+| **Pipeline** | `POST /analyze` · `POST /direct` · `POST /qc` · `POST /rewrite` · `POST /regenerate` |
+| **Jobs (SSE)** | `GET /jobs/{id}/stream` · `GET /jobs/{id}` (recover a dropped stream) |
+| **Publish & share** | `POST /publish` · `GET /shares/{id}` · `GET /shares/{id}/cover.svg` · `GET /export/{id}` · `GET /explore` |
+| **Voices** | `GET /voices` (the locked cast for a project) |
+| **Auth** | `POST /auth/dev-login` · `POST /auth/sync` · `GET /auth/me` · `PATCH /profile` · `GET /dashboard` |
+| **Admin** (`x-admin-key`) | `GET /metrics/summary` · `POST /metrics/export` · `GET /evals/report` |
+| **Ops** | `GET /health` · `/renders/*` (static, range-capable for waveform seek) |
+
+---
+
 ## How it maps to the five judging axes
 
 ### 1 · Innovation — the listen-back QC loop
