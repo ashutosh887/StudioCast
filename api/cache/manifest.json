@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "entries": {
+    "05699bc640bb0699ea8642b513d725e7779a0e3d74a2292745a641ff4e75d018": {
+      "title": "The Speckled Band — confrontation",
+      "analysis": {
+        "beats": [
+          {
+            "index": 0,
+            "summary": "Helen arrives at Baker Street, terrified.",
+            "valence": -0.6,
+            "tension": 0.7
+          },
+          {
+            "index": 1,
+            "summary": "Holmes deduces the sister's death was no accident.",
+            "valence": -0.3,
+            "tension": 0.85
+          },
+          {
+            "index": 2,
+            "summary": "The whistle in the night — the trap is set.",
+            "valence": -0.8,
+            "tension": 0.95
+          }
+        ],
+        "cliffhanger": {
+          "band": "Strong",
+          "strength_0_100": 78,
+          "rationale": "Open threat plus a withheld method sustains a Zeigarnik gap into the next scene.",
+          "citations": [
+            "Brewer & Lichtenstein 1982",
+            "Zeigarnik 1927"
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "beat 1",
+            "issue": "Two speakers in one paragraph with no attribution.",
+            "severity": "medium"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "beat 1",
+            "suggestion": "Add a beat of action before Holmes speaks to anchor the turn."
+          }
+        ],
+        "arc_name": "Icarus",
+        "hook_score_0_100": 74,
+        "consistency": {
+          "arc": "Icarus",
+          "fit": 0.94,
+          "stability": 0.75,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "Her last words were of a speckled band — I could make no sense of them.",
+            "payoff": "The speckled band was the swamp adder; the whistle called it back down the ventilator.",
+            "status": "paid_off"
+          },
+          {
+            "setup": "I dare not stay in that house another evening.",
+            "payoff": null,
+            "status": "open"
+          }
+        ]
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Helen",
+            "voice_id": "demo_helen",
+            "casting_rationale": "Young, frightened; a lighter, breathier timbre."
+          },
+          {
+            "name": "Holmes",
+            "voice_id": "demo_holmes",
+            "casting_rationale": "Measured, cool, authoritative baritone."
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "character": "Helen",
+            "text": "Holmes, I am at my wit's end.",
+            "emotion": "fear",
+            "delivery": "hushed, trembling",
+            "audio_tags": [
+              "whispers"
+            ]
+          },
+          {
+            "id": "l2",
+            "character": "Holmes",
+            "text": "You have come in by train this morning, I see.",
+            "emotion": "neutral",
+            "delivery": "calm, precise",
+            "audio_tags": []
+          },
+          {
+            "id": "l3",
+            "character": "Helen",
+            "text": "You know me, then?",
+            "emotion": "surprise",
+            "delivery": "startled",
+            "audio_tags": []
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "l1",
+            "description": "distant train whistle"
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "l1",
+            "mood": "tension"
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "l1",
+            "transcript_match": true,
+            "wer": 0.0,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "fear",
+            "emotion_agreement": true,
+            "wpm": 132.0
+          },
+          {
+            "line_id": "l2",
+            "transcript_match": true,
+            "wer": 0.0,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 145.0
+          },
+          {
+            "line_id": "l3",
+            "transcript_match": true,
+            "wer": 0.0,
+            "directed_emotion": "surprise",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": false,
+            "wpm": 150.0
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "l3",
+            "type": "emotion",
+            "detail": "Directed surprise; both paths heard flat neutral.",
+            "severity": "medium"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "Line l3 delivered flat when directed surprise — regenerate before publish."
+          ],
+          "flagged_line_ids": [
+            "l3"
+          ]
+        },
+        "lufs": -16.2,
+        "render": "speckled-band.wav",
+        "duration_s": 11.5,
+        "timeline": [
+          {
+            "line_id": "l1",
+            "character": "Helen",
+            "text": "Holmes, I am at my wit's end.",
+            "start_s": 0.5,
+            "end_s": 3.3
+          },
+          {
+            "line_id": "l2",
+            "character": "Holmes",
+            "text": "You have come in by train this morning, I see.",
+            "start_s": 4.7,
+            "end_s": 8.3
+          },
+          {
+            "line_id": "l3",
+            "character": "Helen",
+            "text": "You know me, then?",
+            "start_s": 9.0,
+            "end_s": 10.8
+          }
+        ],
+        "ab_demo": {
+          "line_id": "l3",
+          "directed_emotion": "surprise",
+          "flat_render": "speckled-band-l3-flat.wav",
+          "directed_render": "speckled-band-l3-directed.wav"
+        },
+        "voice_distinctiveness": [
+          {
+            "pair": "Helen ↔ Holmes",
+            "cosine": 0.41,
+            "distinct": true
+          }
+        ],
+        "sfx_matches": [
+          {
+            "after_line_id": "l1",
+            "description": "distant train whistle",
+            "matched_asset": "train_whistle.wav",
+            "score": 1.0,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Helen",
+            "lines": 2,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Holmes",
+            "lines": 1,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [
+          {
+            "line_id": null,
+            "term": "Holmes",
+            "ipa": "hoʊmz",
+            "respelling": "HOHMZ"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "l1",
+            "mood": "tension",
+            "matched_bed": "tension_bed.mp3",
+            "score": 1.0,
+            "method": "lexical"
+          }
+        ]
+      },
+      "render_fixed": "speckled-band-fixed.wav",
+      "rewrite": {
+        "target": "beat 1 — Holmes's deduction",
+        "rewrite": "Before Holmes says a word he turns her sleeve to the light — mud spray on the third-class side. 'You came by the early train,' he says quietly, 'and something drove you out of that house before dawn.'",
+        "rationale": "Anchors the turn in a visible action beat so the deduction lands as earned rather than abrupt — closing the confusion hotspot flagged at beat 1."
+      },
+      "render": "speckled-band.wav",
+      "cover": null,
+      "duration_s": 11.5
+    }
+  }
+}
