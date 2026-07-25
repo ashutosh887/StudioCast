@@ -93,12 +93,18 @@ which is also its OAuth client ID and its UC principal name. Entitlements `works
 `bundle validate -t dev` passes as this principal, deploying to
 `/Workspace/Users/97e74af8-…/.bundle/studiocast/dev`.
 
-Two things still gate it. It has **no Unity Catalog access** — `databricks schemas list studiocast`
-returns `does not have USE CATALOG`, because UC privileges are not implied by workspace admin, and
-the SP cannot grant them to itself; only the catalog owner can, via Catalog Explorer or
-`api/databricks/grants_ci.sql`. And the GitHub repo secrets aren't set, so CI still stops at its
-credentials guard. It currently reads the warehouse via `admins` group membership rather than an
-explicit grant, so removing it from `admins` makes the CAN_USE grant necessary.
+Its UC grants (`api/databricks/grants_ci.sql`) are applied and verified as the principal itself: it
+lists both schemas, all five tables and views, reads the Volume, and a write probe round-tripped.
+UC privileges are not implied by workspace admin and the SP cannot grant them to itself — only the
+catalog owner can. It reads the warehouse via `admins` group membership rather than an explicit
+grant, so removing it from `admins` makes the CAN_USE grant necessary.
+
+The one thing still gating CI is the **GitHub repo secrets** (`DATABRICKS_HOST`,
+`DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET`), without which the workflow stops at its
+credentials guard. Set them in the web UI — `gh` here would write them as the wrong account.
+
+Volume uploads, confirmed on CLI v1.9.0: `databricks fs cp <local> dbfs:/Volumes/studiocast/qc/qc_exports/`.
+The `dbfs:` prefix is required even for a UC Volume path.
 
 ## Code style
 
