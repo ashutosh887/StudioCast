@@ -142,6 +142,26 @@ export via `EXPORT_DIR`, which can point straight at a mounted Volume / DBFS pat
 every backend method returns identical values, and the full three-beat path plus publish, share,
 export and the flywheel runs green on Postgres (hot-path reads 0.31–0.33 ms median).
 
+### Databricks integration
+
+| Piece | Where | What it is |
+|---|---|---|
+| **Lakebase** as the operational store | `DB_BACKEND=lakebase` + `POSTGRES_URI` | Managed Postgres, so the whole OLTP path runs on Databricks with no latency regression. Verified value-identical to SQLite. |
+| **Databricks Apps** hosting | `api/app.yaml`, `api/app_entry.py`, `api/requirements.txt` | `databricks apps deploy studiocast --source-code-path ./api` |
+| **Asset bundle** | `databricks.yml` | Declares the app + the ingest job. `databricks bundle validate` then `databricks bundle deploy -t dev`. |
+| **Delta ingest** | `api/databricks/ingest_qc.sql` | Unity Catalog DDL for both flywheel tables + idempotent `COPY INTO` from the Volume the API exports to. |
+| **Catalog health views** | `api/databricks/catalog_health.sql` | `v_catalog_health`, `v_producer_vs_rule` (where judgement departed from the rule), `v_qc_training_triples` (the labelled set the flywheel exists to collect). |
+| **MLflow tracking** | `api/tracking.py`, `MLFLOW_TRACKING_URI=databricks` | Each QC run and the eval figures logged as runs. Gated on `mlflow` being importable and deliberately not a project dependency. |
+
+The flywheel is the point: `qc_events` is one row per check — a directed emotion, what was measured,
+and what a human did about it — and `qc_renders` is one row per release including the Producer's
+decision and whether it overruled the rule. That is a labelled quality dataset that grows every run.
+
+**Honest status:** the Lakebase backend and the parquet export are verified end to end against a
+real Postgres and on disk. The workspace-side artifacts (bundle, Delta DDL, MLflow) are written but
+**not yet run against a live workspace** — no Databricks credentials were available while building
+them. `databricks bundle validate` is the one-command check.
+
 ### Deploy
 
 The demo runs local by design. For a hosted instance:

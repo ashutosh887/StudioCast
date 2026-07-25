@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     databricks_host: str = ""
     databricks_token: str = ""
     databricks_volume: str = ""
+    mlflow_tracking_uri: str = ""
+    mlflow_experiment: str = "/Shared/studiocast"
 
     r2_account_id: str = ""
     r2_access_key_id: str = ""

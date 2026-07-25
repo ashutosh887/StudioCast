@@ -1,0 +1,41 @@
+bundle:
+  name: studiocast
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds the QC flywheel tables
+    default: main
+  schema:
+    description: Schema inside the catalog
+    default: studiocast
+  volume:
+    description: Volume the API writes parquet into (EXPORT_DIR points here)
+    default: qc_exports
+  warehouse_id:
+    description: SQL warehouse that runs the Delta ingest
+    default: ""
+
+resources:
+  apps:
+    studiocast_api:
+      name: studiocast-api
+      description: StudioCast API — Story Analysis, Director, Audio QC, Producer
+      source_code_path: ./api
+
+  jobs:
+    studiocast_ingest_qc:
+      name: studiocast-ingest-qc
+      description: Load the QC flywheel parquet drops into Delta
+      tasks:
+        - task_key: ingest
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ./api/databricks/ingest_qc.sql
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production

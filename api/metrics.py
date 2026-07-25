@@ -67,6 +67,9 @@ def _rows_from_report(report: dict, render_id: str) -> list[dict]:
 
 
 async def record_qc(report: dict, render_id: str) -> None:
+    import tracking
+
+    await tracking.log_qc_run(report, render_id)
     try:
         db = get_db()
         # Idempotent per render: re-running QC on the same (cached) scene must not
