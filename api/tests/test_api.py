@@ -1044,3 +1044,19 @@ def test_dev_login_records_a_sign_in(client):
     usage = client.get("/dashboard", headers=headers).json()["usage"]
     assert usage["by_kind"] == {"sign_in": 1}
     assert usage["since"] > 0 and usage["events"] == 1
+
+
+def test_all_access_window_opens_every_feature_and_closes_on_its_date():
+    """The launch window is the only switch. While it is open no plan gates anything; the day it
+    lapses the same call falls back to the plan matrix, so nothing else has to change."""
+    import datetime
+
+    import entitlements
+
+    during, after = datetime.date(2026, 7, 29), datetime.date(2026, 8, 1)
+    assert entitlements.active(during) and not entitlements.active(after)
+    assert entitlements.entitled("export", "free", during), "the window opens every feature"
+    assert not entitlements.entitled("export", "free", after), "the plan matrix takes over"
+    assert entitlements.entitled("export", "creator", after)
+    assert entitlements.window(during)["all_access"] is True
+    assert entitlements.window(during)["until"] == "2026-07-30"

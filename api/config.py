@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     dev_login_email: str = ""
     dev_login_password: str = ""
 
+    all_access_until: str = "2026-07-30"
+
 
 @lru_cache
 def get_settings() -> Settings:

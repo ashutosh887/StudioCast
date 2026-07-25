@@ -44,12 +44,19 @@ export interface MonthlyUsage {
   unmeasured_renders: number;
 }
 
+export interface AccessWindow {
+  all_access: boolean;
+  until: string | null;
+  reason: string;
+}
+
 export interface DashboardData {
   user: User;
   scenes: Scene[];
   total_scenes: number;
   total_views: number;
   usage: MonthlyUsage;
+  access: AccessWindow;
 }
 
 export interface Scene {

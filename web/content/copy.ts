@@ -209,25 +209,6 @@ export const share = {
   listenerNote: "No account needed. Press play.",
 } as const;
 
-export const pricing = {
-  freeName: "Free",
-  freePrice: "$0 / month",
-  freeTerms:
-    "3 scenes a month. Every share carries the \"Made with StudioCast\" badge. Quality-checked, with a cap on re-runs.",
-  creatorName: "Creator",
-  creatorPrice: "~$24 / month",
-  creatorTerms:
-    "About 120 rendered minutes a month, unlimited quality checks, no attribution required, MP3/WAV export, and a voice cast that stays consistent across chapters.",
-  allowanceNote:
-    "These are the published plan allowances, not measurements. Nothing in this build counts your work against them.",
-  notMetered: [
-    "There is no usage table and no meter. The API never counts a render, a re-run or a quality check, so no request is refused for being over an allowance.",
-    "Rendered minutes are not tracked. The length above is the audio you published, measured on the render, and it misses every take you did not publish.",
-    "Quality checks are not counted on either plan. The build keeps no tally to compare against the allowance.",
-    "There is no payment path yet, so no plan changes here and nothing on this page charges you.",
-  ],
-} as const;
-
 export const roles = {
   creator: "Writers who paste a chapter and get it read, directed, and checked.",
   reviewer: "The person who acts on a publish-or-hold verdict before it ships.",

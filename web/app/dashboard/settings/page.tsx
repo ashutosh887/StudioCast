@@ -2,23 +2,20 @@
 
 import { useClerk } from "@clerk/nextjs";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { roles } from "@/content/copy";
 import { updateProfile } from "@/lib/auth";
 import type { Role } from "@/lib/types";
 import { useStudio } from "../DashboardView";
-import { EYEBROW, Panel, READOUT } from "../panels";
+import { EYEBROW, Panel, READOUT, Stat } from "../panels";
 
 const ROLES: Role[] = ["creator", "reviewer", "listener"];
 
-const MANAGED = ["email address", "password", "profile picture", "account id"];
-
-export default function ProfilePage() {
+export default function SettingsPage() {
   const { data, mergeUser } = useStudio();
-  const { openUserProfile } = useClerk();
-  const { user } = data;
+  const { openUserProfile, signOut } = useClerk();
+  const { user, access } = data;
   const [name, setName] = useState(user.name);
   const [role, setRole] = useState<Role>(user.role);
   const [busy, setBusy] = useState(false);
@@ -44,7 +41,9 @@ export default function ProfilePage() {
       setRole(updated.role);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? `Not saved. ${err.message}.` : "Not saved. The request failed.");
+      setError(
+        err instanceof Error ? `Not saved. ${err.message}.` : "Not saved. The request failed.",
+      );
     } finally {
       setBusy(false);
     }
@@ -75,32 +74,56 @@ export default function ProfilePage() {
             </span>
             <span className={`truncate ${READOUT}`}>{user.email}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
-            <Badge
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            <Button
+              onClick={() => openUserProfile()}
               variant="outline"
-              className="font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-muted-foreground"
+              size="sm"
+              className="h-8 rounded-full px-3.5"
             >
-              {user.role}
-            </Badge>
-            <Badge
-              variant="secondary"
-              className="font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-muted-foreground"
+              Email, password, picture
+            </Button>
+            <Button
+              onClick={() => signOut({ redirectUrl: "/" })}
+              variant="ghost"
+              size="sm"
+              className="h-8 rounded-full px-3.5"
             >
-              {user.plan_tier} plan
-            </Badge>
+              Sign out
+            </Button>
           </div>
         </div>
-        <dl className="grid grid-cols-1 gap-px border-t border-border bg-border sm:grid-cols-3">
-          <Meta term="account id" value={user.clerk_user_id} />
-          <Meta term="account created" value={created(user.created_at)} />
-          <Meta term="plan tier" value={user.plan_tier} />
-        </dl>
+        <div className="grid grid-cols-1 gap-px border-t border-border bg-border sm:grid-cols-3">
+          {[
+            { label: "scenes on your account", value: data.total_scenes },
+            { label: "total listens", value: data.total_views },
+            { label: "account created", value: created(user.created_at) },
+          ].map((s) => (
+            <div key={s.label} className="bg-card px-5 py-4">
+              <Stat label={s.label} value={s.value} />
+            </div>
+          ))}
+        </div>
         <p className={`border-t border-border px-5 py-2.5 ${READOUT}`}>read from GET /dashboard</p>
       </Card>
 
+      {access.all_access && (
+        <Card className="gap-0 py-0">
+          <div className="flex flex-col gap-1.5 px-5 py-4">
+            <span className={EYEBROW}>every feature is open</span>
+            <p className="text-[0.9375rem] leading-relaxed">
+              {access.until
+                ? `Sign in and use the whole studio. Nothing is held back by role or plan until ${readable(access.until)}.`
+                : "Sign in and use the whole studio. Nothing is held back by role or plan."}
+            </p>
+            <p className={READOUT}>read from GET /access · set by ALL_ACCESS_UNTIL</p>
+          </div>
+        </Card>
+      )}
+
       <Panel
         title="Name and role"
-        hint="The two fields the API will change. Nothing else about the account is editable from here."
+        hint="The two fields the API will change. Your role changes what the studio puts in front of you and gates nothing."
         source="changed with PATCH /profile"
       >
         <form onSubmit={save} className="flex flex-col gap-5 px-5 py-5">
@@ -173,42 +196,7 @@ export default function ProfilePage() {
           </div>
         </form>
       </Panel>
-
-      <Panel
-        title="Managed by your sign-in"
-        hint="Identity belongs to Clerk, not to StudioCast. Change your email, password or picture in the Clerk account panel and this studio picks the change up on its next sign-in sync."
-        action={
-          <Button
-            onClick={() => openUserProfile()}
-            variant="outline"
-            size="sm"
-            className="h-8 rounded-full px-3.5"
-          >
-            Open account panel
-          </Button>
-        }
-      >
-        <ul className="divide-y divide-border">
-          {MANAGED.map((field) => (
-            <li key={field} className="flex items-baseline justify-between gap-4 px-5 py-2.5">
-              <span className={EYEBROW}>{field}</span>
-              <span className="font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
-                read only here
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
     </>
-  );
-}
-
-function Meta({ term, value }: { term: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 bg-card px-5 py-4">
-      <dt className={EYEBROW}>{term}</dt>
-      <dd className="truncate font-mono text-[11px] tracking-[0.02em]">{value}</dd>
-    </div>
   );
 }
 
@@ -218,6 +206,17 @@ function created(at: number | null): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+  });
+}
+
+function readable(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.valueOf())) return iso;
+  return d.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
   });
 }
 

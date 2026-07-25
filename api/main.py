@@ -23,6 +23,7 @@ from starlette.background import BackgroundTask
 
 import audiomix
 import cover as cover_gen
+import entitlements
 import eval as evals
 import metrics
 import pipeline
@@ -32,6 +33,7 @@ from db import USAGE_PUBLISH, USAGE_SIGN_IN, get_db
 from jobs import store
 import auth
 from schemas import (
+    AccessWindow,
     AnalyzeRequest,
     AuthToken,
     DashboardData,
@@ -324,7 +326,13 @@ async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
         total_scenes=len(scenes),
         total_views=sum(s.view_count for s in scenes),
         usage=MonthlyUsage(**await db.usage_this_month(user["clerk_user_id"])),
+        access=AccessWindow(**entitlements.window()),
     )
+
+
+@app.get("/access", response_model=AccessWindow)
+async def access() -> AccessWindow:
+    return AccessWindow(**entitlements.window())
 
 
 @app.get("/metrics/summary", dependencies=[Depends(require_admin)])

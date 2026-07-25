@@ -1,10 +1,9 @@
 "use client";
 
-import { Show, SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
+import { Show, SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import WorkspaceMark from "@/components/WorkspaceMark";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EYEBROW } from "./dashboard/panels";
 
@@ -27,8 +26,7 @@ const GROUPS = [
   {
     label: "account",
     items: [
-      { href: "/dashboard/profile", label: "Profile" },
-      { href: "/dashboard/limits", label: "Plan" },
+      { href: "/dashboard/settings", label: "Settings" },
     ],
   },
 ];
@@ -96,21 +94,20 @@ export default function AppShell({
         <div className="shrink-0 border-t border-border p-3">
           {user ? (
             <>
-              <div className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border">
+              <Link
+                href="/dashboard/settings"
+                className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border transition-colors hover:ring-foreground/25"
+              >
                 <Avatar user={user} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[0.8125rem] font-medium leading-tight">
                     {user.name || user.email}
                   </span>
                   <span className="truncate font-mono text-[9px] tracking-[0.04em] text-muted-foreground">
-                    {user.role} · {user.plan_tier} plan
+                    settings
                   </span>
                 </span>
-                <UserButton
-                  appearance={{ elements: { avatarBox: "size-6" } }}
-                  userProfileMode="modal"
-                />
-              </div>
+              </Link>
               {onSignOut && (
                 <Button
                   onClick={onSignOut}
@@ -144,19 +141,13 @@ export default function AppShell({
 
             <div className="flex shrink-0 items-center gap-2">
               {user ? (
-                <>
-                  <Badge
-                    variant="outline"
-                    className="hidden font-mono text-[9px] font-normal uppercase tracking-[0.14em] text-muted-foreground sm:inline-flex"
-                  >
-                    {user.plan_tier} plan
-                  </Badge>
-                  <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
-                  <UserButton
-                    appearance={{ elements: { avatarBox: "size-7" } }}
-                    userProfileMode="modal"
-                  />
-                </>
+                <Link
+                  href="/dashboard/settings"
+                  aria-label="Settings"
+                  className="rounded-full md:hidden"
+                >
+                  <Avatar user={user} />
+                </Link>
               ) : (
                 <SignedOutHeader />
               )}
@@ -194,7 +185,10 @@ function SignedOutFooter() {
   return (
     <div className="flex flex-col gap-2">
       <Show when="signed-in">
-        <div className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border transition-colors hover:ring-foreground/25"
+        >
           <Avatar
             user={{
               name: user?.fullName ?? "",
@@ -208,15 +202,11 @@ function SignedOutFooter() {
             <span className="truncate text-[0.8125rem] font-medium leading-tight">
               {user?.fullName || user?.primaryEmailAddress?.emailAddress}
             </span>
-            <Link
-              href="/dashboard"
-              className="truncate rounded-sm font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
-            >
+            <span className="truncate font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
               your studio
-            </Link>
+            </span>
           </span>
-          <UserButton appearance={{ elements: { avatarBox: "size-6" } }} userProfileMode="modal" />
-        </div>
+        </Link>
       </Show>
       <Show when="signed-out">
         <p className="pb-1 text-[0.75rem] leading-relaxed text-muted-foreground">
@@ -241,7 +231,9 @@ function SignedOutHeader() {
   return (
     <>
       <Show when="signed-in">
-        <UserButton appearance={{ elements: { avatarBox: "size-7" } }} userProfileMode="modal" />
+        <Link href="/dashboard" className="rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground">
+          your studio
+        </Link>
       </Show>
       <Show when="signed-out">
         <SignInButton forceRedirectUrl="/dashboard">

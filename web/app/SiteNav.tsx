@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import WorkspaceMark from "@/components/WorkspaceMark";
@@ -41,14 +41,6 @@ export default function SiteNav() {
               </Tab>
             </Show>
           </div>
-
-          <Show when="signed-in">
-            <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
-            <UserButton
-              appearance={{ elements: { avatarBox: "size-7" } }}
-              userProfileMode="modal"
-            />
-          </Show>
 
           <Show when="signed-out">
             <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
