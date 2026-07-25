@@ -1,3 +1,12 @@
+"""HTTP surface for StudioCast.
+
+Sign-in accepts its bearer from `Authorization` or, failing that, `X-StudioCast-Token`. The second
+header is not redundant: hosted on Databricks Apps the front door consumes `Authorization` for its
+own SSO and never forwards it, so a token sent that way reaches this process as no header at all and
+every authenticated route answers 401. The Vercel proxy copies the caller's `Authorization` into
+`X-StudioCast-Token`, which does arrive intact.
+"""
+
 import asyncio
 import logging
 import os
@@ -85,9 +94,12 @@ def _bearer(authorization: str | None) -> str:
     return authorization.split(" ", 1)[1].strip()
 
 
-async def current_claims(authorization: str | None = Header(default=None)) -> dict:
+async def current_claims(
+    authorization: str | None = Header(default=None),
+    x_studiocast_token: str | None = Header(default=None),
+) -> dict:
     try:
-        return auth.verify_token(_bearer(authorization))
+        return auth.verify_token(_bearer(authorization or x_studiocast_token))
     except auth.AuthError:
         raise HTTPException(status_code=401, detail="invalid or expired token")
 
@@ -99,11 +111,15 @@ async def current_user(claims: dict = Depends(current_claims)) -> dict:
     )
 
 
-async def optional_user(authorization: str | None = Header(default=None)) -> dict | None:
-    if not authorization:
+async def optional_user(
+    authorization: str | None = Header(default=None),
+    x_studiocast_token: str | None = Header(default=None),
+) -> dict | None:
+    presented = authorization or x_studiocast_token
+    if not presented:
         return None
     try:
-        claims = auth.verify_token(_bearer(authorization))
+        claims = auth.verify_token(_bearer(presented))
     except (auth.AuthError, HTTPException):
         return None
     db = get_db()

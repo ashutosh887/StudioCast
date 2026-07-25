@@ -72,8 +72,8 @@ async function proxy(req: Request, path: string[]): Promise<Response> {
   if (range) headers.set("range", range);
   const adminKey = req.headers.get("x-admin-key");
   if (adminKey) headers.set("x-admin-key", adminKey);
-  const auth = req.headers.get("x-studiocast-auth");
-  if (auth) headers.set("authorization", auth);
+  const caller = req.headers.get("authorization") ?? req.headers.get("x-studiocast-token");
+  if (caller) headers.set("x-studiocast-token", caller);
 
   const upstream = await fetch(target, {
     method: req.method,

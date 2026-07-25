@@ -141,6 +141,9 @@
   html {
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;
+    /* Short routes (the dashboard card) do not scroll while the landing does, so without a reserved
+       gutter the whole layout jumps sideways by the scrollbar width on every navigation. */
+    scrollbar-gutter: stable;
   }
   :focus-visible {
     @apply outline-ring;
