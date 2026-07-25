@@ -1148,3 +1148,49 @@ def test_demo_paces_its_stream_and_live_waits_for_nothing(monkeypatch):
 
     go_live(monkeypatch)
     assert all(pipeline._pace(s, 3) == 0.0 for s in pipeline.DEMO_PACE_S)
+
+
+def test_the_plan_may_only_select_from_fixed_routines():
+    """A planned step the pipeline cannot run must be dropped before execution, never attempted."""
+    import orchestrator
+    from schemas import PlanStep, ProducerPlan
+
+    plan = ProducerPlan(
+        steps=[
+            PlanStep(routine="story_analysis", depth="full", why="dialogue heavy"),
+            PlanStep(routine="invent_a_new_agent", depth="full", why="hallucinated"),
+            PlanStep(routine="story_analysis", depth="light", why="duplicate"),
+            PlanStep(routine="audience_panel", depth="skip", why="not divisive"),
+        ],
+        rationale="test",
+    )
+    kept = orchestrator._sanitise(plan)
+    assert [s.routine for s in kept.steps] == ["story_analysis", "audience_panel"]
+    assert orchestrator.runs(kept, "story_analysis")
+    assert not orchestrator.runs(kept, "audience_panel"), "a skipped routine must not run"
+    assert orchestrator.runs(None, "audience_panel"), "no plan means the linear pipeline runs everything"
+
+
+def test_both_flagged_features_are_off_until_asked_for():
+    """Neither addition may change a default run, so the demo path is what it was."""
+    import audience
+    import orchestrator
+    from config import get_settings
+
+    assert get_settings().audience_panel is False
+    assert get_settings().producer_orchestrator is False
+    assert not audience.enabled()
+    assert not orchestrator.enabled()
+
+
+def test_the_panel_reports_where_its_listeners_disagree():
+    """Agreement tells a writer nothing. The split is the finding, so it must be surfaced."""
+    import audience
+    from schemas import PersonaReaction
+
+    def r(persona, engagement):
+        return PersonaReaction(persona=persona, engagement=engagement, confusion_points=[], reaction="x")
+
+    assert audience._disagreement([r("a", "high"), r("b", "high")]) is None
+    split = audience._disagreement([r("binge", "high"), r("purist", "low")])
+    assert split and "binge" in split and "purist" in split
