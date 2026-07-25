@@ -48,6 +48,8 @@ const EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
 const READOUT = "font-mono text-[11px] leading-relaxed tracking-[0.03em]";
 const NOTE = "text-[0.8125rem] leading-relaxed text-muted-foreground";
+const PLACEHOLDER_VOICE = "demo_";
+
 const CHIP =
   "font-mono text-[10px] font-normal tracking-[0.03em] text-muted-foreground";
 
@@ -757,9 +759,18 @@ function DirectResult({ r }: { r: PerformanceScript }) {
                 <span aria-hidden="true" className="text-muted-foreground">
                   &rarr;
                 </span>
-                <span className={`${READOUT} text-muted-foreground`}>{c.voice_id}</span>
+                <span className={`${READOUT} text-muted-foreground`}>
+                  {c.voice_id.startsWith(PLACEHOLDER_VOICE)
+                    ? "not cast yet"
+                    : c.voice_id}
+                </span>
               </div>
               {c.casting_rationale && <p className={NOTE}>{c.casting_rationale}</p>}
+              {c.voice_id.startsWith(PLACEHOLDER_VOICE) && (
+                <p className={CHIP}>
+                  a real voice is chosen from the account catalogue on the first live render
+                </p>
+              )}
               {locked?.[c.name] === c.voice_id && (
                 <p className={CHIP}>locked to this project, so later chapters reuse it</p>
               )}

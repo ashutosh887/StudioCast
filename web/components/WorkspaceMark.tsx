@@ -9,7 +9,7 @@ export default function WorkspaceMark({ size = 24 }: { size?: number }) {
       width={size}
       height={size}
       priority
-      className="shrink-0 rounded-full"
+      className="shrink-0"
       style={{ width: size, height: size }}
     />
   );

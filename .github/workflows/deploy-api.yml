@@ -1,4 +1,4 @@
-name: Deploy
+name: Databricks (API)
 
 # Deploy only. Tests and preflight live in ci.yml so a fix reaches the App in minutes.
 on:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: API (Databricks Apps)
+    name: Deploy
     runs-on: ubuntu-latest
     if: github.repository == 'ashutosh887/StudioCast'
     env:

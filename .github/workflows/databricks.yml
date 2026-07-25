@@ -1,4 +1,4 @@
-name: Databricks
+name: Databricks (Bundle)
 
 # Validation and the ingest job. Deploying the App is deploy-api.yml's job, so this no longer
 # fires on every push and cannot slow a bugfix down.
@@ -32,7 +32,7 @@ env:
 
 jobs:
   bundle:
-    name: Bundle validate
+    name: Validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
