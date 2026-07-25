@@ -43,8 +43,6 @@
   --ring: #d1111e;
 
   --held: #d1111e;
-  --held-wash: #fdeceb;
-  --agreed: #6900d1;
 
   --panel: #0b0b0b;
   --panel-raised: #161616;
@@ -52,6 +50,7 @@
   --panel-ink: #f0f0f0;
   --panel-dim: #9d9d9d;
   --panel-held: #fa2937;
+  --panel-held-ink: #ff3e4c;
   --panel-agreed: #c58aff;
 
   --radius: 0.625rem;
@@ -77,8 +76,6 @@
     --ring: #fa2937;
 
     --held: #fa2937;
-    --held-wash: #1a0000;
-    --agreed: #c58aff;
 
     --panel: #121212;
     --panel-raised: #1c1c1c;
@@ -107,8 +104,6 @@
   --color-ring: var(--ring);
 
   --color-held: var(--held);
-  --color-held-wash: var(--held-wash);
-  --color-agreed: var(--agreed);
 
   --color-panel: var(--panel);
   --color-panel-raised: var(--panel-raised);
@@ -116,6 +111,7 @@
   --color-panel-ink: var(--panel-ink);
   --color-panel-dim: var(--panel-dim);
   --color-panel-held: var(--panel-held);
+  --color-panel-held-ink: var(--panel-held-ink);
   --color-panel-agreed: var(--panel-agreed);
 
   --font-sans: var(--font-body-face);

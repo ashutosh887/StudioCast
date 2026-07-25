@@ -49,19 +49,17 @@ const LINES = [
   },
 ];
 
-const TICKS = Array.from({ length: 12 }, (_, i) => i);
-
 const pct = (seconds: number) => `${(seconds / SCENE.durationS) * 100}%`;
 
 export default function ListenBackPanel() {
   return (
     <figure className="overflow-hidden rounded-2xl bg-panel ring-1 ring-panel-rule shadow-2xl shadow-black/25 dark:shadow-black/60">
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-panel-rule bg-panel-raised px-5 py-3.5">
+      <figcaption className="flex flex-col gap-2 border-b border-panel-rule bg-panel-raised px-5 py-3.5">
         <span className="flex items-center gap-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-panel-ink">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-panel-held" />
           {SCENE.title} / {SCENE.section}
         </span>
-        <span className="flex items-center gap-2.5">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <Badge
             variant="outline"
             className="border-panel-rule font-mono text-[9px] uppercase tracking-[0.14em] text-panel-dim"
@@ -69,29 +67,12 @@ export default function ListenBackPanel() {
             cache
           </Badge>
           <span className="font-mono text-[10px] tracking-[0.06em] text-panel-dim">
-            {SCENE.lufs} LUFS
+            3 lines · {SCENE.durationS}s · {SCENE.lufs} LUFS
           </span>
         </span>
       </figcaption>
 
-      <div aria-hidden="true" className="flex h-5 items-end gap-0 px-5 pt-2">
-        {TICKS.map((tick) => (
-          <span
-            key={tick}
-            className={`flex-1 border-l border-panel-rule ${tick % 4 === 0 ? "h-2.5" : "h-1"}`}
-          />
-        ))}
-        <span className="h-2.5 border-l border-panel-rule" />
-      </div>
-      <div
-        aria-hidden="true"
-        className="flex justify-between px-5 pb-1 font-mono text-[9px] tracking-[0.08em] text-panel-dim/70"
-      >
-        <span>0s</span>
-        <span>{SCENE.durationS}s</span>
-      </div>
-
-      <ol className="divide-y divide-panel-rule/70 border-t border-panel-rule/70">
+      <ol className="divide-y divide-panel-rule/70">
         {LINES.map((line, i) => (
           <li
             key={line.id}
@@ -114,7 +95,7 @@ export default function ListenBackPanel() {
               {line.held ? (
                 <Badge
                   style={{ animationDelay: "560ms" }}
-                  className="cue-in bg-panel-held font-mono text-[9px] uppercase tracking-[0.16em] text-white"
+                  className="cue-in bg-panel-held font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-panel"
                 >
                   hold
                 </Badge>
@@ -147,22 +128,20 @@ export default function ListenBackPanel() {
 
             <p className="font-mono text-[10px] leading-relaxed tracking-[0.04em] text-panel-dim">
               directed{" "}
-              <span className={line.held ? "text-panel-held" : "text-panel-ink"}>
+              <span className={line.held ? "text-panel-held-ink" : "text-panel-ink"}>
                 {line.directed}
               </span>
               , heard{" "}
-              <span className={line.held ? "text-panel-held" : "text-panel-ink"}>{line.heard}</span>
+              <span className={line.held ? "text-panel-held-ink" : "text-panel-ink"}>{line.heard}</span>
               <span className="text-panel-dim/60"> · </span>
               {line.wpm} wpm
-              <span className="text-panel-dim/60"> · </span>
-              {line.startS.toFixed(1)}s
             </p>
           </li>
         ))}
       </ol>
 
       <div className="border-t border-panel-rule bg-panel-raised px-5 py-4">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-panel-held">
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-panel-held-ink">
           l3 held
         </p>
         <p className="mt-2 text-[0.8125rem] leading-relaxed text-panel-dim">

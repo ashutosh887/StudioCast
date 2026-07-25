@@ -53,7 +53,7 @@ export default function Home() {
             </Button>
           </div>
 
-          <p className="max-w-md font-mono text-[10px] leading-relaxed tracking-[0.04em] text-muted-foreground">
+          <p className="max-w-md font-mono text-[11px] leading-relaxed tracking-[0.03em] text-muted-foreground">
             Every reading records how it was measured, and names the path it came from.
           </p>
         </div>
@@ -61,10 +61,10 @@ export default function Home() {
         <ListenBackPanel />
       </section>
 
-      <Separator className="mt-24 sm:mt-32" />
+      <Separator className="mt-20 sm:mt-24" />
 
       <section className="pt-12">
-        <h2 className="max-w-2xl font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] sm:text-[2.125rem]">
+        <h2 className="max-w-2xl font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] text-balance sm:text-[2.125rem]">
           One pipeline. Each stage hands the next something it can check.
         </h2>
 
@@ -90,7 +90,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="mt-24 sm:mt-32">
+      <section className="mt-20 sm:mt-28">
         <div className="rounded-2xl border border-l-2 border-border border-l-held bg-card p-6 sm:p-9">
           <Badge
             variant="outline"
@@ -122,7 +122,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mt-24 flex flex-col items-start gap-6 sm:mt-32">
+      <section className="mt-20 flex flex-col items-start gap-6 sm:mt-28">
         <h2 className="max-w-3xl font-display text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] text-balance sm:text-[2.75rem]">
           Making AI audio is easy. Trusting it is the open problem.
         </h2>
