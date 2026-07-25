@@ -16,6 +16,8 @@ from functools import lru_cache
 
 logger = logging.getLogger("studiocast.asr")
 
+TRANSCRIBE_TIMEOUT_S = 120.0
+
 
 class ASRUnavailable(RuntimeError):
     pass
@@ -83,4 +85,4 @@ async def transcribe(audio_path: str) -> dict:
         text = " ".join(w["word"] for w in words).strip() or " ".join(s.get("text", "") for s in result["segments"]).strip()
         return {"text": text, "words": words}
 
-    return await asyncio.to_thread(_run)
+    return await asyncio.wait_for(asyncio.to_thread(_run), timeout=TRANSCRIBE_TIMEOUT_S)

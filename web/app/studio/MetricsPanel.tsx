@@ -16,6 +16,7 @@ export default function MetricsPanel() {
   const [data, setData] = useState<MetricsSummary | null>(null);
   const [exported, setExported] = useState<{ rows: number; path: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -23,7 +24,8 @@ export default function MetricsPanel() {
       try {
         const d = await metricsSummary();
         if (alive) setData(d);
-      } catch {
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : "the request failed");
       }
     })();
     return () => {
@@ -33,18 +35,35 @@ export default function MetricsPanel() {
 
   const doExport = async () => {
     setBusy(true);
+    setError(null);
     try {
       const result = await metricsExport();
       setExported(result);
       try {
         setData(await metricsSummary());
       } catch {
+        // the export landed; only the refresh of the summary failed
       }
-    } catch {
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "the export failed");
     } finally {
       setBusy(false);
     }
   };
+
+  if (error && !data)
+    return (
+      <Card className="gap-0 py-0">
+        <div className="flex flex-col gap-1.5 px-5 py-4">
+          <h2 className="font-display text-[1.125rem] font-semibold tracking-[-0.02em]">
+            QC flywheel
+          </h2>
+          <p className="font-mono text-[10px] tracking-[0.02em] text-destructive">
+            GET /metrics/summary did not answer: {error}
+          </p>
+        </div>
+      </Card>
+    );
 
   if (!data) return null;
 
@@ -110,6 +129,12 @@ export default function MetricsPanel() {
         <p className="border-t border-border px-5 py-3.5 font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
           wrote {exported.rows} rows &rarr;{" "}
           {exported.path.split("/").slice(-2).join("/")}
+        </p>
+      )}
+
+      {error && (
+        <p className="border-t border-border px-5 py-3.5 font-mono text-[10px] tracking-[0.02em] text-destructive">
+          {error}
         </p>
       )}
     </Card>

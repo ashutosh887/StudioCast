@@ -216,6 +216,7 @@ async def _live(evidence: dict) -> ProducerVerdict | None:
         instructions=PRODUCER_INSTRUCTIONS,
         input_text=json.dumps(evidence, indent=2),
         schema=ProducerVerdict,
+        timeout=llm.PRODUCER_TIMEOUT_S,
     )
     if verdict is None:
         return None

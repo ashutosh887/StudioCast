@@ -408,6 +408,7 @@ def main() -> int:
         ("ELEVENLABS_API_KEY (Eleven v3 render)", lambda: bool(settings.elevenlabs_api_key)),
         ("WhisperX / faster-whisper weights", lambda: __import__("asr").available()),
         ("local SER weights (funasr / speechbrain)", lambda: __import__("ser").available()),
+        ("offline TTS (chatterbox → kokoro)", lambda: __import__("tts_local").available()),
         ("prosody arousal proxy (no weights needed)", lambda: True),
         ("R2 blob offload", lambda: __import__("storage").available()),
         ("MongoDB Atlas selected", lambda: settings.db_backend == "mongo"),

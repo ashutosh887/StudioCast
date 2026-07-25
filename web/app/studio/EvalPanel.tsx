@@ -6,6 +6,7 @@ import { evalsReport, type EvalBlock, type EvalReport } from "@/lib/api";
 
 export default function EvalPanel() {
   const [data, setData] = useState<EvalReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -13,13 +14,28 @@ export default function EvalPanel() {
       try {
         const d = await evalsReport();
         if (alive) setData(d);
-      } catch {
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : "the request failed");
       }
     })();
     return () => {
       alive = false;
     };
   }, []);
+
+  if (error)
+    return (
+      <Card className="gap-0 py-0">
+        <div className="flex flex-col gap-1.5 px-5 py-4">
+          <h2 className="font-display text-[1.125rem] font-semibold tracking-[-0.02em]">
+            Eval bench
+          </h2>
+          <p className="font-mono text-[10px] tracking-[0.02em] text-destructive">
+            GET /evals/report did not answer: {error}
+          </p>
+        </div>
+      </Card>
+    );
 
   if (!data) return null;
 
