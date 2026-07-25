@@ -79,8 +79,21 @@ _SHORT_ID = re.compile(r"^[0-9a-f]{6,32}$")
 
 
 def require_admin(x_admin_key: str | None = Header(default=None)) -> None:
-    """No-op in dev (no key configured); enforced once ADMIN_KEY is set in prod."""
+    """Read gate. No-op with no key configured, so the public console panels keep answering."""
     if settings.admin_key and x_admin_key != settings.admin_key:
+        raise HTTPException(status_code=401, detail="admin key required")
+
+
+def require_admin_write(x_admin_key: str | None = Header(default=None)) -> None:
+    """Write gate, which an unset key closes rather than opens.
+
+    `require_admin` is deliberately a no-op without a key so the read-only panels work on the public
+    URL. Applying that to the export meant anyone could write parquet into the deployed app's
+    filesystem, so a write needs the key to exist and to match.
+    """
+    if not settings.admin_key:
+        raise HTTPException(status_code=403, detail="export is disabled: ADMIN_KEY is not configured")
+    if x_admin_key != settings.admin_key:
         raise HTTPException(status_code=401, detail="admin key required")
 
 
@@ -334,7 +347,7 @@ async def metrics_catalog() -> dict:
     return await metrics.catalog()
 
 
-@app.post("/metrics/export", dependencies=[Depends(require_admin)])
+@app.post("/metrics/export", dependencies=[Depends(require_admin_write)])
 async def metrics_export() -> dict:
     return await metrics.export_parquet()
 

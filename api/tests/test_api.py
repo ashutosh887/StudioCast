@@ -248,11 +248,16 @@ def test_view_count_single_increment(client):
     assert v2 == v1 + 1, "each scene GET should count exactly one view"
 
 
-def test_metrics_summary_and_export(client):
+def test_metrics_summary_and_export(client, monkeypatch):
+    import main
+
+    monkeypatch.setattr(main.settings, "admin_key", "test-admin-key")
+    key = {"x-admin-key": "test-admin-key"}
     run_stage(client, "qc", {"text": HERO})
-    s = client.get("/metrics/summary").json()
+    s = client.get("/metrics/summary", headers=key).json()
     assert s["total_events"] >= 3
-    exp = client.post("/metrics/export").json()
+    assert client.post("/metrics/export").status_code == 401, "a write needs the key"
+    exp = client.post("/metrics/export", headers={"x-admin-key": "test-admin-key"}).json()
     assert exp["rows"] >= 3 and exp["path"].endswith(".parquet")
     # export must land in the configured EXPORT_DIR (the Databricks-volume seam)
     assert exp["path"].startswith(os.environ["EXPORT_DIR"])
@@ -625,12 +630,15 @@ def test_postgres_backend_selected_by_env(monkeypatch, tmp_path):
         db.get_db.cache_clear()
 
 
-def test_catalog_rollup_and_rollup_parquet(client):
+def test_catalog_rollup_and_rollup_parquet(client, monkeypatch):
     """Per-render QC must roll up into a catalog view, and the export must ship both tables."""
+    import main
+
+    monkeypatch.setattr(main.settings, "admin_key", "test-admin-key")
     run_stage(client, "qc", {"text": HERO})
     run_stage(client, "qc", {"text": NOVEL})
 
-    catalog = client.get("/metrics/catalog")
+    catalog = client.get("/metrics/catalog", headers={"x-admin-key": "test-admin-key"})
     assert catalog.status_code == 200, catalog.text
     data = catalog.json()
     assert data["renders"] >= 1
@@ -640,7 +648,7 @@ def test_catalog_rollup_and_rollup_parquet(client):
     detail = data["renders_detail"][0]
     assert {"render_id", "verdict", "lines_total", "emotion_agreement_rate", "lufs", "loudness_in_spec"} <= set(detail)
 
-    export = client.post("/metrics/export")
+    export = client.post("/metrics/export", headers={"x-admin-key": "test-admin-key"})
     assert export.status_code == 200, export.text
     out = export.json()
     assert out["rollup_rows"] >= 1 and out["rollup_path"].endswith(".parquet")
@@ -1029,3 +1037,11 @@ def test_all_access_window_opens_every_feature_and_closes_on_its_date():
     assert entitlements.entitled("export", "creator", after)
     assert entitlements.window(during)["all_access"] is True
     assert entitlements.window(during)["until"] == "2026-07-30"
+
+
+def test_export_is_closed_when_no_admin_key_is_configured(client):
+    """require_admin is a no-op without a key so the public read panels keep working. Applying that
+    to the export meant anyone on the public URL could write parquet into the app's filesystem."""
+    assert client.get("/metrics/summary").status_code == 200
+    r = client.post("/metrics/export")
+    assert r.status_code == 403 and "ADMIN_KEY" in r.json()["detail"]
