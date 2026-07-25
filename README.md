@@ -259,6 +259,8 @@ Keys are set locally and each seam has been exercised against the real API, one 
 | Audio critic | `gpt-audio` returns a valid emotion word from a real render | `gpt-4o-audio-preview` is **404 / no access** on this account, and `gpt-audio-1.5` intermittently 500s on the one-word task |
 | Render | Eleven **v3** renders on the free plan | Only the 21 `premade` voices work; shared **library** voices (Rachel and friends) return `402 paid_plan_required`, so casting is constrained to the fetched catalogue |
 | Lakehouse | `COPY INTO` loaded 30 + 3 rows, views return them | Warehouse stopped again immediately |
+| Asset bundle | `databricks bundle validate` → **Validation OK** against the live workspace | CLI v1.9.0, authenticated as the workspace owner. `deploy`/`run` remain ungated-by-default because both bill |
+| CI | `ci` and `databricks` workflows both green on `main` | `DATABRICKS_HOST`/`DATABRICKS_TOKEN` secrets set; no `DATABRICKS_AUTO_DEPLOY` variable, so deploy stays off |
 
 The audio critic is a single noisy reading, not a measurement: asked twice about the same clip it
 can answer twice differently. That is exactly why a line is flagged only when **both** the acoustic
@@ -273,8 +275,6 @@ with credentials or admin rights can take, and none of them block the cached dem
 
 | Step | Why it's open |
 |---|---|
-| Install the Databricks CLI, then `databricks bundle validate` | The catalog side is live and driven over the REST API, but no CLI or auth profile exists on the build machine, so the bundle itself is still parse-checked only. `brew tap databricks/tap && brew install databricks`, then `databricks auth login --host …`. |
-| Set `DATABRICKS_HOST` / `DATABRICKS_TOKEN` repo secrets | The Databricks workflow skips with a warning without them. Deploy additionally needs the `DATABRICKS_AUTO_DEPLOY=1` repo variable or a manual run — by design, so a push can't start billing. |
 | Enable Lakebase | Not available on this workspace; needs preview enrolment from the Account Console or Databricks support. Without it the "all-Databricks OLTP" claim stays hypothetical and SQLite/Postgres carries the demo. |
 | An end-to-end live rehearsal | The seams are individually live-verified (below), but no single run has gone paste → live Director → live render → live QC with `DEMO_MODE=0`. |
 | Rehearsals | The 90-second choreography is written (`docs/DEMO.md`); the reps are yours. Run `preflight` before each one. |
