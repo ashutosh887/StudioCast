@@ -169,3 +169,16 @@ export function lockedVoices(projectId = "demo"): Promise<Record<string, string>
     `/voices?project_id=${encodeURIComponent(projectId)}`,
   );
 }
+
+export interface DemoMode {
+  demo_mode: boolean;
+  reason: string;
+}
+
+export function getDemoMode(): Promise<DemoMode> {
+  return getJSON<DemoMode>("/demo-mode");
+}
+
+export function setDemoMode(enabled: boolean): Promise<DemoMode> {
+  return postJSON<DemoMode>("/demo-mode", { demo_mode: enabled, reason: "" });
+}

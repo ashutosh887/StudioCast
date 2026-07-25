@@ -324,6 +324,11 @@ class MonthlyUsage(Strict):
     unmeasured_renders: int
 
 
+class DemoMode(Strict):
+    demo_mode: bool
+    reason: str
+
+
 class AccessWindow(Strict):
     all_access: bool
     until: str | None = None

@@ -63,13 +63,8 @@ export default function AppShell({
           className="flex h-14 shrink-0 items-center gap-2.5 rounded-sm border-b border-border px-5"
         >
           <WorkspaceMark />
-          <span className="flex flex-col">
-            <span className="font-display text-[0.95rem] font-semibold leading-none tracking-tight">
-              StudioCast
-            </span>
-            <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-              studio
-            </span>
+          <span className="font-display text-[1.0625rem] font-semibold leading-none tracking-[-0.02em]">
+            StudioCast
           </span>
         </Link>
 
@@ -130,12 +125,12 @@ export default function AppShell({
           <div className="flex h-14 items-center justify-between gap-4 px-5 sm:px-7">
             <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-sm md:hidden">
               <WorkspaceMark />
-              <span className="font-display text-[0.95rem] font-semibold tracking-tight">
+              <span className="font-display text-[1.0625rem] font-semibold leading-none tracking-[-0.02em]">
                 StudioCast
               </span>
             </Link>
 
-            <h1 className="hidden min-w-0 truncate font-display text-[1.0625rem] font-semibold tracking-[-0.02em] md:block">
+            <h1 className="hidden min-w-0 truncate font-display text-[1.0625rem] font-semibold leading-none tracking-[-0.02em] md:block">
               {section.label}
             </h1>
 

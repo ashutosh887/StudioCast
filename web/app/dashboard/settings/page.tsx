@@ -1,10 +1,11 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { roles } from "@/content/copy";
+import { getDemoMode, setDemoMode, type DemoMode } from "@/lib/api";
 import { updateProfile } from "@/lib/auth";
 import type { Role } from "@/lib/types";
 import { useStudio } from "../DashboardView";
@@ -21,6 +22,30 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [demo, setDemo] = useState<DemoMode | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getDemoMode()
+      .then((d) => alive && setDemo(d))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const toggleDemo = async () => {
+    if (!demo || demoBusy) return;
+    setDemoBusy(true);
+    try {
+      setDemo(await setDemoMode(!demo.demo_mode));
+    } catch {
+      setError("Could not change demo mode.");
+    } finally {
+      setDemoBusy(false);
+    }
+  };
 
   const trimmed = name.trim();
   const dirty = trimmed !== user.name || role !== user.role;
@@ -107,6 +132,26 @@ export default function SettingsPage() {
                 ? `Every feature is included on your account through ${readable(access.until)}. After that, features go back to being set by your plan.`
                 : "The features on your account are set by your plan."}
             </p>
+          </div>
+        </Card>
+      )}
+
+      {demo && (
+        <Card className="gap-0 py-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className={EYEBROW}>demo mode</span>
+              <p className="text-[0.9375rem] leading-relaxed">{demo.reason}</p>
+            </div>
+            <Button
+              onClick={toggleDemo}
+              disabled={demoBusy}
+              variant="outline"
+              size="sm"
+              className="h-8 shrink-0 rounded-full px-3.5"
+            >
+              {demoBusy ? "Switching…" : demo.demo_mode ? "Go live" : "Use cached scenes"}
+            </Button>
           </div>
         </Card>
       )}

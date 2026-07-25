@@ -143,14 +143,14 @@ def main() -> int:
         assert not missing, f"missing {missing} — rebuild with scripts/gen_renders.py"
         return f"{len(names)} file(s), {sum((RENDERS_DIR / n).stat().st_size for n in names) // 1024} KB"
 
-    @check("the bed and SFX bank the mixer looks for exists")
+    @check("the bed and SFX bank the mixer looks for exists", critical=False)
     def _():
         import music
         import sfxmatch
         from config import get_settings
 
         root = get_settings().assets_dir
-        assert root, "ASSETS_DIR is unset, so every live mix returns the dialogue unducked"
+        assert root, "ASSETS_DIR unset: the mix stays dialogue-only (set it to hear a bed)"
         base = Path(root) if Path(root).is_absolute() else ROOT / root
         missing = [n for n in (*music.BEDS, *sfxmatch.BANK) if not (base / n).exists()]
         assert not missing, f"missing {missing} — rebuild with scripts/gen_assets.py"

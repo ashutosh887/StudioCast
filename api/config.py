@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
     ffmpeg_binary: str = ""
 
-    assets_dir: str = "./assets"
+    assets_dir: str = ""
 
     db_backend: str = "sqlite"
     mongodb_uri: str = ""

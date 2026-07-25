@@ -30,6 +30,7 @@ from schemas import (
     AnalyzeRequest,
     AuthToken,
     DashboardData,
+    DemoMode,
     DevLoginRequest,
     FeedbackRequest,
     DirectRequest,
@@ -150,6 +151,14 @@ async def _meter(clerk_user_id: str | None, kind: str, short_id: str | None = No
         await get_db().record_usage(clerk_user_id, kind, meta)
     except Exception:
         logger.exception("failed to record a %s usage event", kind)
+
+
+def _demo_reason() -> str:
+    if settings.demo_mode:
+        return "Serving the cached scenes. No model is called and nothing is billed."
+    if not settings.openai_api_key:
+        return "Live, but there is no OPENAI_API_KEY, so stages fall back to the offline draft."
+    return "Live. Fresh text goes to the model and is billed."
 
 
 @app.get("/health")
@@ -338,6 +347,17 @@ async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
         usage=MonthlyUsage(**await db.usage_this_month(user["clerk_user_id"])),
         access=AccessWindow(**entitlements.window()),
     )
+
+
+@app.get("/demo-mode", response_model=DemoMode)
+async def get_demo_mode() -> DemoMode:
+    return DemoMode(demo_mode=settings.demo_mode, reason=_demo_reason())
+
+
+@app.post("/demo-mode", response_model=DemoMode)
+async def set_demo_mode(req: DemoMode) -> DemoMode:
+    settings.demo_mode = req.demo_mode
+    return DemoMode(demo_mode=settings.demo_mode, reason=_demo_reason())
 
 
 @app.get("/access", response_model=AccessWindow)
