@@ -273,6 +273,12 @@ async def metrics_summary() -> dict:
     return await metrics.summary()
 
 
+@app.get("/metrics/catalog", dependencies=[Depends(require_admin)])
+async def metrics_catalog() -> dict:
+    """Catalog-level QC health: per-episode QC rolled up across every render."""
+    return await metrics.catalog()
+
+
 @app.post("/metrics/export", dependencies=[Depends(require_admin)])
 async def metrics_export() -> dict:
     return await metrics.export_parquet()

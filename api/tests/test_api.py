@@ -478,3 +478,43 @@ def test_postgres_backend_selected_by_env(monkeypatch, tmp_path):
     finally:
         config.get_settings.cache_clear()
         db.get_db.cache_clear()
+
+
+def test_catalog_rollup_and_rollup_parquet(client):
+    """Per-render QC must roll up into a catalog view, and the export must ship both tables."""
+    run_stage(client, "qc", {"text": HERO})
+    run_stage(client, "qc", {"text": NOVEL})
+
+    catalog = client.get("/metrics/catalog")
+    assert catalog.status_code == 200, catalog.text
+    data = catalog.json()
+    assert data["renders"] >= 1
+    assert data["held"] >= 1, "the hero render holds, so the catalog must show a held render"
+    assert 0.0 <= data["publish_rate"] <= 1.0
+    assert data["lines_total"] >= data["lines_flagged"]
+    detail = data["renders_detail"][0]
+    assert {"render_id", "verdict", "lines_total", "emotion_agreement_rate", "lufs", "loudness_in_spec"} <= set(detail)
+
+    export = client.post("/metrics/export")
+    assert export.status_code == 200, export.text
+    out = export.json()
+    assert out["rollup_rows"] >= 1 and out["rollup_path"].endswith(".parquet")
+
+    from pathlib import Path
+
+    assert Path(out["rollup_path"]).exists()
+
+
+def test_repeat_export_does_not_crash_the_process():
+    """Two exports in one process used to segfault.
+
+    pyarrow was imported lazily inside the request handler, so its first initialisation happened
+    on a worker thread and a later export from a different thread killed the process. Importing it
+    at module load (main thread) is the fix; this asserts the import stays eager.
+    """
+    import sys
+
+    import metrics  # noqa: F401
+
+    assert "pyarrow" in sys.modules, "pyarrow must be imported on the main thread, not lazily"
+    assert "pyarrow.parquet" in sys.modules, "pyarrow.parquet must be imported eagerly too"

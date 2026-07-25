@@ -1,8 +1,16 @@
+import asyncio
 import logging
 import time
 import uuid
 from collections import Counter
 from pathlib import Path
+
+# Imported eagerly, at module import, on purpose. pyarrow must be initialised on the main thread:
+# importing it lazily inside the request handler meant its first init happened on a worker thread,
+# and a later export from a different thread segfaulted the whole process. Reproduced with two
+# sequential /metrics/export calls; a main-thread import fixes it.
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from config import get_settings
 from db import get_db
@@ -93,16 +101,90 @@ async def summary() -> dict:
     }
 
 
-async def export_parquet(since: float | None = None, until: float | None = None) -> dict:
-    import pyarrow as pa
-    import pyarrow.parquet as pq
+def _render_row(item: dict) -> dict:
+    """One QC'd render, flattened to the columns a catalog dashboard needs."""
+    report = item.get("report") or {}
+    checks = report.get("line_checks") or []
+    flags = report.get("flags") or []
+    agreed = sum(1 for c in checks if c.get("emotion_agreement"))
+    wpms = [c["wpm"] for c in checks if c.get("wpm")]
+    lufs = report.get("lufs")
+    return {
+        "render_id": item.get("render_id"),
+        "verdict": item.get("verdict"),
+        "lines_total": len(checks),
+        "lines_flagged": len({f.get("line_id") for f in flags}),
+        "flags_total": item.get("flags_count") or len(flags),
+        "emotion_agreement_rate": round(agreed / len(checks), 3) if checks else None,
+        "mean_wpm": round(sum(wpms) / len(wpms), 1) if wpms else None,
+        "lufs": lufs,
+        # Apple's podcast target is -16 LUFS; ±2 LU is the practical delivery window.
+        "loudness_in_spec": (abs(lufs + 16.0) <= 2.0) if isinstance(lufs, (int, float)) else None,
+        "regenerated_lines": len(report.get("regenerated_line_ids") or []),
+        "created_at": item.get("created_at"),
+    }
 
+
+async def catalog() -> dict:
+    """Roll every QC'd render into one catalog-health view.
+
+    Per-episode QC answers "ship this?"; this answers "what is the quality of the whole
+    catalog?" — the question that actually scales to a serialized library, and the aggregate the
+    lakehouse export is built to feed.
+    """
+    db = get_db()
+    reports = await db.list_qc_reports()
+    rows = [_render_row(r) for r in reports]
+    held = [r for r in rows if r["verdict"] == "hold"]
+    rates = [r["emotion_agreement_rate"] for r in rows if r["emotion_agreement_rate"] is not None]
+    in_spec = [r["loudness_in_spec"] for r in rows if r["loudness_in_spec"] is not None]
+    flag_types = Counter(
+        f.get("type")
+        for item in reports
+        for f in ((item.get("report") or {}).get("flags") or [])
+    )
+    return {
+        "renders": len(rows),
+        "held": len(held),
+        "publish_rate": round((len(rows) - len(held)) / len(rows), 3) if rows else None,
+        "lines_total": sum(r["lines_total"] for r in rows),
+        "lines_flagged": sum(r["lines_flagged"] for r in rows),
+        "emotion_agreement_rate": round(sum(rates) / len(rates), 3) if rates else None,
+        "loudness_in_spec_rate": round(sum(in_spec) / len(in_spec), 3) if in_spec else None,
+        "by_flag_type": dict(flag_types),
+        "renders_detail": rows,
+    }
+
+
+EVENT_COLUMNS = ["render_id", "line_id", "check_type", "directed_value", "detected_value",
+                 "ser_conf", "audio_llm_conf", "human_action", "acted_by", "acted_at"]
+RENDER_COLUMNS = ["render_id", "verdict", "lines_total", "lines_flagged", "flags_total",
+                  "emotion_agreement_rate", "mean_wpm", "lufs", "loudness_in_spec",
+                  "regenerated_lines", "created_at"]
+
+
+def _write_parquet(rows: list[dict], columns: list[str], path: Path) -> None:
+    table = pa.table({c: [r.get(c) for r in rows] for c in columns}) if rows else pa.table({c: [] for c in columns})
+    pq.write_table(table, path)
+
+
+async def export_parquet(since: float | None = None, until: float | None = None) -> dict:
+    """Write the flywheel to parquet: the qc_events fact table plus a per-render rollup.
+
+    Two tables because the lakehouse needs both — one row per check to train on, and the
+    aggregate a catalog dashboard reads. The writes run off the event loop so a large export
+    can't stall in-flight SSE streams.
+    """
     db = get_db()
     events = await db.fetch_qc_events(since, until)
+    rollup = [_render_row(r) for r in await db.list_qc_reports()]
+
     out_dir = _export_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"qc_events_{int(time.time())}_{uuid.uuid4().hex[:8]}.parquet"
-    columns = ["render_id", "line_id", "check_type", "directed_value", "detected_value", "ser_conf", "audio_llm_conf", "human_action", "acted_by", "acted_at"]
-    table = pa.table({c: [e.get(c) for e in events] for c in columns}) if events else pa.table({c: [] for c in columns})
-    pq.write_table(table, path)
-    return {"rows": len(events), "path": str(path)}
+    stamp = f"{int(time.time())}_{uuid.uuid4().hex[:8]}"
+    path = out_dir / f"qc_events_{stamp}.parquet"
+    roll_path = out_dir / f"qc_renders_{stamp}.parquet"
+
+    await asyncio.to_thread(_write_parquet, events, EVENT_COLUMNS, path)
+    await asyncio.to_thread(_write_parquet, rollup, RENDER_COLUMNS, roll_path)
+    return {"rows": len(events), "path": str(path), "rollup_rows": len(rollup), "rollup_path": str(roll_path)}

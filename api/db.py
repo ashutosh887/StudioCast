@@ -263,6 +263,19 @@ class SQLiteBackend:
         )
         await db.commit()
 
+    async def list_qc_reports(self, limit: int = 200) -> list[dict]:
+        db = await self._conn()
+        cur = await db.execute(
+            "SELECT render_id, report, verdict, flags_count, created_at FROM qc_reports ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        )
+        rows = []
+        for row in await cur.fetchall():
+            item = dict(row)
+            item["report"] = json.loads(item["report"]) if isinstance(item["report"], str) else item["report"]
+            rows.append(item)
+        return rows
+
 
 class MongoBackend:
     """PyMongo Async backend (never Motor). Gated on MONGODB_URI; mirrors SQLiteBackend."""
@@ -396,6 +409,11 @@ class MongoBackend:
             {"$set": {"render_id": render_id, "report": report, "verdict": report["summary"]["verdict"], "flags_count": len(report.get("flags", [])), "created_at": _now()}},
             upsert=True,
         )
+
+    async def list_qc_reports(self, limit: int = 200) -> list[dict]:
+        await self._ensure()
+        cursor = self.db.qc_reports.find({}, {"_id": 0}).sort("created_at", -1).limit(limit)
+        return [doc async for doc in cursor]
 
 
 class PostgresBackend:
@@ -554,6 +572,17 @@ class PostgresBackend:
             " flags_count=EXCLUDED.flags_count, created_at=EXCLUDED.created_at",
             (render_id, render_id, json.dumps(report), report["summary"]["verdict"], len(report.get("flags", [])), _now()),
         )
+
+    async def list_qc_reports(self, limit: int = 200) -> list[dict]:
+        rows = await self._rows(
+            "SELECT render_id, report, verdict, flags_count, created_at FROM qc_reports"
+            " ORDER BY created_at DESC LIMIT %s",
+            (limit,),
+        )
+        for row in rows:
+            if isinstance(row["report"], str):
+                row["report"] = json.loads(row["report"])
+        return rows
 
 
 @lru_cache
