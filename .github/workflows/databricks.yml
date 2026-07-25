@@ -27,9 +27,6 @@ concurrency:
 
 env:
   DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-  DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
-  DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
 
 jobs:
   bundle:
@@ -37,11 +34,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Guard — credentials configured?
+      - name: Guard — resolve exactly one auth method
         id: creds
+        env:
+          SP_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+          SP_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+          PAT: ${{ secrets.DATABRICKS_TOKEN }}
         run: |
-          if [ -n "$DATABRICKS_HOST" ] && { [ -n "$DATABRICKS_TOKEN" ] || [ -n "$DATABRICKS_CLIENT_SECRET" ]; }; then
+          if [ -z "$DATABRICKS_HOST" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::DATABRICKS_HOST is not set — skipping. Nothing was validated."
+            exit 0
+          fi
+          if [ -n "$SP_ID" ] && [ -n "$SP_SECRET" ]; then
+            echo "DATABRICKS_CLIENT_ID=$SP_ID" >> "$GITHUB_ENV"
+            echo "DATABRICKS_CLIENT_SECRET=$SP_SECRET" >> "$GITHUB_ENV"
             echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Authenticating as service principal (OAuth)."
+          elif [ -n "$PAT" ]; then
+            echo "DATABRICKS_TOKEN=$PAT" >> "$GITHUB_ENV"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Authenticating with a personal access token."
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "::warning::No Databricks credentials in repo secrets — skipping. Nothing was validated."
