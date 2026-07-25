@@ -9,6 +9,7 @@ import ipa
 import llm
 import metrics
 import music
+import orchestrator
 import producer
 import qc_live
 import ser
@@ -242,9 +243,14 @@ async def analyze_run(job: Job, text: str) -> None:
         report = StoryHealthReport(**entry["analysis"]).model_dump()
     else:
         report = _augment_analysis(_generic_analysis(text), text)
-    if live and audience.enabled():
-        result = await audience.panel(text)
-        report["audience"] = result.model_dump() if result else None
+    if live:
+        run_plan = await orchestrator.plan(text)
+        if run_plan:
+            report["plan"] = run_plan.model_dump()
+            await store.emit(job, "plan", report["plan"])
+        if audience.enabled() and orchestrator.runs(run_plan, "audience_panel"):
+            result = await audience.panel(text)
+            report["audience"] = result.model_dump() if result else None
     if report.get("audience"):
         await store.emit(job, "audience", report["audience"])
     await store.finish(job, report)

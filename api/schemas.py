@@ -70,6 +70,20 @@ class AudiencePanel(Strict):
     note: str
 
 
+PlanDepth = Literal["skip", "light", "full"]
+
+
+class PlanStep(Strict):
+    routine: str
+    depth: PlanDepth
+    why: str
+
+
+class ProducerPlan(Strict):
+    steps: list[PlanStep]
+    rationale: str
+
+
 class StoryHealthReport(Strict):
     beats: list[Beat]
     cliffhanger: Cliffhanger
@@ -80,6 +94,7 @@ class StoryHealthReport(Strict):
     consistency: ConsistencyBand | None = None
     foreshadowing: list[ForeshadowPair] = Field(default_factory=list)
     audience: AudiencePanel | None = None
+    plan: ProducerPlan | None = None
 
 
 class RewriteResult(Strict):

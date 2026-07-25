@@ -54,6 +54,7 @@ const EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
 const READOUT = "font-mono text-[11px] leading-relaxed tracking-[0.03em]";
 import AudiencePanelView from "./AudiencePanelView";
+import RunPlan from "./RunPlan";
 import WritersRoom from "./WritersRoom";
 
 const QCPlayer = dynamic(() => import("./QCPlayer"), {
@@ -715,6 +716,7 @@ function AnalyzeResult({ r, text }: { r: StoryHealthReport; text: string }) {
       <ArcViz beats={r.beats} arcName={r.arc_name} consistency={r.consistency} />
       <HookMeter score={r.hook_score_0_100} />
       {r.foreshadowing.length > 0 && <Foreshadowing pairs={r.foreshadowing} />}
+      {r.plan && <RunPlan plan={r.plan} />}
       {r.audience && <AudiencePanelView panel={r.audience} />}
 
       {r.fix_suggestions.length > 0 && (

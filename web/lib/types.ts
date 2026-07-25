@@ -107,6 +107,17 @@ export interface AudiencePanel {
   note: string;
 }
 
+export interface PlanStep {
+  routine: string;
+  depth: "skip" | "light" | "full";
+  why: string;
+}
+
+export interface ProducerPlan {
+  steps: PlanStep[];
+  rationale: string;
+}
+
 export interface StoryHealthReport {
   beats: Beat[];
   cliffhanger: Cliffhanger;
@@ -117,6 +128,7 @@ export interface StoryHealthReport {
   consistency: ConsistencyBand | null;
   foreshadowing: ForeshadowPair[];
   audience: AudiencePanel | null;
+  plan: ProducerPlan | null;
 }
 
 export interface Cast {
