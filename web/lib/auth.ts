@@ -4,18 +4,36 @@ import type { DashboardData, Role, User } from "./types";
 
 const TIMEOUT_MS = 15000;
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+
+  get transient(): boolean {
+    return this.status === 0 || this.status >= 502;
+  }
+}
+
 async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await getToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.headers ?? {}),
-    },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new ApiError(`${path} could not be reached`, 0);
+  }
+  if (!res.ok) throw new ApiError(`${path} failed with ${res.status}`, res.status);
   return res.json() as Promise<T>;
 }
 
