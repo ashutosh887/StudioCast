@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 const SCENE = {
   title: "The Speckled Band",
   section: "confrontation",
-  lufs: "-16.2",
   durationS: 11.5,
 };
 
@@ -17,7 +16,6 @@ const LINES = [
     endS: 3.3,
     directed: "fear",
     heard: "fear",
-    wpm: 132,
     held: false,
   },
   {
@@ -28,7 +26,6 @@ const LINES = [
     endS: 8.3,
     directed: "neutral",
     heard: "neutral",
-    wpm: 145,
     held: false,
   },
   {
@@ -39,20 +36,24 @@ const LINES = [
     endS: 10.8,
     directed: "surprise",
     heard: "neutral",
-    wpm: 150,
     held: true,
   },
 ];
 
+const wpm = (line: { text: string; startS: number; endS: number }) =>
+  Math.round((line.text.split(/\s+/).length / (line.endS - line.startS)) * 60);
+
 const STATS = [
   { label: "lines", value: `${LINES.length}` },
   { label: "length", value: `${SCENE.durationS} s` },
-  { label: "loudness", value: `${SCENE.lufs} LUFS` },
+  { label: "held", value: `${LINES.filter((l) => l.held).length} of ${LINES.length}` },
 ];
 
 const RULER = [0, 3, 6, 9];
 
 const HELD_COUNT = LINES.filter((line) => line.held).length;
+// Uppercased because a lowercase l3 in this mono face reads as the number 13.
+const HELD_IDS = LINES.filter((line) => line.held).map((line) => line.id.toUpperCase());
 
 const pct = (seconds: number) => `${(seconds / SCENE.durationS) * 100}%`;
 
@@ -210,18 +211,24 @@ export default function ListenBackPanel() {
             </div>
 
             <p
-              className={`mt-2.5 font-display text-[1.0625rem] leading-snug text-pretty ${
-                line.held ? "text-panel-ink" : "text-panel-ink/80"
+              className={`mt-2 font-display leading-snug text-pretty ${
+                line.held ? "text-[1rem] text-panel-ink" : "text-[0.875rem] text-panel-ink/70"
               }`}
             >
               {line.text}
             </p>
 
-            <dl className="mt-3 grid grid-cols-3 divide-x divide-panel-rule/70 overflow-hidden rounded-md bg-panel-raised/60 ring-1 ring-inset ring-panel-rule/60">
-              <Readout label="directed" value={line.directed} />
-              <Readout label="heard" value={line.heard} held={line.held} />
-              <Readout label="pace" value={`${line.wpm} wpm`} />
-            </dl>
+            {line.held ? (
+              <dl className="mt-2.5 grid grid-cols-3 divide-x divide-panel-rule/70 overflow-hidden rounded-md bg-panel-raised/60 ring-1 ring-inset ring-panel-rule/60">
+                <Readout label="directed" value={line.directed} />
+                <Readout label="heard" value={line.heard} held={line.held} />
+                <Readout label="pace" value={`${wpm(line)} wpm`} />
+              </dl>
+            ) : (
+              <p className={`mt-1.5 ${TICK_TEXT}`}>
+                {line.directed} directed, heard {line.heard} · {wpm(line)} wpm
+              </p>
+            )}
           </li>
         ))}
       </ol>
@@ -235,7 +242,7 @@ export default function ListenBackPanel() {
             </span>
           </span>
           <span className="font-mono text-[10px] leading-none tabular-nums text-panel-dim">
-            l3 held, {HELD_COUNT} of {LINES.length} lines
+            {HELD_IDS.join(", ")} held, {HELD_COUNT} of {LINES.length} lines
           </span>
         </div>
         <p className="border-t border-panel-rule/60 px-5 py-3.5 text-[0.8125rem] leading-relaxed text-panel-dim">

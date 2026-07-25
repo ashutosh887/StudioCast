@@ -61,6 +61,11 @@ def main() -> int:
     args = ap.parse_args()
     logging.disable(logging.INFO)
 
+    from config import get_settings
+
+    configured_demo_mode = get_settings().demo_mode
+    get_settings().demo_mode = True
+
     print(f"{BOLD}StudioCast preflight{RESET}  {DIM}(sacred path runs offline; live seams are optional){RESET}")
 
     section("Toolchain")
@@ -442,7 +447,7 @@ def main() -> int:
         ("R2 blob offload", lambda: __import__("storage").available()),
         ("MongoDB Atlas selected", lambda: settings.db_backend == "mongo"),
         ("Clerk JWKS auth (else dev-login)", lambda: bool(settings.clerk_jwt_issuer)),
-        ("DEMO_MODE forces offline", lambda: settings.demo_mode),
+        ("DEMO_MODE serves the cached scenes", lambda: configured_demo_mode),
     ]
     for label, probe in seams:
         @check(label, critical=args.strict)

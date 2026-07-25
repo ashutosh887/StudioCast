@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import wave
 from functools import lru_cache
@@ -76,6 +77,15 @@ def resolve_cast(characters: list[dict], available_voices: list[dict]) -> list[d
     return characters
 
 
+def _seed(voice_id: str, text: str) -> int:
+    """A stable seed per line, so the same direction re-renders to the same take.
+
+    The A/B moment claims the only difference between the two clips is the direction. That only holds
+    if a re-render is reproducible, so the seed is derived from the line rather than left to chance.
+    """
+    return int(hashlib.sha256(f"{voice_id}:{text}".encode()).hexdigest()[:8], 16)
+
+
 async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3", timeout: float = 60.0) -> bytes:
     if not available():
         raise TTSUnavailable("ELEVENLABS_API_KEY unset or DEMO_MODE on")
@@ -87,6 +97,7 @@ async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3"
             text=text,
             model_id=model_id,
             output_format="pcm_16000",
+            seed=_seed(voice_id, text),
         )
         async for chunk in stream:
             if chunk:

@@ -81,9 +81,23 @@ async def measure_lufs(path: str) -> float | None:
         return None
 
 
-async def mix(dialogue_path: str, out_path: str, *, music_bed: str | None = None, sfx: list[str] | None = None) -> str:
-    """Dialogue + ducked bed + SFX -> out_path. Falls back to the dialogue itself without ffmpeg or assets."""
-    sfx = [s for s in (sfx or []) if Path(s).exists()]
+async def mix(
+    dialogue_path: str,
+    out_path: str,
+    *,
+    music_bed: str | None = None,
+    sfx: list[str] | None = None,
+    sfx_at_s: list[float] | None = None,
+) -> str:
+    """Dialogue + ducked bed + SFX -> out_path. Falls back to the dialogue itself without ffmpeg or assets.
+
+    `sfx_at_s` places each cue after the line that spotted it. Without it every cue was summed at t=0,
+    so a door slam in beat three landed on the first word.
+    """
+    offsets = list(sfx_at_s or [])
+    paired = [(s, offsets[i] if i < len(offsets) else 0.0) for i, s in enumerate(sfx or [])]
+    paired = [(s, at) for s, at in paired if Path(s).exists()]
+    sfx = [s for s, _ in paired]
     bed = music_bed if (music_bed and Path(music_bed).exists()) else None
     if not available() or (not bed and not sfx):
         return dialogue_path
@@ -98,8 +112,14 @@ async def mix(dialogue_path: str, out_path: str, *, music_bed: str | None = None
     if bed:
         parts.append("[1:a]aloop=loop=-1:size=2e9,[0:a]sidechaincompress=threshold=0.03:ratio=8:release=300[bed]")
         mixed.append("[bed]")
-    for i in range(len(sfx)):
-        mixed.append(f"[{(2 if bed else 1) + i}:a]")
+    for i, (_, at) in enumerate(paired):
+        idx = (2 if bed else 1) + i
+        if at > 0:
+            ms = int(at * 1000)
+            parts.append(f"[{idx}:a]adelay={ms}|{ms}[sfx{i}]")
+            mixed.append(f"[sfx{i}]")
+        else:
+            mixed.append(f"[{idx}:a]")
     graph = (";".join(parts) + ";" if parts else "") + "".join(mixed) + f"amix=inputs={len(mixed)}:duration=first:normalize=0[out]"
 
     code, err = await _run(*inputs, "-filter_complex", graph, "-map", "[out]", "-ac", "1", "-ar", "16000", out_path)

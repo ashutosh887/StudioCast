@@ -14,7 +14,7 @@ export default function ScenesPage() {
     <Panel
       title={total_scenes === 1 ? "1 published scene" : `${total_scenes} published scenes`}
       hint="Everything you have shipped, with the verdict Audio QC returned before it went out."
-      source="read from GET /dashboard"
+      source="every scene on your account"
     >
       {scenes.length === 0 ? (
         <Empty>

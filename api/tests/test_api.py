@@ -439,6 +439,7 @@ def _mock_script():
 
 
 def test_analyze_live_path_uses_model(client, monkeypatch):
+    import arcs
     import llm
 
     async def fake(**kwargs):
@@ -449,8 +450,12 @@ def test_analyze_live_path_uses_model(client, monkeypatch):
 
     _, result = run_stage(client, "analyze", {"text": NOVEL})
     assert result["cliffhanger"]["rationale"] == "LIVE-MOCK-MARKER", "live model output must reach the result"
-    assert result["arc_name"] == "Man in a Hole"
     assert "consistency" in result and "foreshadowing" in result, "deterministic stretch signals still attach on the live path"
+    # arc_name is the classifier's, not the model's. The mock names "Man in a Hole" over valences the
+    # classifier reads as Steady, and a label the model invents misses the six-shape lookup in
+    # ArcViz, which silently drops the overlay and the Pearson fit on any fresh paste.
+    assert result["arc_name"] == result["consistency"]["arc"]
+    assert result["arc_name"] in {*arcs.SHAPES, arcs.FLAT}
 
 
 def test_analyze_falls_back_when_model_errors(client, monkeypatch):

@@ -51,7 +51,7 @@ export default function QualityPage() {
       <Panel
         title="Eval bench"
         hint="Shipped classifiers scored against a hand-labeled public-domain set. Reported as agreement, never as an absolute quality claim."
-        source={evals ? "read from GET /evals/report" : undefined}
+        source={evals ? "scored against a hand-labeled set" : undefined}
       >
         {evals === null ? (
           <Empty>{evalsGap ?? "Loading the eval bench…"}</Empty>
@@ -66,7 +66,7 @@ export default function QualityPage() {
       <Panel
         title="QC data flywheel"
         hint="Every verdict and every human accept or reject is an append-only training triple."
-        source={metrics ? "read from GET /metrics/summary" : undefined}
+        source={metrics ? "counted from your quality checks" : undefined}
       >
         {metrics === null ? (
           <Empty>{metricsGap ?? "Loading QC events…"}</Empty>

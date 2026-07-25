@@ -72,26 +72,31 @@ async def render_scene(script: dict, text_key: str) -> dict | None:
         logger.info("rendering locally with %s (no ElevenLabs key)", tts_local.backend_name())
         rendered = await tts_local.render_script(script, dialogue_path)
     final_path = RENDERS_DIR / f"live-{stem}.wav"
-    bed, sfx = _mix_assets(script)
-    mixed = await audiomix.mix(str(dialogue_path), str(final_path), music_bed=bed, sfx=sfx)
+    bed, sfx, sfx_at = _mix_assets(script, rendered["timeline"])
+    mixed = await audiomix.mix(
+        str(dialogue_path), str(final_path), music_bed=bed, sfx=sfx, sfx_at_s=sfx_at
+    )
     return {"render": mixed.split("/")[-1], "duration_s": rendered["duration_s"], "timeline": rendered["timeline"]}
 
 
-def _mix_assets(script: dict) -> tuple[str | None, list[str]]:
+def _mix_assets(script: dict, timeline: list[dict] | None = None) -> tuple[str | None, list[str], list[float]]:
     """Resolve spotted cues to files in the CC0 bank. With no ASSETS_DIR this returns nothing and the mix hands
     back the dialogue untouched; matches are still reported, labelled lexical.
     """
     root = get_settings().assets_dir
     if not root:
-        return None, []
+        return None, [], []
     base = Path(root)
     beds = music.match(script.get("music_cues") or [])
     cues = sfxmatch.match(script.get("sfx_cues") or [])
     bed_name = next((m["matched_bed"] for m in beds if m.get("matched_bed")), None)
     bed = str(base / bed_name) if bed_name and (base / bed_name).exists() else None
-    sfx = [str(base / c["matched_asset"]) for c in cues
-           if c.get("matched_asset") and (base / c["matched_asset"]).exists()]
-    return bed, sfx
+    ends = {t["line_id"]: t["end_s"] for t in (timeline or [])}
+    resolved = [c for c in cues
+                if c.get("matched_asset") and (base / c["matched_asset"]).exists()]
+    sfx = [str(base / c["matched_asset"]) for c in resolved]
+    sfx_at = [ends.get(c.get("after_line_id"), 0.0) for c in resolved]
+    return bed, sfx, sfx_at
 
 
 async def _acoustic_leg(directed: str, text: str, segment: bytes | None, seg_path: str | None) -> tuple[str, str, float | None]:

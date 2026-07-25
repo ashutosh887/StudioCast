@@ -14,7 +14,7 @@ const ROLES: Role[] = ["creator", "reviewer", "listener"];
 
 export default function SettingsPage() {
   const { data, mergeUser } = useStudio();
-  const { openUserProfile, signOut } = useClerk();
+  const { openUserProfile } = useClerk();
   const { user, access } = data;
   const [name, setName] = useState(user.name);
   const [role, setRole] = useState<Role>(user.role);
@@ -81,15 +81,7 @@ export default function SettingsPage() {
               size="sm"
               className="h-8 rounded-full px-3.5"
             >
-              Email, password, picture
-            </Button>
-            <Button
-              onClick={() => signOut({ redirectUrl: "/" })}
-              variant="ghost"
-              size="sm"
-              className="h-8 rounded-full px-3.5"
-            >
-              Sign out
+              Manage sign-in
             </Button>
           </div>
         </div>
@@ -104,27 +96,24 @@ export default function SettingsPage() {
             </div>
           ))}
         </div>
-        <p className={`border-t border-border px-5 py-2.5 ${READOUT}`}>read from GET /dashboard</p>
       </Card>
 
       {access.all_access && (
         <Card className="gap-0 py-0">
           <div className="flex flex-col gap-1.5 px-5 py-4">
-            <span className={EYEBROW}>every feature is open</span>
+            <span className={EYEBROW}>launch access</span>
             <p className="text-[0.9375rem] leading-relaxed">
               {access.until
-                ? `Sign in and use the whole studio. Nothing is held back by role or plan until ${readable(access.until)}.`
-                : "Sign in and use the whole studio. Nothing is held back by role or plan."}
+                ? `Every feature is included on your account through ${readable(access.until)}. After that, features go back to being set by your plan.`
+                : "The features on your account are set by your plan."}
             </p>
-            <p className={READOUT}>read from GET /access · set by ALL_ACCESS_UNTIL</p>
           </div>
         </Card>
       )}
 
       <Panel
         title="Name and role"
-        hint="The two fields the API will change. Your role changes what the studio puts in front of you and gates nothing."
-        source="changed with PATCH /profile"
+        hint="Your role changes what the studio puts in front of you. It does not limit what you can do."
       >
         <form onSubmit={save} className="flex flex-col gap-5 px-5 py-5">
           <label className="flex flex-col gap-2">
@@ -185,7 +174,7 @@ export default function SettingsPage() {
             </Button>
             {saved && !dirty && (
               <span className="font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
-                Saved. The API returned the updated record.
+                Saved.
               </span>
             )}
             {error && (

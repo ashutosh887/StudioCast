@@ -5,7 +5,7 @@ import { producerLimits, stages } from "@/content/copy";
 import { useStudio } from "../DashboardView";
 import { Empty, EYEBROW, Panel, READOUT, VerdictBadge } from "../panels";
 
-const SOURCE = "read from GET /dashboard";
+const SOURCE = "every scene on your account";
 
 export default function PipelinesPage() {
   const { data } = useStudio();

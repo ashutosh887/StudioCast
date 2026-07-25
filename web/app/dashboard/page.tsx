@@ -51,7 +51,7 @@ export default function OverviewPage() {
             </Link>
           ) : undefined
         }
-        source="read from GET /dashboard"
+        source="every scene on your account"
       >
         {recent.length === 0 ? (
           <Empty>

@@ -28,6 +28,10 @@ def _interp(points: list[float], n: int) -> list[float]:
 
 SHAPES: dict[str, list[float]] = {k: _interp(v, SAMPLES) for k, v in CONTROL.items()}
 
+# Not one of the six: too few beats or too little movement to name a shape, so there is no
+# reference curve to overlay and the UI must say that rather than draw nothing.
+FLAT = "Steady"
+
 
 def _pearson(a: list[float], b: list[float]) -> float:
     n = len(a)
@@ -43,7 +47,7 @@ def _pearson(a: list[float], b: list[float]) -> float:
 
 def classify(valences: list[float]) -> tuple[str, float]:
     if len(valences) < 3 or max(valences) - min(valences) < 0.15:
-        return "Steady", 0.0
+        return FLAT, 0.0
     resampled = _interp(valences, SAMPLES)
     scored = [(name, _pearson(resampled, shape)) for name, shape in SHAPES.items()]
     name, corr = max(scored, key=lambda kv: kv[1])

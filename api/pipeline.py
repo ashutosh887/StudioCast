@@ -226,6 +226,10 @@ def _augment_analysis(report: dict, text: str) -> dict:
     """
     valences = [b["valence"] for b in report.get("beats", [])]
     report["consistency"] = arcs.consistency(valences) if len(valences) >= 1 else None
+    if report["consistency"]:
+        # arc_name is a free string the model fills, so a label it invents ("Rise and fall") misses
+        # the six-shape lookup and the overlay silently vanishes. The classifier's own label wins.
+        report["arc_name"] = report["consistency"]["arc"]
     report["foreshadowing"] = foreshadow.track(text)
     return report
 

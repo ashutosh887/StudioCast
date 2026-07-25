@@ -1,7 +1,44 @@
+import {
+  Activity,
+  Anchor,
+  AudioLines,
+  Database,
+  Download,
+  Drama,
+  Ear,
+  FileSearch,
+  Fingerprint,
+  GitCompare,
+  Gauge,
+  Image as ImageIcon,
+  Lock,
+  Magnet,
+  Music,
+  PenLine,
+  RefreshCw,
+  Repeat,
+  Rss,
+  Ruler,
+  Scale,
+  Share2,
+  ShieldCheck,
+  SpellCheck,
+  SplitSquareHorizontal,
+  UserCheck,
+  Users,
+  Volume2,
+  Waves,
+} from "lucide-react";
 import Link from "next/link";
 import ListenBackPanel from "@/components/ListenBackPanel";
 import { Button } from "@/components/ui/button";
 import { agreement, brand, producerLimits, stageSurface } from "@/content/copy";
+
+const ICONS = {
+  Activity, Anchor, AudioLines, Database, Download, Drama, Ear, FileSearch, Fingerprint, Gauge,
+  GitCompare, Image: ImageIcon, Lock, Magnet, Music, PenLine, RefreshCw, Repeat, Rss, Ruler, Scale,
+  Share2, ShieldCheck, SpellCheck, SplitSquareHorizontal, UserCheck, Users, Volume2, Waves,
+} as const;
 
 const RULE = "h-px w-6 shrink-0 bg-primary";
 const EYEBROW = "font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground";
@@ -13,7 +50,7 @@ export default function Home() {
   return (
     <main className="w-full">
       <section className="border-b border-border">
-        <div className="page-shell grid items-center gap-10 pb-16 pt-14 sm:gap-12 sm:pb-20 sm:pt-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16 lg:pb-24 lg:pt-24">
+        <div className="page-shell grid items-center gap-10 pb-16 pt-14 sm:gap-12 sm:pb-20 sm:pt-20 lg:grid-cols-2 lg:gap-16 lg:pb-24 lg:pt-24">
           <div className="flex flex-col items-start gap-6">
             <p className={`cue-in flex items-center gap-3 ${EYEBROW}`}>
               <span aria-hidden="true" className={RULE} />
@@ -73,12 +110,21 @@ export default function Home() {
               </p>
             </div>
 
-            <ul className="grid gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-2 xl:grid-cols-3">
-              {stage.does.map((item) => (
-                <li key={item} className="bg-background px-4 py-3.5 text-[0.8125rem] leading-relaxed">
-                  {item}
-                </li>
-              ))}
+            <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 xl:grid-cols-3">
+              {stage.does.map((item) => {
+                const Icon = ICONS[item.icon];
+                return (
+                  <li key={item.title} className="flex flex-col gap-2">
+                    <Icon aria-hidden="true" className="size-[1.125rem] text-primary" strokeWidth={1.5} />
+                    <h4 className="text-[0.9375rem] font-medium leading-snug tracking-[-0.01em]">
+                      {item.title}
+                    </h4>
+                    <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </section>
