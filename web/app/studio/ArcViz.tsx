@@ -91,10 +91,12 @@ export default function ArcViz({
   const showBand = consistency && valences.length >= 2 && consistency.samples > 0;
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
-      <div className="flex items-baseline justify-between">
-        <span className="text-sm font-medium">Emotional arc · {arcName}</span>
-        <span className="flex items-baseline gap-2 font-mono text-xs text-zinc-400">
+    <div className="flex flex-col gap-2.5 rounded-xl border border-border p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+          emotional arc · {arcName}
+        </span>
+        <span className="flex items-baseline gap-3 font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
           {consistency && consistency.samples > 0 && (
             <span title={`Arc label holds in ${Math.round(consistency.stability * 100)}% of ${consistency.samples} perturbed resamples`}>
               {Math.round(consistency.stability * 100)}% stable
@@ -115,14 +117,14 @@ export default function ArcViz({
           y1={H / 2}
           x2={W - PAD}
           y2={H / 2}
-          className="stroke-zinc-200 dark:stroke-zinc-700"
+          className="stroke-border"
           strokeWidth={1}
           strokeDasharray="3 3"
         />
         {showBand && (
           <path
             d={bandPath(valences, consistency!.band)}
-            className="fill-zinc-900/10 dark:fill-white/10"
+            className="fill-foreground/10"
             stroke="none"
           />
         )}
@@ -130,7 +132,7 @@ export default function ArcViz({
           <path
             d={toPath(interp(ref, N))}
             fill="none"
-            className="stroke-zinc-300 dark:stroke-zinc-600"
+            className="stroke-muted-foreground/45"
             strokeWidth={1.5}
             strokeDasharray="4 3"
           />
@@ -138,7 +140,7 @@ export default function ArcViz({
         <path
           d={toPath(valences.length === 1 ? [valences[0], valences[0]] : valences)}
           fill="none"
-          className="stroke-zinc-900 dark:stroke-white"
+          className="stroke-foreground"
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -152,15 +154,15 @@ export default function ArcViz({
               cx={x}
               cy={y}
               r={2.5}
-              className="fill-zinc-900 dark:fill-white"
+              className="fill-foreground"
             />
           );
         })}
       </svg>
-      <p className="text-xs text-zinc-500">
-        Per-beat valence vs the closest of six story shapes (Reagan 2016)
-        {showBand ? "; shaded band = how far valence can drift before the label changes" : ""}. A
-        relative reading, not a prediction.
+      <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+        Per-beat valence against the closest of six story shapes (Reagan 2016)
+        {showBand ? "; the shaded band is how far valence can drift before the label changes" : ""}.
+        A relative reading, not a prediction.
       </p>
     </div>
   );

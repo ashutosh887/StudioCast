@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { API_BASE } from "@/lib/api";
 import type { QCReport } from "@/lib/types";
@@ -50,26 +51,28 @@ export default function ABMoment({ report }: { report: QCReport }) {
       () => setPlaying(side),
       () => {
         setPlaying(null);
-        setErr("playback was blocked — tap again");
+        setErr("playback was blocked. Tap again.");
       },
     );
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-      <div className="flex items-baseline justify-between">
-        <span className="text-sm font-medium">Hear the flag</span>
-        <span className="font-mono text-xs text-zinc-400">
+    <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-muted/30 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+          hear the flag
+        </span>
+        <span className="font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
           {ab.line_id} · directed {ab.directed_emotion}
         </span>
       </div>
       {line && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          “{line.text}”
+        <p className="font-display text-[1.0625rem] leading-snug">
+          &ldquo;{line.text}&rdquo;
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <ABButton
           side="flat"
           active={playing === "flat"}
@@ -90,11 +93,13 @@ export default function ABMoment({ report }: { report: QCReport }) {
         />
       </div>
 
-      <p className="text-xs text-zinc-500">
-        Same line, same cast. QC held the flat take because delivery missed the
-        direction — this is the take after regenerate.
+      <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+        Same line, same cast. QC held the flat take because delivery missed the direction. This is
+        the take after regenerate.
       </p>
-      {err && <p className="text-xs text-red-500">{err}</p>}
+      {err && (
+        <p className="font-mono text-[11px] text-destructive">{err}</p>
+      )}
 
       <audio ref={audioRef} preload="none" className="hidden" />
     </div>
@@ -115,21 +120,27 @@ function ABButton({
   caption: string;
 }) {
   const flagged = side === "flat";
-  const tint = flagged
-    ? "border-amber-300 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30"
-    : "border-emerald-300 bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/30";
-  const dot = flagged ? "text-amber-600" : "text-emerald-600";
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition ${tint} ${
-        active ? "ring-2 ring-zinc-400" : ""
-      }`}
+      aria-pressed={active}
+      className={`flex items-center gap-3 rounded-xl border border-l-2 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted/60 ${
+        flagged ? "border-border border-l-held" : "border-border border-l-agreed"
+      } ${active ? "bg-muted/60" : ""}`}
     >
-      <span className={`text-base ${dot}`}>{active ? "❚❚" : "►"}</span>
-      <span className="flex flex-col">
-        <span className="text-sm font-medium">{title}</span>
-        <span className="font-mono text-xs text-zinc-500">{caption}</span>
+      <span
+        aria-hidden="true"
+        className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
+          flagged ? "bg-held text-white" : "bg-agreed text-white"
+        }`}
+      >
+        {active ? <Pause className="size-3" /> : <Play className="size-3" />}
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[0.8125rem] font-medium">{title}</span>
+        <span className="font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
+          {caption}
+        </span>
       </span>
     </button>
   );

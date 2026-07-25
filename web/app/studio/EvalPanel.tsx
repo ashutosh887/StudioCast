@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
 import { evalsReport, type EvalBlock, type EvalReport } from "@/lib/api";
 
 export default function EvalPanel() {
@@ -24,12 +25,14 @@ export default function EvalPanel() {
   if (!data) return null;
 
   return (
-    <section className="flex flex-col gap-5 rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
-      <div className="flex flex-col">
-        <h2 className="text-lg font-medium">Eval bench</h2>
-        <p className="text-xs text-zinc-500">
-          Shipped classifiers scored against a hand-labeled public-domain set.
-          Reported as agreement, never as an absolute quality claim.
+    <Card className="gap-0 py-0">
+      <div className="flex max-w-xl flex-col gap-1.5 px-5 py-4">
+        <h2 className="font-display text-[1.125rem] font-semibold tracking-[-0.02em]">
+          Eval bench
+        </h2>
+        <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+          Shipped classifiers scored against a hand-labeled public-domain set. Reported as
+          agreement, never as an absolute quality claim.
         </p>
       </div>
 
@@ -43,7 +46,7 @@ export default function EvalPanel() {
         }
       />
       <Block title="Story-arc classifier" block={data.arc} />
-    </section>
+    </Card>
   );
 }
 
@@ -57,19 +60,23 @@ function Block({
   extra?: { label: string; value: string };
 }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between">
-        <span className="text-sm font-medium">{title}</span>
-        <span className="font-mono text-xs text-zinc-400">n = {block.n}</span>
+    <div className="flex flex-col gap-4 border-t border-border px-5 py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+          {title}
+        </span>
+        <span className="font-mono text-[10px] tracking-[0.04em] text-muted-foreground">
+          n = {block.n}
+        </span>
       </div>
-      <div className="flex flex-wrap gap-6 text-sm">
+      <div className="flex flex-wrap gap-x-10 gap-y-5">
         <Stat label="Accuracy" value={`${Math.round(block.accuracy * 100)}%`} />
         <Stat label="Cohen's κ" value={block.cohen_kappa.toFixed(2)} />
         <Stat label="Macro-F1" value={block.macro_f1.toFixed(2)} />
         {extra && <Stat label={extra.label} value={extra.value} />}
       </div>
       <Confusion classes={block.classes} matrix={block.confusion} />
-      <p className="text-xs text-zinc-500">{block.caveat}</p>
+      <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">{block.caveat}</p>
     </div>
   );
 }
@@ -84,14 +91,14 @@ function Confusion({
   const max = Math.max(1, ...matrix.flat());
   return (
     <div className="overflow-x-auto">
-      <table className="border-separate border-spacing-0.5 text-[10px]">
+      <table className="border-separate border-spacing-0.5 font-mono text-[10px]">
         <thead>
           <tr>
             <th className="p-1" />
             {classes.map((c) => (
               <th
                 key={c}
-                className="p-1 text-left font-mono font-normal text-zinc-400"
+                className="p-1 text-left font-normal tracking-[0.04em] text-muted-foreground"
               >
                 {c.slice(0, 4)}
               </th>
@@ -101,22 +108,22 @@ function Confusion({
         <tbody>
           {matrix.map((row, i) => (
             <tr key={classes[i]}>
-              <td className="pr-2 text-right font-mono text-zinc-400">
+              <td className="pr-2 text-right tracking-[0.04em] text-muted-foreground">
                 {classes[i].slice(0, 4)}
               </td>
               {row.map((n, j) => {
                 const diag = i === j;
-                const alpha = n === 0 ? 0 : 0.15 + 0.85 * (n / max);
+                const alpha = n === 0 ? 0 : 0.12 + 0.33 * (n / max);
                 return (
                   <td
                     key={j}
-                    className="h-6 w-6 rounded text-center font-mono tabular-nums"
+                    className="h-6 w-6 rounded-sm text-center tabular-nums"
                     style={{
                       backgroundColor: n
-                        ? `color-mix(in srgb, ${diag ? "#10b981" : "#f59e0b"} ${Math.round(alpha * 100)}%, transparent)`
+                        ? `color-mix(in srgb, var(${diag ? "--agreed" : "--held"}) ${Math.round(alpha * 100)}%, transparent)`
                         : "transparent",
                     }}
-                    title={`gold ${classes[i]} → predicted ${classes[j]}: ${n}`}
+                    title={`gold ${classes[i]}, predicted ${classes[j]}: ${n}`}
                   >
                     {n || ""}
                   </td>
@@ -132,9 +139,13 @@ function Confusion({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col">
-      <span className="text-xl font-semibold tabular-nums">{value}</span>
-      <span className="text-xs text-zinc-500">{label}</span>
+    <div className="flex flex-col gap-1">
+      <span className="font-display text-[1.5rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">
+        {value}
+      </span>
+      <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </span>
     </div>
   );
 }

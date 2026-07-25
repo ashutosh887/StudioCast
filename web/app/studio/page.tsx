@@ -6,6 +6,9 @@ import ArcViz from "./ArcViz";
 import EvalPanel from "./EvalPanel";
 import MetricsPanel from "./MetricsPanel";
 import QCPlayer from "./QCPlayer";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   publishScene,
   rewriteBeat,
@@ -38,6 +41,13 @@ const initial = <T,>(): StageState<T> => ({
   error: null,
 });
 
+const EYEBROW =
+  "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
+const READOUT = "font-mono text-[11px] leading-relaxed tracking-[0.03em]";
+const NOTE = "text-[0.8125rem] leading-relaxed text-muted-foreground";
+const CHIP =
+  "font-mono text-[10px] font-normal tracking-[0.03em] text-muted-foreground";
+
 function formatEvent(type: string, p: Record<string, unknown>): string | null {
   if (type === "progress") {
     const tag =
@@ -55,7 +65,7 @@ function formatEvent(type: string, p: Record<string, unknown>): string | null {
     return `🎭  ${String(p.character)} (${String(p.emotion)}): "${String(p.text)}"`;
   if (type === "check") {
     const ok = p.emotion_agreement ? "✓" : "⚠";
-    return `${ok}  ${String(p.line_id)} — directed ${String(p.directed_emotion)} / heard ${String(p.detected_emotion)} · ${String(p.wpm)} wpm`;
+    return `${ok}  ${String(p.line_id)} · directed ${String(p.directed_emotion)} / heard ${String(p.detected_emotion)} · ${String(p.wpm)} wpm`;
   }
   return null;
 }
@@ -116,12 +126,12 @@ function useStage<T>(stage: StageName) {
 const SCENES = [
   {
     label: "The Speckled Band",
-    note: "flagged line is the cliffhanger — the Producer upholds the hold",
+    note: "the flagged line is the cliffhanger, so the Producer upholds the hold",
     text: "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a speckled band. I dare not stay in that house another evening.",
   },
   {
     label: "The Red-Headed League",
-    note: "same defect on a transitional beat — the Producer overrules the hold",
+    note: "the same defect on a transitional beat, so the Producer overrules the hold",
     text: "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us at the corner, and we went down together into the cellar beneath the shop. Holmes tapped the flagstones and listened, and said nothing at all for a long minute. Then the lantern died, and somewhere below us a stone shifted.",
   },
 ];
@@ -131,35 +141,45 @@ export default function Studio() {
   const analyze = useStage<StoryHealthReport>("analyze");
   const direct = useStage<PerformanceScript>("direct");
   const qc = useStage<QCReport>("qc");
+  const loaded = SCENES.find((s) => s.text === text);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-10 px-6 py-16">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">StudioCast</h1>
-        <p className="text-sm text-zinc-500">
-          Paste a chapter. Read it, direct it, then quality-check the render.
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
+      <header className="flex flex-col items-start gap-5">
+        <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          <span aria-hidden="true" className="h-px w-6 bg-held" />
+          the console
+        </p>
+        <h1 className="font-display text-[2.125rem] font-semibold leading-[1] tracking-[-0.035em] sm:text-[2.75rem]">
+          Read it, direct it, then listen back<span className="text-held">.</span>
+        </h1>
+        <p className="max-w-xl leading-relaxed text-muted-foreground">
+          Paste a chapter. Each stage hands the next something it can check, and every reading
+          records how it was measured.
         </p>
       </header>
 
       <div className="flex flex-col gap-3">
+        <span className={EYEBROW}>load a scene</span>
         <div className="flex flex-wrap gap-2">
           {SCENES.map((s) => (
-            <button
+            <Button
               key={s.label}
               type="button"
+              variant={text === s.text ? "default" : "outline"}
+              size="sm"
               title={s.note}
               onClick={() => setText(s.text)}
               aria-pressed={text === s.text}
-              className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                text === s.text
-                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                  : "border-zinc-300 text-zinc-500 hover:border-zinc-500 dark:border-zinc-700"
-              }`}
+              className="h-8 rounded-full px-3.5"
             >
               {s.label}
-            </button>
+            </Button>
           ))}
         </div>
+        {loaded && (
+          <p className={`${READOUT} text-muted-foreground`}>{loaded.note}</p>
+        )}
 
         <textarea
           value={text}
@@ -168,7 +188,7 @@ export default function Studio() {
           aria-label="Chapter text to analyze, direct, and quality-check"
           placeholder="Paste a chapter…"
           maxLength={50000}
-          className="w-full resize-y rounded-lg border border-zinc-300 bg-transparent p-4 text-sm leading-6 outline-none focus:border-zinc-500 dark:border-zinc-700"
+          className="mt-1 w-full resize-y rounded-xl border border-border bg-card p-4 text-[0.9375rem] leading-relaxed transition-colors hover:border-foreground/25"
         />
       </div>
 
@@ -229,36 +249,53 @@ function StageCard<T>({
   runLabel: string;
   children: React.ReactNode;
 }) {
+  const running = state.status === "running";
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
-      <div className="flex items-center justify-between">
-        <div className="flex items-baseline gap-3">
-          <span className="font-mono text-xs text-zinc-400">{step}</span>
-          <h2 className="text-lg font-medium">{title}</h2>
+    <Card className="gap-0 py-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4">
+        <div className="flex items-baseline gap-3.5">
+          <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-muted-foreground">
+            {step}
+          </span>
+          <h2 className="font-display text-[1.125rem] font-semibold tracking-[-0.02em]">
+            {title}
+          </h2>
         </div>
-        <button
+        <Button
           onClick={onRun}
-          disabled={state.status === "running"}
-          className="rounded-full bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-40 dark:bg-white dark:text-black"
+          disabled={running}
+          size="lg"
+          className="h-9 rounded-full px-4"
         >
-          {state.status === "running" ? "Running…" : runLabel}
-        </button>
+          {running ? "Running…" : runLabel}
+        </Button>
       </div>
 
       {state.feed.length > 0 && (
-        <ul className="flex flex-col gap-1 font-mono text-xs text-zinc-500">
+        <ul className="border-t border-panel-rule/60 bg-panel px-5 py-3.5">
           {state.feed.map((line, i) => (
-            <li key={i}>{line}</li>
+            <li
+              key={i}
+              className={`cue-in whitespace-pre-wrap break-words font-mono text-[10.5px] leading-[1.7] tracking-[0.02em] ${
+                i === state.feed.length - 1 ? "text-panel-ink" : "text-panel-dim"
+              }`}
+            >
+              {line}
+            </li>
           ))}
         </ul>
       )}
 
       {state.error && (
-        <p className="text-sm text-red-500">Error: {state.error}</p>
+        <p className="border-t border-border bg-destructive/5 px-5 py-3 font-mono text-[11px] tracking-[0.02em] text-destructive">
+          Error: {state.error}
+        </p>
       )}
 
-      {children}
-    </section>
+      {children && (
+        <div className="border-t border-border px-5 py-5 text-sm">{children}</div>
+      )}
+    </Card>
   );
 }
 
@@ -280,41 +317,60 @@ function AnalyzeResult({ r, text }: { r: StoryHealthReport; text: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-zinc-100 pt-3 text-sm dark:border-zinc-800">
-      <div className="flex flex-wrap gap-2">
-        <Pill label={`Cliffhanger: ${r.cliffhanger.band}`} tone="accent" />
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <span className={EYEBROW}>cliffhanger</span>
+        <p className="font-display text-[1.375rem] font-semibold leading-none tracking-[-0.025em]">
+          {r.cliffhanger.band}
+        </p>
+        <p className="leading-relaxed text-muted-foreground">{r.cliffhanger.rationale}</p>
       </div>
-      <p className="text-zinc-600 dark:text-zinc-400">
-        {r.cliffhanger.rationale}
-      </p>
+
       <ArcViz beats={r.beats} arcName={r.arc_name} consistency={r.consistency} />
       <HookMeter score={r.hook_score_0_100} />
       {r.foreshadowing.length > 0 && <Foreshadowing pairs={r.foreshadowing} />}
-      {r.fix_suggestions.map((f, i) => (
-        <p key={i} className="text-zinc-500">
-          <span className="font-medium">{f.target}:</span> {f.suggestion}
-        </p>
-      ))}
 
-      <div>
-        <button
+      {r.fix_suggestions.length > 0 && (
+        <ul className="flex flex-col gap-2.5">
+          {r.fix_suggestions.map((f, i) => (
+            <li key={i} className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="mt-[0.55rem] h-px w-3 shrink-0 bg-muted-foreground/50"
+              />
+              <p className={NOTE}>
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-foreground">
+                  {f.target}
+                </span>{" "}
+                {f.suggestion}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
           onClick={applyFix}
           disabled={busy}
-          className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 hover:border-zinc-500 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200"
+          variant="outline"
+          size="sm"
+          className="h-8 rounded-full px-3.5"
         >
           {busy ? "Rewriting…" : "One-click fix the weakest beat"}
-        </button>
+        </Button>
+        {err && (
+          <span className="font-mono text-[11px] text-destructive">Error: {err}</span>
+        )}
       </div>
-      {err && <p className="text-xs text-red-500">Error: {err}</p>}
+
       {rewrite && (
-        <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-900/60">
-          <span className="font-mono text-xs text-zinc-400">
-            {rewrite.target}
-          </span>
-          <p className="text-zinc-700 dark:text-zinc-200">
-            “{rewrite.rewrite}”
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/40 p-4">
+          <span className={EYEBROW}>{rewrite.target}</span>
+          <p className="font-display text-[1.0625rem] leading-snug">
+            &ldquo;{rewrite.rewrite}&rdquo;
           </p>
-          <p className="text-xs text-zinc-500">{rewrite.rationale}</p>
+          <p className={NOTE}>{rewrite.rationale}</p>
         </div>
       )}
     </div>
@@ -323,43 +379,48 @@ function AnalyzeResult({ r, text }: { r: StoryHealthReport; text: string }) {
 
 function Foreshadowing({ pairs }: { pairs: ForeshadowPair[] }) {
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium">Foreshadowing</span>
-      <ul className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
+      <span className={EYEBROW}>foreshadowing</span>
+      <ul className="flex flex-col gap-2.5">
         {pairs.map((p, i) => (
           <li
             key={i}
-            className="flex flex-col gap-1 rounded-lg border border-zinc-100 p-2.5 text-xs dark:border-zinc-800"
+            className="flex flex-col gap-2 rounded-xl border border-border p-3.5"
           >
-            <div className="flex items-center gap-2">
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                  p.status === "paid_off"
-                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                }`}
-              >
-                {p.status === "paid_off" ? "paid off" : "open thread"}
-              </span>
-              <span className="text-zinc-400">setup</span>
+            <Badge
+              variant="outline"
+              className={
+                p.status === "paid_off"
+                  ? "border-agreed/40 font-mono text-[9px] uppercase tracking-[0.14em] text-agreed"
+                  : `border-border ${CHIP} uppercase tracking-[0.14em]`
+              }
+            >
+              {p.status === "paid_off" ? "paid off" : "open thread"}
+            </Badge>
+            <div className="flex flex-col gap-1">
+              <span className={EYEBROW}>setup</span>
+              <p className="text-[0.8125rem] leading-relaxed">
+                &ldquo;{p.setup}&rdquo;
+              </p>
             </div>
-            <p className="text-zinc-600 dark:text-zinc-300">“{p.setup}”</p>
             {p.payoff ? (
-              <>
-                <span className="text-zinc-400">payoff</span>
-                <p className="text-zinc-600 dark:text-zinc-300">“{p.payoff}”</p>
-              </>
+              <div className="flex flex-col gap-1">
+                <span className={EYEBROW}>payoff</span>
+                <p className="text-[0.8125rem] leading-relaxed">
+                  &ldquo;{p.payoff}&rdquo;
+                </p>
+              </div>
             ) : (
-              <p className="text-zinc-400">
-                Never resolved — a thread left open for the next episode.
+              <p className={NOTE}>
+                Never resolved. A thread left open for the next episode.
               </p>
             )}
           </li>
         ))}
       </ul>
-      <p className="text-xs text-zinc-500">
-        Setups planted early that pay off later, or threads left open. A lexical
-        read offline; the Director grounds it live.
+      <p className={NOTE}>
+        Setups planted early that pay off later, or threads left open. A lexical read offline; the
+        Director grounds it live.
       </p>
     </div>
   );
@@ -367,18 +428,18 @@ function Foreshadowing({ pairs }: { pairs: ForeshadowPair[] }) {
 
 function HookMeter({ score }: { score: number }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between">
-        <span className="text-sm font-medium">Second-episode hook</span>
-        <span className="font-mono text-xs text-zinc-400">{score}/100</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className={EYEBROW}>second-episode hook</span>
+        <span className={`${READOUT} text-foreground`}>{score}/100</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-zinc-900 dark:bg-white"
+          className="h-full rounded-full bg-foreground"
           style={{ width: `${score}%` }}
         />
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className={NOTE}>
         How hard the first 30 seconds pull a listener into the next episode.
       </p>
     </div>
@@ -387,20 +448,26 @@ function HookMeter({ score }: { score: number }) {
 
 function DirectResult({ r }: { r: PerformanceScript }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-zinc-100 pt-3 text-sm dark:border-zinc-800">
-      <div className="flex flex-col gap-2">
-        {r.characters.map((c) => (
-          <div key={c.name} className="flex flex-col gap-0.5">
-            <Pill label={`${c.name} → ${c.voice_id}`} />
-            {c.casting_rationale && (
-              <p className="pl-1 text-xs text-zinc-500">{c.casting_rationale}</p>
-            )}
-          </div>
-        ))}
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3">
+        <span className={EYEBROW}>casting</span>
+        <ul className="flex flex-col divide-y divide-border">
+          {r.characters.map((c) => (
+            <li key={c.name} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <span className="font-medium">{c.name}</span>
+                <span aria-hidden="true" className="text-muted-foreground">
+                  &rarr;
+                </span>
+                <span className={`${READOUT} text-muted-foreground`}>{c.voice_id}</span>
+              </div>
+              {c.casting_rationale && <p className={NOTE}>{c.casting_rationale}</p>}
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="text-zinc-500">
-        {r.lines.length} lines · {r.sfx_cues.length} SFX · {r.music_cues.length}{" "}
-        music cue(s)
+      <p className={`${READOUT} text-muted-foreground`}>
+        {r.lines.length} lines · {r.sfx_cues.length} SFX · {r.music_cues.length} music cue(s)
       </p>
     </div>
   );
@@ -436,47 +503,63 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-zinc-100 pt-3 text-sm dark:border-zinc-800">
-      <div className="flex flex-wrap items-center gap-3">
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${
-            hold
-              ? "bg-amber-100 text-amber-800"
-              : "bg-emerald-100 text-emerald-800"
-          }`}
-        >
-          {report.summary.verdict}
-        </span>
-        <span
-          className={`rounded-full px-3 py-1 text-xs ${
-            broadcastReady
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-1.5">
+          <span className={EYEBROW}>rule verdict</span>
+          <p
+            className={`font-display text-[1.75rem] font-semibold leading-none tracking-[-0.03em] ${
+              hold ? "text-held" : "text-agreed"
+            }`}
+          >
+            {report.summary.verdict}
+          </p>
+        </div>
+        <Badge
+          variant="outline"
+          className={`h-6 px-2.5 ${CHIP} ${
+            broadcastReady ? "border-agreed/40 text-agreed" : ""
           }`}
         >
           {measuredLufs === null
             ? "loudness not measured"
             : `${measuredLufs} LUFS${broadcastReady ? " · broadcast-ready ✓" : ""}`}
-        </span>
+        </Badge>
       </div>
-      {report.summary.reasons.map((reason, i) => (
-        <p key={i} className="text-zinc-600 dark:text-zinc-400">
-          {reason}
-        </p>
-      ))}
-      {report.producer && <ProducerCard verdict={report.producer} ruleVerdict={report.summary.verdict} />}
-      {report.voice_distinctiveness.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {report.voice_distinctiveness.map((v) => (
-            <Pill
-              key={v.pair}
-              label={`${v.pair} · ${v.cosine} cosine · ${
-                v.distinct ? "distinct ✓" : "too similar"
-              }`}
-            />
+
+      {report.summary.reasons.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {report.summary.reasons.map((reason, i) => (
+            <p key={i} className="leading-relaxed text-muted-foreground">
+              {reason}
+            </p>
           ))}
         </div>
       )}
+
+      {report.producer && (
+        <ProducerCard verdict={report.producer} ruleVerdict={report.summary.verdict} />
+      )}
+
+      {report.voice_distinctiveness.length > 0 && (
+        <div className="flex flex-col gap-2.5">
+          <span className={EYEBROW}>voice distinctiveness</span>
+          <div className="flex flex-wrap gap-2">
+            {report.voice_distinctiveness.map((v) => (
+              <Badge
+                key={v.pair}
+                variant="outline"
+                className={`h-6 px-2.5 ${CHIP} ${
+                  v.distinct ? "border-agreed/40 text-agreed" : "border-held/45 text-held"
+                }`}
+              >
+                {v.pair} · {v.cosine} cosine · {v.distinct ? "distinct ✓" : "too similar"}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+
       {report.render && report.timeline.length > 0 && (
         <QCPlayer report={report} text={text} onRegenerated={setReport} />
       )}
@@ -484,25 +567,28 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
       <Stage3Signals report={report} />
 
       {!hold && (
-        <div className="flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-          <button
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-5">
+          <Button
             onClick={publish}
             disabled={pubBusy}
-            className="rounded-full bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-40 dark:bg-white dark:text-black"
+            size="lg"
+            className="h-9 rounded-full px-4"
           >
-            {pubBusy ? "Publishing…" : "Publish & get share link"}
-          </button>
+            {pubBusy ? "Publishing…" : "Publish and get a share link"}
+          </Button>
           {shareId && (
             <a
               href={`/scene/${shareId}`}
               target="_blank"
               rel="noreferrer"
-              className="font-mono text-xs text-zinc-500 underline underline-offset-2 hover:text-zinc-800 dark:hover:text-zinc-200"
+              className="rounded-sm font-mono text-[11px] tracking-[0.03em] text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
             >
-              /scene/{shareId} →
+              /scene/{shareId} &rarr;
             </a>
           )}
-          {pubErr && <span className="text-xs text-red-500">{pubErr}</span>}
+          {pubErr && (
+            <span className="font-mono text-[11px] text-destructive">{pubErr}</span>
+          )}
         </div>
       )}
     </div>
@@ -516,33 +602,35 @@ function ProducerCard({
   verdict: ProducerVerdict;
   ruleVerdict: string;
 }) {
-  const tone =
-    verdict.decision === "publish"
-      ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
-      : verdict.decision === "regenerate"
-        ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
-        : "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40";
-
+  const published = verdict.decision === "publish";
   return (
-    <div className={`rounded-lg border px-3 py-3 ${tone}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">
-          Producer
-        </span>
-        <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-zinc-800 dark:bg-black/30 dark:text-zinc-100">
+    <div
+      className={`flex flex-col gap-3 rounded-xl border border-l-2 border-border bg-muted/30 px-4 py-4 ${
+        published ? "border-l-agreed" : "border-l-held"
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className={EYEBROW}>the producer</span>
+        <span
+          className={`font-mono text-[11px] font-medium uppercase tracking-[0.12em] ${
+            published ? "text-agreed" : "text-held"
+          }`}
+        >
           {verdict.decision}
         </span>
         {verdict.overruled_rule && (
-          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-300">
+          <Badge variant="secondary" className={`h-6 px-2.5 ${CHIP} text-foreground`}>
             overruled the rule ({ruleVerdict})
-          </span>
+          </Badge>
         )}
-        <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-          {verdict.confidence} confidence (self-reported, not calibrated) ·{" "}
-          {verdict.source === "live" ? "live model" : "policy"} · reads measurements, not audio
-        </span>
       </div>
-      <p className="mt-2 text-zinc-700 dark:text-zinc-300">{verdict.reasoning}</p>
+
+      <p className="leading-relaxed">{verdict.reasoning}</p>
+
+      <p className="font-mono text-[10px] leading-relaxed tracking-[0.03em] text-muted-foreground">
+        {verdict.confidence} confidence (self-reported, not calibrated) ·{" "}
+        {verdict.source === "live" ? "live model" : "policy"} · reads measurements, not audio
+      </p>
     </div>
   );
 }
@@ -558,76 +646,67 @@ function Stage3Signals({ report }: { report: QCReport }) {
   )
     return null;
   return (
-    <div className="flex flex-col gap-4 border-t border-zinc-100 pt-3 text-sm dark:border-zinc-800">
+    <div className="flex flex-col gap-6 border-t border-border pt-5">
       {sfx_matches.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-zinc-500">
-            SFX cue → asset match
-          </span>
+        <div className="flex flex-col gap-2">
+          <span className={EYEBROW}>sfx cue to asset match</span>
           {sfx_matches.map((s, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-zinc-600 dark:text-zinc-300">
-                “{s.description}”
+            <div key={i} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className="text-[0.8125rem]">&ldquo;{s.description}&rdquo;</span>
+              <span aria-hidden="true" className="text-muted-foreground">
+                &rarr;
               </span>
-              <span className="text-zinc-400">→</span>
               {s.matched_asset ? (
-                <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-800">
-                  {s.matched_asset}
-                </span>
+                <span className={`${READOUT} text-foreground`}>{s.matched_asset}</span>
               ) : (
-                <span className="text-amber-600">no bank match</span>
+                <span className={`${READOUT} text-muted-foreground`}>no bank match</span>
               )}
-              <span className="font-mono text-zinc-400">
+              <span className={`${READOUT} text-muted-foreground`}>
                 {s.score.toFixed(2)} · {s.method}
               </span>
             </div>
           ))}
-          <p className="text-[11px] text-zinc-400">
-            Lexical overlap offline; CLAP text↔audio cosine on event-day audio.
+          <p className={NOTE}>
+            Lexical overlap offline; CLAP text to audio cosine on event-day audio.
           </p>
         </div>
       )}
 
       {music_matches.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-zinc-500">
-            Mood → music bed match
-          </span>
+        <div className="flex flex-col gap-2">
+          <span className={EYEBROW}>mood to music bed match</span>
           {music_matches.map((mm, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-zinc-600 dark:text-zinc-300">
-                {mm.mood}
+            <div key={i} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className="text-[0.8125rem]">{mm.mood}</span>
+              <span aria-hidden="true" className="text-muted-foreground">
+                &rarr;
               </span>
-              <span className="text-zinc-400">→</span>
               {mm.matched_bed ? (
-                <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-800">
-                  {mm.matched_bed}
-                </span>
+                <span className={`${READOUT} text-foreground`}>{mm.matched_bed}</span>
               ) : (
-                <span className="text-amber-600">no bed match</span>
+                <span className={`${READOUT} text-muted-foreground`}>no bed match</span>
               )}
-              <span className="font-mono text-zinc-400">
+              <span className={`${READOUT} text-muted-foreground`}>
                 {mm.score.toFixed(2)} · {mm.method}
               </span>
             </div>
           ))}
-          <p className="text-[11px] text-zinc-400">
-            Lexical mood overlap over a 4-bed CC0 library offline; embedding
-            similarity over the full catalogue live.
+          <p className={NOTE}>
+            Lexical mood overlap over a 4-bed CC0 library offline; embedding similarity over the
+            full catalogue live.
           </p>
         </div>
       )}
 
       {voice_consistency.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-zinc-500">
-            Voice consistency
-          </span>
+        <div className="flex flex-col gap-2.5">
+          <span className={EYEBROW}>voice consistency</span>
           <div className="flex flex-wrap gap-2">
             {voice_consistency.map((v) => (
-              <span
+              <Badge
                 key={v.character}
-                className="rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                variant="outline"
+                className={`h-6 px-2.5 ${CHIP}`}
               >
                 {v.character} · {v.lines} line{v.lines === 1 ? "" : "s"} ·{" "}
                 {v.cosine !== null
@@ -635,54 +714,38 @@ function Stage3Signals({ report }: { report: QCReport }) {
                   : v.single_voice
                     ? "single voice ✓"
                     : "multi-cast ⚠"}
-              </span>
+              </Badge>
             ))}
           </div>
-          <p className="text-[11px] text-zinc-400">
-            Casting presence is what&apos;s verified here — every speaking character
-            cast to one voice. The Resemblyzer cosine stays null until its weights
-            are installed, rather than being estimated.
+          <p className={NOTE}>
+            Casting presence is what&apos;s verified here: every speaking character cast to one
+            voice. The Resemblyzer cosine stays null until its weights are installed, rather than
+            being estimated.
           </p>
         </div>
       )}
 
       {pronunciation.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-zinc-500">
-            Pronunciation guide
-          </span>
+        <div className="flex flex-col gap-2.5">
+          <span className={EYEBROW}>pronunciation guide</span>
           <div className="flex flex-wrap gap-2">
             {pronunciation.map((p, i) => (
               <span
                 key={i}
-                className="flex items-baseline gap-1.5 rounded-full border border-zinc-200 px-3 py-1 text-xs dark:border-zinc-700"
+                className="flex items-baseline gap-2 rounded-4xl border border-border px-2.5 py-1"
               >
-                <span className="font-medium">{p.term}</span>
-                <span className="font-mono text-zinc-500">/{p.ipa}/</span>
-                <span className="text-zinc-400">{p.respelling}</span>
+                <span className="text-[0.8125rem] font-medium">{p.term}</span>
+                <span className={`${READOUT} text-muted-foreground`}>/{p.ipa}/</span>
+                <span className={`${READOUT} text-muted-foreground`}>{p.respelling}</span>
               </span>
             ))}
           </div>
-          <p className="text-[11px] text-zinc-400">
-            Seeded from a proper-noun lexicon. Corrections feed back from the
-            transcript diff wherever WhisperX weights are present.
+          <p className={NOTE}>
+            Seeded from a proper-noun lexicon. Corrections feed back from the transcript diff
+            wherever WhisperX weights are present.
           </p>
         </div>
       )}
     </div>
-  );
-}
-
-function Pill({ label, tone }: { label: string; tone?: "accent" }) {
-  return (
-    <span
-      className={`rounded-full px-3 py-1 text-xs ${
-        tone === "accent"
-          ? "bg-zinc-900 text-white dark:bg-white dark:text-black"
-          : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-      }`}
-    >
-      {label}
-    </span>
   );
 }

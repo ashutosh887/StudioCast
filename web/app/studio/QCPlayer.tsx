@@ -1,19 +1,49 @@
 "use client";
 
+/**
+ * The QC readout is a piece of studio hardware: a fixed ink surface in both colour schemes, matching
+ * the panel on the landing page. Wavesurfer and the region fills therefore take the literal
+ * `--panel-*` values, because a canvas cannot resolve `var()`. Crimson marks a flagged line, on a
+ * ladder from mispronunciation down to pacing, and violet marks a line that agreed with its
+ * direction.
+ */
+
+import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import RegionsPlugin from "wavesurfer.js/plugins/regions";
+import { Button } from "@/components/ui/button";
 import { API_BASE, regenerateLine } from "@/lib/api";
 import type { LineCheck, LineTiming, QCFlag, QCReport } from "@/lib/types";
 
 type FlagKind = "mispronunciation" | "emotion" | "pacing" | "clean";
 
 const REGION: Record<FlagKind, { fill: string; dot: string; label: string }> = {
-  mispronunciation: { fill: "rgba(239,68,68,0.28)", dot: "bg-red-500", label: "Mispronunciation" },
-  emotion: { fill: "rgba(245,158,11,0.32)", dot: "bg-amber-500", label: "Emotion mismatch" },
-  pacing: { fill: "rgba(59,130,246,0.28)", dot: "bg-blue-500", label: "Pacing" },
-  clean: { fill: "rgba(113,113,122,0.16)", dot: "bg-zinc-400", label: "Clean" },
+  mispronunciation: {
+    fill: "rgba(250,41,55,0.32)",
+    dot: "bg-panel-held",
+    label: "Mispronunciation",
+  },
+  emotion: {
+    fill: "rgba(250,41,55,0.22)",
+    dot: "bg-panel-held/70",
+    label: "Emotion mismatch",
+  },
+  pacing: {
+    fill: "rgba(250,41,55,0.13)",
+    dot: "bg-panel-held/40",
+    label: "Pacing",
+  },
+  clean: {
+    fill: "rgba(197,138,255,0.14)",
+    dot: "bg-panel-agreed/60",
+    label: "Clean",
+  },
 };
+
+const WAVE_COLOR = "#4f4f4f";
+const WAVE_PROGRESS = "#e8e8e8";
+const WAVE_CURSOR = "#ffffff";
 
 const BASIS_LABEL: Record<string, string> = {
   model: "SER model",
@@ -21,6 +51,10 @@ const BASIS_LABEL: Record<string, string> = {
   text: "text proxy",
   audio_llm: "gpt-audio",
 };
+
+const PANEL_EYEBROW =
+  "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-panel-dim";
+const PANEL_READOUT = "font-mono text-[10px] leading-relaxed tracking-[0.04em]";
 
 function fmt(s: number): string {
   const m = Math.floor(s / 60);
@@ -92,10 +126,10 @@ export default function QCPlayer({
     const regions = RegionsPlugin.create();
     const ws = WaveSurfer.create({
       container: containerRef.current,
-      height: 72,
-      waveColor: "#a1a1aa",
-      progressColor: "#3f3f46",
-      cursorColor: "#71717a",
+      height: 80,
+      waveColor: WAVE_COLOR,
+      progressColor: WAVE_PROGRESS,
+      cursorColor: WAVE_CURSOR,
       cursorWidth: 2,
       barWidth: 2,
       barGap: 1,
@@ -151,84 +185,97 @@ export default function QCPlayer({
   if (!url) return null;
 
   return (
-    <div className="flex flex-col gap-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => wsRef.current?.playPause()}
-          disabled={!ready}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-white disabled:opacity-40 dark:bg-white dark:text-black"
-          aria-label={playing ? "Pause" : "Play"}
-        >
-          {playing ? "❚❚" : "►"}
-        </button>
-        <span className="font-mono text-xs text-zinc-500">
-          {fmt(now)} / {fmt(report.duration_s ?? 0)}
-        </span>
-        {!ready && !failed && (
-          <span className="text-xs text-zinc-400">decoding render…</span>
-        )}
-        {failed && (
-          <span className="text-xs text-red-500">
-            could not load render — check the API is serving /renders
+    <figure className="overflow-hidden rounded-2xl bg-panel ring-1 ring-panel-rule shadow-2xl shadow-black/25 dark:shadow-black/60">
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-panel-rule bg-panel-raised px-5 py-3.5">
+        <span className="flex items-center gap-3">
+          <Button
+            onClick={() => wsRef.current?.playPause()}
+            disabled={!ready}
+            size="icon-lg"
+            className="rounded-full bg-panel-ink text-panel hover:bg-white"
+            aria-label={playing ? "Pause" : "Play"}
+          >
+            {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+          </Button>
+          <span className={`${PANEL_READOUT} text-panel-ink`}>
+            {fmt(now)} / {fmt(report.duration_s ?? 0)}
           </span>
-        )}
+        </span>
+        <span className={PANEL_EYEBROW}>
+          {!ready && !failed
+            ? "decoding render…"
+            : failed
+              ? "render unavailable"
+              : "listen back"}
+        </span>
+      </figcaption>
+
+      {failed && (
+        <p className={`${PANEL_READOUT} border-b border-panel-rule px-5 py-2.5 text-panel-held`}>
+          could not load render. Check the API is serving /renders.
+        </p>
+      )}
+
+      <div ref={containerRef} className="w-full px-5 pb-1 pt-4" />
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-5 pb-4 pt-2">
+        {(["mispronunciation", "emotion", "pacing", "clean"] as FlagKind[]).map((k) => (
+          <span
+            key={k}
+            className={`flex items-center gap-1.5 ${PANEL_READOUT} text-panel-dim`}
+          >
+            <span aria-hidden="true" className={`size-2 rounded-[2px] ${REGION[k].dot}`} />
+            {REGION[k].label}
+          </span>
+        ))}
       </div>
 
-      <div ref={containerRef} className="w-full" />
-
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
-        {(["mispronunciation", "emotion", "pacing", "clean"] as FlagKind[]).map(
-          (k) => (
-            <span key={k} className="flex items-center gap-1.5">
-              <span className={`h-2.5 w-2.5 rounded-sm ${REGION[k].dot}`} />
-              {REGION[k].label}
-            </span>
-          ),
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-t border-panel-rule/70 px-5 py-4">
         {report.timeline.map((t) => {
           const k = kindOf(t);
           const on = t.line_id === active;
           return (
-            <button
+            <Button
               key={t.line_id}
               onClick={() => jumpTo(t.line_id)}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition ${
+              variant="ghost"
+              size="sm"
+              aria-pressed={on}
+              className={`h-7 gap-2 rounded-full border px-3 ${PANEL_READOUT} ${
                 on
-                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-black"
-                  : "border-zinc-200 text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300"
+                  ? "border-panel-ink bg-panel-ink text-panel hover:bg-white dark:hover:bg-white"
+                  : "border-panel-rule text-panel-dim hover:bg-panel-raised hover:text-panel-ink dark:hover:bg-panel-raised"
               }`}
             >
-              <span className={`h-2 w-2 rounded-full ${REGION[k].dot}`} />
+              <span aria-hidden="true" className={`size-1.5 rounded-full ${REGION[k].dot}`} />
               {t.character} · {fmt(t.start_s)}
-            </button>
+            </Button>
           );
         })}
       </div>
 
       {activeTiming && (
-        <div className="rounded-lg bg-zinc-50 p-4 text-sm dark:bg-zinc-900/60">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="font-medium">{activeTiming.character}</span>
-            <span className="font-mono text-xs text-zinc-400">
-              {activeTiming.line_id} · {fmt(activeTiming.start_s)}–
-              {fmt(activeTiming.end_s)}
+        <div className="flex flex-col gap-3 border-t border-panel-rule bg-panel-raised px-5 py-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span className={PANEL_EYEBROW}>{activeTiming.character}</span>
+            <span className={`${PANEL_READOUT} text-panel-dim/80`}>
+              {activeTiming.line_id} · {fmt(activeTiming.start_s)} to {fmt(activeTiming.end_s)}
             </span>
           </div>
-          <p className="mb-3 text-zinc-600 dark:text-zinc-400">
-            “{activeTiming.text}”
+
+          <p className="font-display text-[1.0625rem] leading-snug text-panel-ink">
+            &ldquo;{activeTiming.text}&rdquo;
           </p>
+
           {activeCheck && (
-            <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-zinc-500">
+            <div
+              className={`flex flex-wrap gap-x-5 gap-y-1 ${PANEL_READOUT} text-panel-dim`}
+            >
               <span>
                 directed {activeCheck.directed_emotion} / heard{" "}
                 <span
                   className={
-                    activeCheck.emotion_agreement
-                      ? "text-emerald-600"
-                      : "text-amber-600"
+                    activeCheck.emotion_agreement ? "text-panel-agreed" : "text-panel-held"
                   }
                 >
                   {activeCheck.detected_emotion}
@@ -242,9 +289,10 @@ export default function QCPlayer({
               </span>
             </div>
           )}
+
           {activeCheck && (
-            <p className="mt-1 font-mono text-[11px] text-zinc-400">
-              dual path — SER {activeCheck.ser_emotion}
+            <p className={`${PANEL_READOUT} text-panel-dim/75`}>
+              dual path: SER {activeCheck.ser_emotion}
               {activeCheck.ser_basis ? ` (${BASIS_LABEL[activeCheck.ser_basis]})` : ""} ·
               audio-LLM {activeCheck.audiollm_emotion}
               {activeCheck.audiollm_basis
@@ -256,36 +304,42 @@ export default function QCPlayer({
               {"  "}(flag only when both disagree with the direction)
             </p>
           )}
+
           {activeFlag && (
-            <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-              <span className="font-semibold uppercase tracking-wide">
+            <div className="flex flex-col gap-1.5 border-l-2 border-panel-held bg-panel-held/[0.08] px-3.5 py-2.5">
+              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-panel-held">
                 {activeFlag.severity} · {activeFlag.type}
-              </span>{" "}
-              — {activeFlag.detail}
-            </p>
+              </span>
+              <p className="text-[0.8125rem] leading-relaxed text-panel-ink/85">
+                {activeFlag.detail}
+              </p>
+            </div>
           )}
+
           {activeFlag && (
-            <button
+            <Button
               onClick={() => regen(activeFlag.line_id)}
               disabled={regenBusy}
-              className="mt-3 rounded-full bg-zinc-900 px-4 py-1.5 text-xs font-medium text-white disabled:opacity-40 dark:bg-white dark:text-black"
+              size="sm"
+              className="h-8 w-fit rounded-full bg-panel-held px-3.5 text-white hover:bg-panel-held/85"
             >
               {regenBusy ? "Regenerating…" : "Regenerate this line"}
-            </button>
+            </Button>
           )}
+
           {regenErr && (
-            <p className="mt-2 text-xs text-red-500">{regenErr}</p>
+            <p className={`${PANEL_READOUT} text-panel-held`}>{regenErr}</p>
           )}
+
           {active &&
             !activeFlag &&
             (report.regenerated_line_ids ?? []).includes(active) && (
-              <p className="mt-3 text-xs text-emerald-600">
-                Re-rendered ✓ — delivery now matches the direction, verdict
-                cleared to publish.
+              <p className={`${PANEL_READOUT} text-panel-agreed`}>
+                Re-rendered ✓ · delivery now matches the direction, verdict cleared to publish.
               </p>
             )}
         </div>
       )}
-    </div>
+    </figure>
   );
 }
