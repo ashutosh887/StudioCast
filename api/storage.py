@@ -20,6 +20,13 @@ from config import get_settings
 
 logger = logging.getLogger("studiocast.storage")
 
+# Publish awaits the upload, so an unbounded call here would stall the publish beat on stage.
+# boto3's defaults are 60s connect + 60s read with retries — minutes on a flaky venue network.
+CONNECT_TIMEOUT_S = 5
+READ_TIMEOUT_S = 20
+MAX_ATTEMPTS = 2
+UPLOAD_CEILING_S = 30.0  # hard ceiling so the request returns even if the SDK does not
+
 
 def available() -> bool:
     s = get_settings()
@@ -29,6 +36,7 @@ def available() -> bool:
 @lru_cache
 def _client():
     import boto3
+    from botocore.config import Config
 
     s = get_settings()
     return boto3.client(
@@ -37,7 +45,28 @@ def _client():
         aws_access_key_id=s.r2_access_key_id,
         aws_secret_access_key=s.r2_secret_access_key,
         region_name="auto",
+        config=Config(
+            connect_timeout=CONNECT_TIMEOUT_S,
+            read_timeout=READ_TIMEOUT_S,
+            retries={"max_attempts": MAX_ATTEMPTS, "mode": "standard"},
+        ),
     )
+
+
+async def _bounded(put, object_key: str) -> str | None:
+    """Run an upload with a hard ceiling; a failure or timeout degrades to the local render.
+
+    Never raises: publish must succeed with local URLs rather than fail because a blob store is
+    slow or unreachable.
+    """
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(put), timeout=UPLOAD_CEILING_S)
+    except asyncio.TimeoutError:
+        logger.warning("R2 upload for %s exceeded %ss; serving the local render instead", object_key, UPLOAD_CEILING_S)
+        return None
+    except Exception:
+        logger.exception("R2 upload failed for %s", object_key)
+        return None
 
 
 def public_url(object_key: str) -> str | None:
@@ -54,11 +83,7 @@ async def upload_file(local_path: str | Path, object_key: str) -> str | None:
         _client().upload_file(str(local_path), get_settings().r2_bucket, object_key, ExtraArgs={"ContentType": content_type})
         return public_url(object_key)
 
-    try:
-        return await asyncio.to_thread(_put)
-    except Exception:
-        logger.exception("R2 upload failed for %s", object_key)
-        return None
+    return await _bounded(_put, object_key)
 
 
 async def upload_bytes(data: bytes, object_key: str, content_type: str) -> str | None:
@@ -69,8 +94,4 @@ async def upload_bytes(data: bytes, object_key: str, content_type: str) -> str |
         _client().put_object(Bucket=get_settings().r2_bucket, Key=object_key, Body=data, ContentType=content_type)
         return public_url(object_key)
 
-    try:
-        return await asyncio.to_thread(_put)
-    except Exception:
-        logger.exception("R2 upload failed for %s", object_key)
-        return None
+    return await _bounded(_put, object_key)

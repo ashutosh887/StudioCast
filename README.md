@@ -28,7 +28,7 @@ python3 api/scripts/gen_renders.py
 Offline by default: a cache-driven demo path streams the hero scene ("The Adventure of the Speckled Band") with zero external calls. Live models (GPT-5.6, ElevenLabs v3, WhisperX, SER) are gated behind keys and switch on when `.env` is populated.
 
 ```bash
-cd api && uv run pytest                    # 42 tests
+cd api && uv run pytest                    # 49 tests
 cd api && uv run python scripts/preflight.py   # one-command demo doctor
 cd web && pnpm lint && pnpm build
 ```
@@ -84,7 +84,7 @@ Auth is a gated layer, off the demo path: Clerk when `NEXT_PUBLIC_CLERK_PUBLISHA
 StudioCast is the only stage that **hears its own output**. Audio QC re-transcribes the render (WhisperX), reads its emotion two independent ways, checks pacing and loudness, and returns a **publish / hold** verdict with per-line flags. Click a flag → regenerate that one line → the verdict flips live. Generation → verification → regeneration is a closed loop, not a one-shot.
 
 ### 2 · Technical execution — a production closed loop, not a script
-Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 42 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
+Strict-schema structured outputs on every stage; SSE streaming with guaranteed failure propagation, job recovery, and terminal replay; a cache/offline/​live path with honest source labelling; SQLite (WAL), Postgres/Databricks Lakebase, or Mongo behind one interface — verified value-identical; an append-only QC-event flywheel exported to parquet as a fact table plus a per-render rollup (lakehouse-ready). Hardened against the failure modes a real service hits — 49 tests, three independent audit passes, and a one-command preflight that gates every rehearsal.
 
 ### 3 · Use of AI — each model justified, none a wrapper
 Honest attribution, enforced everywhere:

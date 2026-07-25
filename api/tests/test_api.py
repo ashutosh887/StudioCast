@@ -655,3 +655,53 @@ def test_late_subscriber_replays_the_whole_stage_not_just_the_result():
     frames = "".join(asyncio.run(scenario()))
     assert frames.count("event: beat") == 2, "the replay must include the beats, not only the result"
     assert "event: result" in frames
+
+
+def test_r2_upload_is_bounded_and_degrades_to_local():
+    """Publish awaits the upload, so a slow blob store must not stall the publish beat."""
+    import asyncio
+
+    import storage
+
+    async def scenario():
+        def hangs():
+            time.sleep(5)
+            return "https://never"
+
+        original = storage.UPLOAD_CEILING_S
+        storage.UPLOAD_CEILING_S = 0.2
+        try:
+            started = time.perf_counter()
+            result = await storage._bounded(hangs, "renders/x.wav")
+            return result, time.perf_counter() - started
+        finally:
+            storage.UPLOAD_CEILING_S = original
+
+    result, elapsed = asyncio.run(scenario())
+    assert result is None, "a timed-out upload must degrade to the local render, not raise"
+    assert elapsed < 2.0, f"the ceiling did not bound the call ({elapsed:.2f}s)"
+
+
+def test_r2_client_carries_timeouts_and_bounded_retries():
+    import storage
+
+    assert storage.CONNECT_TIMEOUT_S <= 10 and storage.READ_TIMEOUT_S <= 30
+    assert storage.MAX_ATTEMPTS <= 3, "boto3's default retry count would multiply the stall"
+
+
+def test_failing_upload_does_not_break_publish(client, monkeypatch):
+    import pipeline
+    import storage
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("R2 outage")
+
+    monkeypatch.setattr(storage, "available", lambda: True)
+    monkeypatch.setattr(storage, "upload_file", boom)
+    monkeypatch.setattr(storage, "upload_bytes", boom)
+
+    published = client.post("/publish", json={"text": HERO})
+    assert published.status_code == 200, "publish must survive a dead blob store"
+    scene = client.get(f"/shares/{published.json()['short_id']}").json()
+    assert scene["render"], "the local render must still be served"
+    assert not scene.get("render_url"), "no remote URL should be claimed when the upload failed"
