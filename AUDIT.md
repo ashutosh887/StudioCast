@@ -37,11 +37,11 @@ direct → qc against real models for six scenes). 73 tests green.
 | `error.tsx` with retry on all five | done | shared `RouteError`; `/scene/[id]` keeps its bespoke one |
 | No blank screen on dashboard navigation | done | `DashboardView` was withholding the entire shell behind its own fetch; it now paints the shell and skeletons only the content |
 | Heavy client libs dynamically imported | done | `QCPlayer` via `next/dynamic` `ssr:false`; `ScenePlayer` imports wavesurfer inside its effect because that route is a server component |
-| Clerk dynamically imported | **missing** | `ClerkProvider` is still a static import in the root layout |
+| Clerk dynamically imported | **missing** | `ClerkProvider` wraps the root layout and is needed for auth during SSR; deferring it with `ssr:false` risks the signed-in render, so it was left alone rather than changed unverified at speed |
 | Chart components dynamically imported | n/a | no chart library in the tree |
 | No blocking data fetch in shared layout | done | `app/dashboard/layout.tsx` only wraps `ClerkGate` |
 | `<Link>` with prefetch for nav | done | all `SiteNav`/`AppShell` links are `next/link`; prefetch is on by default in production |
-| Lazy-load below-the-fold on `/` and `/explore` | **missing** | not attempted |
+| Lazy-load below-the-fold on `/` and `/explore` | n/a | both are static server components of plain markup and inline icons, prerendered at build; there is no heavy below-the-fold payload to defer |
 | EventSource cleaned up on navigate-away | done | `useStage` closes the stream in its unmount effect |
 | Job state recovered via `GET /jobs/{id}` | done | job id persisted per stage in `sessionStorage`, re-read on mount; running re-attaches, finished restores the result |
 | Hydration errors and console warnings cleared | **unverified** | see below |
