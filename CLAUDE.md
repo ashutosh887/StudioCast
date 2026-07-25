@@ -89,8 +89,26 @@ when you are done with it.
 Two of the six hosted-runtime unknowns are now facts: the deploy path works end to end, and the App
 URL is **SSO-gated, not public** (an unauthenticated GET 302s to the workspace OIDC authorize
 endpoint, and a PAT bearer redirects too, so programmatic access needs the OAuth flow). A judge
-cannot just open the link. Note this deploy is the **API only** — `app.yaml` runs `app_entry.py`,
-so there is no hosted `/studio`; the UI still runs locally.
+cannot just open the link. The deploy is the **API only** — `app.yaml` runs `app_entry.py`, so there
+is no hosted `/studio`.
+
+The public surface is therefore **Vercel**: `https://studiocast.vercel.app`, with
+`web/app/api/db/[...path]/route.ts` proxying server-side to the App as the `studiocast-ci` principal.
+Apps can never be made public (anonymous access and SSO bypass are unsupported), so a browser must
+never call the App directly or every `fetch` and the SSE stream 302s to OIDC. Verified over the public
+URL: `/api/db/health`, the cached WAVs, and a full `analyze` SSE stream with real results.
+
+Two deploy traps, both hit and both fixed:
+
+- **Bundle state is per-identity.** It lives under the deploying principal's workspace home, so CI as
+  the service principal had no record of the App I created locally and tried to `CREATE` it: `409
+  ALREADY_EXISTS`. Fixed with `databricks bundle deployment bind studiocast_api studiocast-api -t dev`
+  run **as the principal**, which adopts the existing App. `deploy-api.yml` runs it every time
+  (`|| true`) so a fresh principal self-heals. Switching identity in one checkout also trips
+  `lineage mismatch in state files` from the local `.databricks/` cache — work in a separate clone.
+- **Sync honours `.gitignore`.** The demo WAVs are gitignored, so `api/cache/renders/` never uploaded
+  and every cached scene 404'd on audio while the page looked fine. `databricks.yml` now has a
+  `sync.include` for them and deploy regenerates them first; the health gate asserts a WAV is 200.
 
 Still unverified, because nothing has exercised them: the CPU/memory/disk limits, the runtime Python
 version, whether egress to the model APIs is allowed, and whether the sandbox lets
