@@ -53,7 +53,7 @@ Every live model is wired and gated behind config, and switches on when `.env` i
 in the demo path requires a key.
 
 ```bash
-cd api && uv run pytest                         # 65 tests
+cd api && uv run pytest                         # 71 tests
 cd api && uv run python scripts/preflight.py    # the pre-demo gate
 cd web && pnpm lint && pnpm build
 ```
@@ -126,8 +126,9 @@ worth anything.
 - **The Producer reads measurements, never audio.** The audio critics stay the acoustic model and the
   audio-LLM. Its confidence is labelled self-reported and uncalibrated, and it never silently replaces
   the rule's verdict.
-- **Source labelling** on every stage: `cache`, `offline` or `live`. Offline decisions are labelled
-  `policy`, not dressed up as a model.
+- **Two run modes and no third**, labelled on every stage: `demo` serves the cached scenes with no
+  network, `live` calls every real seam. A live stage that cannot reach its model fails and says so
+  rather than quietly serving a draft. A deterministic decision is labelled `policy`, never a model.
 - **Classifier numbers are reported as agreement**, never as absolute quality. No churn, pay or
   conversion claims appear anywhere in shipped copy; `preflight` greps for them.
 

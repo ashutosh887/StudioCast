@@ -56,7 +56,7 @@ def _rows_from_report(report: dict, render_id: str) -> list[dict]:
                 "ser_conf": None,
                 "audio_llm_conf": None,
                 "human_action": "overruled_rule" if verdict["overruled_rule"] else "upheld_rule",
-                "acted_by": f"producer:{verdict['source']}",
+                "acted_by": f"producer:{verdict['basis']}",
                 "acted_at": now,
             }
         )
@@ -166,7 +166,7 @@ def _render_row(item: dict) -> dict:
         "producer_decision": (report.get("producer") or {}).get("decision"),
         "producer_confidence": (report.get("producer") or {}).get("confidence"),
         "producer_overruled_rule": (report.get("producer") or {}).get("overruled_rule"),
-        "producer_source": (report.get("producer") or {}).get("source"),
+        "producer_basis": (report.get("producer") or {}).get("basis"),
         "producer_reasoning": (report.get("producer") or {}).get("reasoning"),
         "created_at": item.get("created_at"),
     }
@@ -228,7 +228,7 @@ RENDER_SCHEMA = pa.schema([
     ("producer_decision", pa.string()),
     ("producer_confidence", pa.string()),
     ("producer_overruled_rule", pa.bool_()),
-    ("producer_source", pa.string()),
+    ("producer_basis", pa.string()),
     ("producer_reasoning", pa.string()),
     ("created_at", pa.float64()),
 ])

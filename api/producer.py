@@ -82,8 +82,8 @@ def _evidence(report: dict, analysis: dict | None) -> dict:
 
 
 def _policy(evidence: dict) -> ProducerVerdict:
-    """Deterministic fallback making the same judgement the prompt asks for, so the offline demo shows a real
-    decision rather than a stub.
+    """Deterministic fallback making the same judgement the prompt asks for, labelled policy so it is never
+    read as a model's opinion.
     """
     flagged = evidence["flagged_lines"]
     if not flagged:
@@ -97,7 +97,7 @@ def _policy(evidence: dict) -> ProducerVerdict:
                 ),
                 overruled_rule=False,
                 regenerate_line_ids=[],
-                source="policy",
+                basis="policy",
             )
         return ProducerVerdict(
             decision="publish",
@@ -108,7 +108,7 @@ def _policy(evidence: dict) -> ProducerVerdict:
             ),
             overruled_rule=False,
             regenerate_line_ids=[],
-            source="policy",
+            basis="policy",
         )
 
     worth_blocking = [f for f in flagged if f["beat_stakes"] in ("cliffhanger", "high", "unknown")]
@@ -138,7 +138,7 @@ def _policy(evidence: dict) -> ProducerVerdict:
             reasoning=reasoning,
             overruled_rule=False,
             regenerate_line_ids=[f["line_id"] for f in worth_blocking],
-            source="policy",
+            basis="policy",
         )
 
     ids = ", ".join(f["line_id"] for f in low_stakes)
@@ -153,7 +153,7 @@ def _policy(evidence: dict) -> ProducerVerdict:
         ),
         overruled_rule=True,
         regenerate_line_ids=[],
-        source="policy",
+        basis="policy",
     )
 
 
@@ -196,7 +196,7 @@ async def _live(evidence: dict) -> ProducerVerdict | None:
         return None
     known = {c["line_id"] for c in evidence["flagged_lines"]}
     verdict.regenerate_line_ids = [lid for lid in verdict.regenerate_line_ids if lid in known]
-    verdict.source = "live"
+    verdict.basis = "model"
 
     unknown = [f["line_id"] for f in evidence["flagged_lines"] if f["beat_stakes"] == "unknown"]
     if unknown and verdict.decision == "publish":

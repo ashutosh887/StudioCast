@@ -17,8 +17,10 @@ import {
   rewriteBeat,
   startStage,
   streamJob,
+  type Mode,
   type StageName,
 } from "@/lib/api";
+import { useMode, type ModeState } from "@/lib/useMode";
 import type {
   ForeshadowPair,
   PerformanceScript,
@@ -54,9 +56,8 @@ const CHIP =
   "font-mono text-[10px] font-normal tracking-[0.03em] text-muted-foreground";
 
 const SOURCE_LABEL: Record<string, string> = {
-  cache: "cached",
-  live: "live model",
-  offline: "offline draft",
+  demo: "demo",
+  live: "live",
 };
 
 function formatEvent(type: string, p: Record<string, unknown>): string | null {
@@ -228,6 +229,8 @@ export default function Studio() {
     status: [analyze.status, direct.status, qc.status][i],
   }));
 
+  const modeState = useMode();
+
   return (
     <AppShell wide>
       <div className="sticky top-14 z-20 border-b border-border bg-background/85 backdrop-blur-md">
@@ -251,6 +254,7 @@ export default function Studio() {
           </ol>
 
           <div className="ml-auto flex items-center gap-2.5">
+            <ModeSwitch {...modeState} disabled={busy} />
             <span className="hidden font-mono text-[10px] uppercase tracking-[0.13em] text-muted-foreground lg:inline">
               {busy ? "pipeline running" : "ready"}
             </span>
@@ -267,7 +271,7 @@ export default function Studio() {
       </div>
 
       <div className="grid w-full lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
-        <aside className="flex min-w-0 flex-col gap-5 border-b border-border p-5 lg:sticky lg:top-[6.75rem] lg:h-[calc(100dvh-6.75rem)] lg:overflow-y-auto lg:border-b-0">
+        <aside className="flex min-w-0 flex-col gap-5 border-b border-border p-5 sm:px-7 lg:sticky lg:top-[6.75rem] lg:h-[calc(100dvh-6.75rem)] lg:overflow-y-auto lg:border-b-0">
           <div className="flex flex-col gap-2.5">
             <span className={EYEBROW}>source</span>
             <ul className="flex flex-col overflow-hidden rounded-lg border border-border">
@@ -373,7 +377,13 @@ export default function Studio() {
             }
             runLabel="Quality-check"
           >
-            {qc.result && <QCResult r={qc.result} text={text} />}
+            {qc.result && (
+              <QCResult
+                r={qc.result}
+                text={text}
+                jobs={{ qc: qc.jobId, script: direct.jobId }}
+              />
+            )}
           </StagePanel>
         </section>
 
@@ -492,7 +502,7 @@ function StagePanel<T>({
   const done = state.status === "done";
   return (
     <section className="border-b border-border last:border-b-0">
-      <header className="sticky top-[6.75rem] z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-border bg-background/85 px-5 py-3 backdrop-blur-md">
+      <header className="sticky top-[6.75rem] z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-border bg-background/85 px-5 py-3 backdrop-blur-md sm:px-7">
         <div className="flex min-w-0 items-center gap-3.5">
           <span className="font-mono text-[10px] font-medium tracking-[0.14em] tabular-nums text-muted-foreground">
             {step}
@@ -507,7 +517,7 @@ function StagePanel<T>({
           disabled={running}
           variant={done ? "outline" : "default"}
           size="sm"
-          className="h-8 rounded-4xl px-3.5"
+          className="h-8 min-w-[8.5rem] rounded-4xl px-3.5"
         >
           {running ? "Running…" : done ? "Run again" : runLabel}
         </Button>
@@ -521,8 +531,48 @@ function StagePanel<T>({
         </p>
       )}
 
-      {children && <div className="px-5 py-5 text-sm">{children}</div>}
+      {children && <div className="px-5 py-5 text-sm sm:px-7">{children}</div>}
     </section>
+  );
+}
+
+const MODES: { id: Mode; label: string }[] = [
+  { id: "demo", label: "demo" },
+  { id: "live", label: "live" },
+];
+
+function ModeSwitch({
+  mode,
+  reason,
+  busy,
+  setMode,
+  disabled,
+}: ModeState & { disabled: boolean }) {
+  if (!mode) return null;
+  return (
+    <div
+      role="group"
+      aria-label="run mode"
+      title={reason}
+      className="flex items-center rounded-4xl border border-border p-0.5"
+    >
+      {MODES.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          onClick={() => setMode(m.id)}
+          disabled={busy || disabled}
+          aria-pressed={mode === m.id}
+          className={`cursor-pointer rounded-4xl px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.13em] transition-colors disabled:cursor-not-allowed ${
+            mode === m.id
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -785,7 +835,15 @@ function DirectResult({ r }: { r: PerformanceScript }) {
   );
 }
 
-function QCResult({ r, text }: { r: QCReport; text: string }) {
+function QCResult({
+  r,
+  text,
+  jobs,
+}: {
+  r: QCReport;
+  text: string;
+  jobs: { qc: string | null; script: string | null };
+}) {
   const [report, setReport] = useState(r);
   const [prev, setPrev] = useState(r);
   if (r !== prev) {
@@ -805,7 +863,12 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
     setPubBusy(true);
     setPubErr(null);
     try {
-      const { short_id } = await publishScene(text, "demo", (await getToken()) ?? undefined);
+      const { short_id } = await publishScene(
+        text,
+        "demo",
+        (await getToken()) ?? undefined,
+        jobs,
+      );
       setShareId(short_id);
     } catch (e) {
       setPubErr(e instanceof Error ? e.message : "could not publish");
@@ -881,7 +944,12 @@ function QCResult({ r, text }: { r: QCReport; text: string }) {
       )}
 
       {report.render && report.timeline.length > 0 && (
-        <QCPlayer report={report} text={text} onRegenerated={setReport} />
+        <QCPlayer
+          report={report}
+          text={text}
+          jobs={jobs}
+          onRegenerated={setReport}
+        />
       )}
       {report.ab_demo && <ABMoment report={report} />}
       <Stage3Signals report={report} />
@@ -949,7 +1017,7 @@ function ProducerCard({
 
       <p className="font-mono text-[10px] leading-relaxed tracking-[0.03em] text-muted-foreground">
         {verdict.confidence} confidence (self-reported, not calibrated) ·{" "}
-        {verdict.source === "live" ? "live model" : "policy"} · reads measurements, not audio
+        {verdict.basis === "model" ? "model" : "policy"} · reads measurements, not audio
       </p>
     </div>
   );

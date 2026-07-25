@@ -69,7 +69,7 @@ class RewriteResult(Strict):
     target: str
     rewrite: str
     rationale: str
-    source: Literal["cache", "live", "offline"] | None = None
+    source: Literal["demo", "live"] | None = None
 
 
 class CharacterCast(Strict):
@@ -191,7 +191,7 @@ class PronunciationGuide(Strict):
 
 ProducerDecision = Literal["publish", "hold", "regenerate"]
 Confidence = Literal["low", "medium", "high"]
-VerdictSource = Literal["live", "policy"]
+ProducerBasis = Literal["model", "policy"]
 
 
 class ProducerVerdict(Strict):
@@ -200,7 +200,7 @@ class ProducerVerdict(Strict):
     reasoning: str
     overruled_rule: bool
     regenerate_line_ids: list[str] = Field(default_factory=list)
-    source: VerdictSource = "policy"
+    basis: ProducerBasis = "policy"
 
 
 class QCReport(Strict):
@@ -245,11 +245,14 @@ class FeedbackRequest(Strict):
     text: str = Field(max_length=MAX_TEXT)
     line_id: str = Field(max_length=MAX_ID)
     action: HumanAction
+    qc_job_id: str | None = Field(default=None, max_length=MAX_ID)
 
 
 class RegenerateRequest(Strict):
     text: str = Field(max_length=MAX_TEXT)
     line_id: str = Field(max_length=MAX_ID)
+    qc_job_id: str | None = Field(default=None, max_length=MAX_ID)
+    script_job_id: str | None = Field(default=None, max_length=MAX_ID)
 
 
 class JobCreated(Strict):
@@ -259,6 +262,8 @@ class JobCreated(Strict):
 class PublishRequest(Strict):
     text: str
     project_id: str = "demo"
+    qc_job_id: str | None = Field(default=None, max_length=MAX_ID)
+    script_job_id: str | None = Field(default=None, max_length=MAX_ID)
 
 
 class PublishResult(Strict):

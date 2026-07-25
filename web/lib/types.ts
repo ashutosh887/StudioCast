@@ -77,7 +77,7 @@ export interface RewriteResult {
   target: string;
   rewrite: string;
   rationale: string;
-  source: "cache" | "live" | "offline" | null;
+  source: "demo" | "live" | null;
 }
 
 export interface ForeshadowPair {
@@ -226,7 +226,7 @@ export interface ProducerVerdict {
   reasoning: string;
   overruled_rule: boolean;
   regenerate_line_ids: string[];
-  source: "live" | "policy";
+  basis: "model" | "policy";
 }
 
 export interface QCReport {

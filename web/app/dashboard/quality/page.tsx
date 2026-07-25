@@ -44,8 +44,6 @@ export default function QualityPage() {
     };
   }, []);
 
-  const actions = metrics ? Object.entries(metrics.by_action) : [];
-
   return (
     <>
       <Panel
@@ -84,25 +82,11 @@ export default function QualityPage() {
               />
               <Stat label="lines regenerated" value={metrics.regenerated} />
             </div>
-            {actions.length === 0 ? (
-              <p className={`border-t border-border px-5 py-3.5 ${READOUT}`}>
-                No QC actions recorded yet.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border border-t border-border">
-                {actions.map(([action, n]) => (
-                  <li
-                    key={action}
-                    className="flex items-baseline justify-between gap-4 px-5 py-2.5"
-                  >
-                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                      {action.replace(/_/g, " ")}
-                    </span>
-                    <span className="font-mono text-[11px] tabular-nums">{n}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <p className={`border-t border-border px-5 py-3.5 ${READOUT}`}>
+              {metrics.total_events === 0
+                ? "No quality checks recorded yet. Run a scene through the console."
+                : "Each one is a row written as the check ran. The console exports them to parquet."}
+            </p>
           </>
         )}
       </Panel>

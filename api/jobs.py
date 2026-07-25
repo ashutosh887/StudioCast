@@ -18,6 +18,12 @@ STREAM_IDLE_S = 15.0
 MAX_EVENTS_PER_JOB = 2000
 
 
+class StageFailed(Exception):
+    """A live seam did not answer. Its message reaches the client verbatim, so live says what broke rather
+    than quietly serving a draft nobody asked for.
+    """
+
+
 @dataclass
 class Job:
     """One stage run. Events are an append-only log fanned out to every subscriber, not a single queue: a queue
@@ -76,6 +82,10 @@ class JobStore:
     async def _run(self, job: Job, coro: Awaitable[None]) -> None:
         try:
             await coro
+        except StageFailed as exc:
+            logger.warning("stage %s failed for job %s: %s", job.stage, job.id, exc)
+            if job.status not in ("done", "error"):
+                await self.fail(job, str(exc))
         except Exception:
             logger.exception("pipeline task failed for job %s (%s)", job.id, job.stage)
             if job.status not in ("done", "error"):

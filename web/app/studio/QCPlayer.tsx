@@ -81,10 +81,12 @@ function fmt(s: number): string {
 export default function QCPlayer({
   report,
   text,
+  jobs,
   onRegenerated,
 }: {
   report: QCReport;
   text: string;
+  jobs: { qc: string | null; script: string | null };
   onRegenerated: (r: QCReport) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -109,7 +111,7 @@ export default function QCPlayer({
     setRegenBusy(true);
     setRegenErr(null);
     try {
-      onRegenerated(await regenerateLine<QCReport>(text, lineId));
+      onRegenerated(await regenerateLine<QCReport>(text, lineId, jobs));
     } catch (e) {
       setRegenErr(e instanceof Error ? e.message : "regenerate failed");
     } finally {
@@ -120,7 +122,7 @@ export default function QCPlayer({
   const judge = async (lineId: string, action: "accepted_flag" | "rejected_flag") => {
     setRegenErr(null);
     try {
-      await recordFlagFeedback(text, lineId, action);
+      await recordFlagFeedback(text, lineId, action, jobs.qc);
       setFeedback((f) => ({ ...f, [lineId]: action }));
     } catch (e) {
       setRegenErr(e instanceof Error ? e.message : "could not record that");

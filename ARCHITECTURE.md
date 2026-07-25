@@ -143,8 +143,9 @@ regenerate with reasoning. Three properties are load bearing:
    Producer said publish" and can disagree with either.
 3. **Its confidence is self-reported and uncalibrated**, and labelled that way everywhere it is shown.
 
-With no key it runs a deterministic policy over the same inputs, labelled `policy` rather than dressed
-up as a model.
+In demo mode it runs a deterministic policy over the same inputs, labelled `basis: policy` rather than
+dressed up as a model. The mode a stage ran in and the basis a reading was taken on are two separate
+labels, and neither substitutes for the other.
 
 Unknown stakes block. If Stage 1's read is missing, the Producer does not guess, it holds.
 

@@ -41,7 +41,7 @@ export default function SettingsPage() {
     try {
       setDemo(await setDemoMode(!demo.demo_mode));
     } catch {
-      setError("Could not change demo mode.");
+      setError("Could not change the run mode.");
     } finally {
       setDemoBusy(false);
     }
@@ -140,7 +140,7 @@ export default function SettingsPage() {
         <Card className="gap-0 py-0">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4">
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className={EYEBROW}>demo mode</span>
+              <span className={EYEBROW}>run mode</span>
               <p className="text-[0.9375rem] leading-relaxed">{demo.reason}</p>
             </div>
             <Button
@@ -150,7 +150,7 @@ export default function SettingsPage() {
               size="sm"
               className="h-8 shrink-0 rounded-full px-3.5"
             >
-              {demoBusy ? "Switching…" : demo.demo_mode ? "Go live" : "Use cached scenes"}
+              {demoBusy ? "Switching…" : demo.demo_mode ? "Switch to live" : "Switch to demo"}
             </Button>
           </div>
         </Card>

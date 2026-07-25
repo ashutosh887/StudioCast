@@ -22,13 +22,13 @@ CREATE OR REPLACE VIEW ${catalog}.${schema}.v_producer_vs_rule AS
 SELECT
   verdict            AS rule_verdict,
   producer_decision,
-  producer_source,
+  producer_basis,
   producer_overruled_rule,
   COUNT(*)           AS renders,
   ROUND(AVG(emotion_agreement_rate), 3) AS mean_emotion_agreement
 FROM ${catalog}.${schema}.qc_renders
 WHERE producer_decision IS NOT NULL
-GROUP BY verdict, producer_decision, producer_source, producer_overruled_rule
+GROUP BY verdict, producer_decision, producer_basis, producer_overruled_rule
 ORDER BY renders DESC;
 
 -- The training set the flywheel is really for: a directed emotion, what was measured, and what a

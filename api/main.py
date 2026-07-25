@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
 import audiomix
+import config
 import cover as cover_gen
 import entitlements
 import eval as evals
@@ -23,7 +24,7 @@ import pipeline
 from cache import RENDERS_DIR
 from config import get_settings
 from db import USAGE_PUBLISH, USAGE_SIGN_IN, get_db
-from jobs import store
+from jobs import StageFailed, store
 import auth
 from schemas import (
     AccessWindow,
@@ -67,7 +68,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="StudioCast API", lifespan=lifespan)
 
 _origins = [settings.public_base_url]
-if not settings.demo_mode:
+if config.mode() == "live":
     _origins.append("http://localhost:3000")
 
 app.add_middleware(
@@ -154,16 +155,16 @@ async def _meter(clerk_user_id: str | None, kind: str, short_id: str | None = No
 
 
 def _demo_reason() -> str:
-    if settings.demo_mode:
-        return "Serving the cached scenes. No model is called and nothing is billed."
-    if not settings.openai_api_key:
-        return "Live, but there is no OPENAI_API_KEY, so stages fall back to the offline draft."
-    return "Live. Fresh text goes to the model and is billed."
+    if config.mode() == "demo":
+        if not settings.openai_api_key:
+            return "Demo. There is no OPENAI_API_KEY, so live has nothing to call."
+        return "Demo. The cached scenes answer, no model is called and nothing is billed."
+    return "Live. Every stage calls the real model and render, and it is billed."
 
 
 @app.get("/health")
 async def health() -> dict[str, object]:
-    return {"status": "ok", "demo_mode": settings.demo_mode, "db_backend": settings.db_backend}
+    return {"status": "ok", "mode": config.mode(), "demo_mode": config.mode() == "demo", "db_backend": settings.db_backend}
 
 
 @app.post("/analyze", response_model=JobCreated)
@@ -189,15 +190,20 @@ async def qc(req: QCRequest) -> JobCreated:
 
 @app.post("/rewrite", response_model=RewriteResult)
 async def rewrite(req: AnalyzeRequest) -> RewriteResult:
-    return RewriteResult(**await pipeline.rewrite_run(req.text))
+    try:
+        return RewriteResult(**await pipeline.rewrite_run(req.text))
+    except StageFailed as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @app.post("/regenerate", response_model=QCReport)
 async def regenerate(req: RegenerateRequest) -> QCReport:
     try:
-        qc = await pipeline.regenerate(req.text, req.line_id)
+        qc = await pipeline.regenerate(req.text, req.line_id, req.qc_job_id, req.script_job_id)
     except pipeline.UnknownLine:
         raise HTTPException(status_code=404, detail="line not found in this scene")
+    except StageFailed as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     await metrics.record_regenerate(qc, req.line_id, qc.get("render") or "regen")
     return QCReport(**qc)
 
@@ -205,7 +211,7 @@ async def regenerate(req: RegenerateRequest) -> QCReport:
 @app.post("/qc/feedback")
 async def qc_feedback(req: FeedbackRequest) -> dict:
     try:
-        return await pipeline.feedback(req.text, req.line_id, req.action)
+        return await pipeline.feedback(req.text, req.line_id, req.action, req.qc_job_id)
     except pipeline.UnknownLine:
         raise HTTPException(status_code=404, detail="line not found in this scene")
 
@@ -213,7 +219,8 @@ async def qc_feedback(req: FeedbackRequest) -> dict:
 @app.post("/publish", response_model=PublishResult)
 async def publish(req: PublishRequest, user: dict | None = Depends(optional_user)) -> PublishResult:
     try:
-        result = await pipeline.publish(req.text, req.project_id, owner_id=(user or {}).get("clerk_user_id"))
+        result = await pipeline.publish(req.text, req.project_id, owner_id=(user or {}).get("clerk_user_id"),
+                                        qc_job_id=req.qc_job_id, script_job_id=req.script_job_id)
     except Exception:
         logger.exception("publish failed to persist share")
         raise HTTPException(status_code=503, detail="could not publish right now")
@@ -351,13 +358,13 @@ async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
 
 @app.get("/demo-mode", response_model=DemoMode)
 async def get_demo_mode() -> DemoMode:
-    return DemoMode(demo_mode=settings.demo_mode, reason=_demo_reason())
+    return DemoMode(demo_mode=config.mode() == "demo", reason=_demo_reason())
 
 
 @app.post("/demo-mode", response_model=DemoMode)
 async def set_demo_mode(req: DemoMode) -> DemoMode:
     settings.demo_mode = req.demo_mode
-    return DemoMode(demo_mode=settings.demo_mode, reason=_demo_reason())
+    return DemoMode(demo_mode=config.mode() == "demo", reason=_demo_reason())
 
 
 @app.get("/access", response_model=AccessWindow)

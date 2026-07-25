@@ -56,3 +56,9 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def mode() -> str:
+    """The only two modes there are: demo serves the cached scenes with no network, live calls every real seam."""
+    settings = get_settings()
+    return "demo" if settings.demo_mode or not settings.openai_api_key else "live"

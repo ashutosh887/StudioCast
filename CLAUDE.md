@@ -24,7 +24,7 @@ in the repo.** Live identifiers and ops state live in `localdocs/INFRA.md`, whic
 ## Commands
 
 ```bash
-cd api && uv run pytest                        # 65 tests
+cd api && uv run pytest                        # 71 tests
 cd api && uv run python scripts/preflight.py   # the gate — run before any rehearsal or commit
 cd api && uv run uvicorn main:app --reload --port 8000
 cd web && pnpm lint && pnpm build
@@ -128,8 +128,11 @@ questions. Never weaken one to make a demo smoother.
 - **The Producer reads measurements, never audio.** The audio critics stay the SER model and
   `gpt-audio`. Its confidence is labelled self-reported and uncalibrated. It never replaces the
   rule's verdict — both are returned so a reviewer can disagree with either. Unknown stakes block.
-- **Source labelling** on every stage: `cache` / `offline` / `live`. Offline decisions are labelled
-  `policy`, not dressed up as a model.
+- **Two run modes and no third.** `demo` serves the cached scenes with no network; `live` calls every
+  real seam and reads no fixture. Every stage is labelled with the mode it ran in. A live seam that
+  fails raises `StageFailed` and reaches the client as an error: never a silent downgrade to a draft.
+  Measurement provenance is a separate axis and stays (`ser_basis`, `audiollm_basis`, the Producer's
+  `basis` of `model` / `policy`). A deterministic decision is labelled `policy`, never a model.
 - **Banned claims** (churn %, pay %, conversion numbers, "absolute suspense", 95% emotion) appear
   nowhere in shipped copy, `README.md` or `ARCHITECTURE.md`; `preflight` greps all three. Classifier
   numbers are reported as **agreement** (accuracy / κ / macro-F1), never as absolute quality.

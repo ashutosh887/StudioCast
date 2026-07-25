@@ -48,7 +48,7 @@ async def log_qc_run(report: dict, render_id: str) -> None:
                     "render_id": render_id,
                     "rule_verdict": report["summary"]["verdict"],
                     "producer_decision": verdict.get("decision"),
-                    "producer_source": verdict.get("source"),
+                    "producer_basis": verdict.get("basis"),
                     "producer_overruled_rule": verdict.get("overruled_rule"),
                     "acoustic_basis": next((c.get("ser_basis") for c in checks if c.get("ser_basis")), None),
                 }

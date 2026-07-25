@@ -3,7 +3,7 @@ import json
 import logging
 from pathlib import Path
 
-from config import get_settings
+from config import mode
 
 logger = logging.getLogger("studiocast.cache")
 
@@ -44,13 +44,8 @@ def load_manifest() -> dict:
 
 
 def serving_cache() -> bool:
-    """Whether cached scenes may answer a paste at all.
-
-    The cache is a fallback, not a first choice. It used to be consulted before any live check, so a
-    configured key still returned the fixture and every stage rendered the same two characters.
-    """
-    settings = get_settings()
-    return settings.demo_mode or not settings.openai_api_key
+    """Cached scenes belong to demo mode and only to demo mode. Live never reads a fixture."""
+    return mode() == "demo"
 
 
 def lookup(text: str) -> dict | None:

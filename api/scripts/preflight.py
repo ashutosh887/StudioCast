@@ -61,9 +61,10 @@ def main() -> int:
     args = ap.parse_args()
     logging.disable(logging.INFO)
 
+    import config
     from config import get_settings
 
-    configured_demo_mode = get_settings().demo_mode
+    configured_mode = config.mode()
     get_settings().demo_mode = True
 
     print(f"{BOLD}StudioCast preflight{RESET}  {DIM}(sacred path runs offline; live seams are optional){RESET}")
@@ -234,9 +235,9 @@ def main() -> int:
         verdict = stages["qc"].get("producer")
         assert verdict, "no producer verdict on the report"
         assert verdict["reasoning"].strip(), "a decision without reasoning is just a threshold"
-        assert verdict["source"] in {"live", "policy"}
+        assert verdict["basis"] in {"model", "policy"}
         return (
-            f"{verdict['decision']} · {verdict['confidence']} confidence · {verdict['source']}"
+            f"{verdict['decision']} · {verdict['confidence']} confidence · {verdict['basis']}"
             + (" · overruled the rule" if verdict["overruled_rule"] else "")
         )
 
@@ -485,13 +486,26 @@ def main() -> int:
         ("R2 blob offload", lambda: __import__("storage").available()),
         ("MongoDB Atlas selected", lambda: settings.db_backend == "mongo"),
         ("Clerk JWKS auth (else dev-login)", lambda: bool(settings.clerk_jwt_issuer)),
-        ("DEMO_MODE serves the cached scenes", lambda: configured_demo_mode),
     ]
     for label, probe in seams:
         @check(label, critical=args.strict)
         def _(probe=probe):
             assert probe(), "not configured"
             return "ready"
+
+    section("Run mode")
+
+    @check("exactly two modes exist, demo and live", critical=True)
+    def _():
+        import schemas
+
+        labels = set(schemas.RewriteResult.model_fields["source"].annotation.__args__[0].__args__)
+        assert labels == {"demo", "live"}, f"a third mode leaked into the source label: {labels}"
+        get_settings().demo_mode = False
+        assert config.mode() == ("live" if settings.openai_api_key else "demo")
+        get_settings().demo_mode = True
+        assert config.mode() == "demo"
+        return f"configured: {configured_mode}"
 
     loop.run_until_complete(get_db().close())
     loop.close()

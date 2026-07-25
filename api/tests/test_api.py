@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from conftest import HERO, OVERRULE, run_stage
+from conftest import HERO, OVERRULE, go_live, run_stage
 
 from schemas import (
     Beat,
@@ -102,7 +102,7 @@ def test_qc_holds_uncached_text_when_there_is_no_render_to_measure(client):
     assert report.render is None and report.timeline == []
     assert report.line_checks == [], "a line check would assert a measurement that never happened"
     assert result["producer"]["decision"] == "hold"
-    assert result["producer"]["source"] == "policy", "an unmeasured render is not sent to the model"
+    assert result["producer"]["basis"] == "policy", "an unmeasured render is not sent to the model"
 
 
 def test_cached_loudness_is_measured_off_the_render_not_carried_in_the_fixture(client):
@@ -435,6 +435,7 @@ def test_analyze_live_path_uses_model(client, monkeypatch):
     async def fake(**kwargs):
         return _mock_analysis()
 
+    go_live(monkeypatch)
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "complete_structured", fake)
 
@@ -445,18 +446,23 @@ def test_analyze_live_path_uses_model(client, monkeypatch):
     assert result["arc_name"] in {*arcs.SHAPES, arcs.FLAT}
 
 
-def test_analyze_falls_back_when_model_errors(client, monkeypatch):
+def test_live_fails_loudly_rather_than_quietly_serving_a_draft(client, monkeypatch):
+    """There are two modes and no third. A live stage that cannot reach the model says so."""
     import llm
 
     async def boom(**kwargs):
         raise RuntimeError("simulated API outage")
 
+    go_live(monkeypatch)
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "complete_structured", boom)
 
-    events, result = run_stage(client, "analyze", {"text": NOVEL})
-    StoryHealthReport(**result)
-    assert any(ev == "progress" and "offline" in str(payload).lower() for ev, payload in events), "fallback must be surfaced honestly"
+    events, result = run_stage(client, "analyze", {"text": NOVEL}, allow_error=True)
+    assert any(ev == "error" for ev, _ in events), "a failed live call must reach the client as a failure"
+    assert "demo mode" in result["message"], "the error must name the way out"
+    assert not any(ev == "result" for ev, _ in events), "no draft may be passed off as a live reading"
+    sources = {p.get("source") for ev, p in events if ev == "progress"}
+    assert sources == {"live"}, f"only two modes may ever be labelled, got {sources}"
 
 
 def test_direct_live_path_casts_and_locks_voice(client, monkeypatch):
@@ -465,6 +471,7 @@ def test_direct_live_path_casts_and_locks_voice(client, monkeypatch):
     async def fake(**kwargs):
         return _mock_script()
 
+    go_live(monkeypatch)
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "complete_structured", fake)
 
@@ -492,6 +499,7 @@ def test_cast_is_recast_onto_voices_the_account_can_actually_render(client, monk
     async def fake_catalogue(*args, **kwargs):
         return catalogue
 
+    go_live(monkeypatch)
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "complete_structured", fake)
     monkeypatch.setattr(tts, "catalogue", fake_catalogue)
@@ -949,7 +957,7 @@ def test_the_overrule_scene_is_a_full_cached_scene(client):
 def test_qc_stage_streams_a_producer_verdict(client):
     events, report = run_stage(client, "qc", {"text": HERO})
     assert report["producer"], "the QC stage must return a release decision"
-    assert report["producer"]["source"] == "policy", "offline must be labelled policy, not live"
+    assert report["producer"]["basis"] == "policy", "a deterministic decision must be labelled policy, not a model"
     assert any(ev == "producer" for ev, _ in events), "the verdict must reach the UI as its own event"
     assert report["producer"]["decision"] in {"publish", "hold", "regenerate"}
 
@@ -962,7 +970,7 @@ def test_producer_decision_lands_in_the_flywheel_and_catalog(client):
     catalog = client.get("/metrics/catalog").json()
     assert catalog["producer_decisions"], "catalog must roll up producer decisions"
     detail = catalog["renders_detail"][0]
-    assert detail["producer_decision"] and detail["producer_source"] == "policy"
+    assert detail["producer_decision"] and detail["producer_basis"] == "policy"
 
 
 def test_publish_meters_usage_only_for_a_signed_in_user(client):

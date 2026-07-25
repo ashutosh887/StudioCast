@@ -41,7 +41,14 @@ def client(tmp_path, monkeypatch):
         yield c
 
 
-def run_stage(client, stage, body):
+def go_live(monkeypatch):
+    """Flip the process into live mode the way production does, by having a key. There is no third mode."""
+    import config
+
+    monkeypatch.setattr(config.get_settings(), "openai_api_key", "test-key")
+
+
+def run_stage(client, stage, body, allow_error=False):
     """Start a stage and drain its SSE stream. Returns (events, result)."""
     resp = client.post(f"/{stage}", json=body)
     assert resp.status_code == 200, resp.text
@@ -56,9 +63,9 @@ def run_stage(client, stage, body):
                 ev = line.split(":", 1)[1].strip()
             elif line.startswith("data:"):
                 payload = json.loads(line[5:])
-                if ev == "error":
+                if ev == "error" and not allow_error:
                     raise AssertionError(f"stream error: {payload}")
-                if ev == "result":
+                if ev in ("result", "error"):
                     result = payload
                 events.append((ev, payload))
     return events, result

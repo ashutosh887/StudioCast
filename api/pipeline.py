@@ -15,10 +15,11 @@ import storage
 import tts
 import voice
 from cache import RENDERS_DIR, key, lookup
+from config import mode
 from db import get_db
 
 logger = logging.getLogger("studiocast.pipeline")
-from jobs import Job, store
+from jobs import Job, StageFailed, store
 from schemas import (
     Beat,
     CharacterCast,
@@ -178,45 +179,28 @@ def _recompute_pace(report: dict) -> None:
         report["summary"]["verdict"] = "hold"
 
 
-def _planned_source(entry: dict | None) -> str:
-    if entry:
-        return "cache"
-    return "live" if llm.available() else "offline"
-
-
-def _planned_qc_source(entry: dict | None) -> str:
-    """Stage 3 goes live on being able to render, not on having an LLM key, so it needs its own label."""
-    if entry:
-        return "cache"
-    return "live" if (qc_live.can_render() and qc_live.can_check()) else "offline"
-
-
-async def _live_or_fallback(job: Job, schema, instructions: str, text: str, fallback) -> dict:
+async def _live_structured(schema, instructions: str, text: str) -> dict:
     try:
         parsed = await llm.complete_structured(instructions=instructions, input_text=text, schema=schema)
-        return parsed.model_dump()
     except Exception as exc:
-        await store.emit(job, "progress", {"message": f"Live model unavailable ({type(exc).__name__}). Using offline draft.", "source": "offline"})
-        return fallback(text)
+        raise StageFailed(f"The model did not answer ({type(exc).__name__}). Switch to demo mode to run the cached scenes.") from exc
+    return parsed.model_dump()
 
 
 async def rewrite_run(text: str) -> dict:
+    if mode() == "live":
+        parsed = await _live_structured(RewriteResult, REWRITE_INSTRUCTIONS, text)
+        return {**parsed, "source": "live"}
     entry = lookup(text)
     if entry and entry.get("rewrite"):
-        return {**entry["rewrite"], "source": "cache"}
-    if llm.available():
-        try:
-            parsed = await llm.complete_structured(instructions=REWRITE_INSTRUCTIONS, input_text=text, schema=RewriteResult)
-            return {**parsed.model_dump(), "source": "live"}
-        except Exception:
-            logger.exception("live rewrite failed; using offline draft")
+        return {**entry["rewrite"], "source": "demo"}
     stripped = text.strip()
     tail = (stripped.split(". ")[-1] if stripped else "the scene")[:120]
     return RewriteResult(
         target="weakest beat: the ending",
         rewrite=f"Hold on the unresolved threat: {tail}, but leave the how unsaid, so the question follows them into the next episode.",
         rationale="Widens the Zeigarnik gap by withholding the method: the mechanism retention is known to depend on.",
-        source="offline",
+        source="demo",
     ).model_dump()
 
 
@@ -234,16 +218,16 @@ def _augment_analysis(report: dict, text: str) -> dict:
 
 async def analyze_run(job: Job, text: str) -> None:
     job.status = "running"
-    entry = lookup(text)
-    await store.emit(job, "progress", {"message": "Reading it like your most impatient subscriber...", "source": _planned_source(entry)})
+    live = mode() == "live"
+    await store.emit(job, "progress", {"message": "Reading it like your most impatient subscriber...", "source": mode()})
     await asyncio.sleep(STEP)
     for reaction in ["Wait, who's talking here?", "Okay. I need the next episode."]:
         await store.emit(job, "reaction", {"text": reaction})
         await asyncio.sleep(STEP)
-    if entry:
+    if live:
+        report = _augment_analysis(await _live_structured(StoryHealthReport, ANALYZE_INSTRUCTIONS, text), text)
+    elif entry := lookup(text):
         report = StoryHealthReport(**entry["analysis"]).model_dump()
-    elif llm.available():
-        report = _augment_analysis(await _live_or_fallback(job, StoryHealthReport, ANALYZE_INSTRUCTIONS, text, _generic_analysis), text)
     else:
         report = _augment_analysis(_generic_analysis(text), text)
     await store.finish(job, report)
@@ -272,15 +256,15 @@ async def _voice_lock(script: dict, project_id: str, voices: list[dict] | None =
 
 async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     job.status = "running"
-    entry = lookup(text)
-    await store.emit(job, "progress", {"message": "Casting voices and directing every line...", "source": _planned_source(entry)})
+    live = mode() == "live"
+    await store.emit(job, "progress", {"message": "Casting voices and directing every line...", "source": mode()})
     await asyncio.sleep(STEP)
     voices: list[dict] = []
-    if entry:
-        script = PerformanceScript(**entry["script"]).model_dump()
-    elif llm.available():
+    if live:
         voices = await tts.catalogue()
-        script = await _live_or_fallback(job, PerformanceScript, _direct_instructions(voices), text, _generic_script)
+        script = await _live_structured(PerformanceScript, _direct_instructions(voices), text)
+    elif entry := lookup(text):
+        script = PerformanceScript(**entry["script"]).model_dump()
     else:
         script = _generic_script(text)
     await _voice_lock(script, project_id, voices)
@@ -304,10 +288,23 @@ def _cover_mood(script: dict | None) -> str:
     return "neutral"
 
 
-async def publish(text: str, project_id: str = "demo", owner_id: str | None = None) -> dict:
-    entry = lookup(text)
+async def publish(text: str, project_id: str = "demo", owner_id: str | None = None,
+                  qc_job_id: str | None = None, script_job_id: str | None = None) -> dict:
     short_id = key(text)[:16]
-    if entry:
+    live_qc = _job_result(qc_job_id, "line_checks")
+    live_script = _job_result(script_job_id, "lines")
+    if live_qc:
+        scene = {
+            "short_id": short_id,
+            "title": (text.strip().split(". ")[0] if text.strip() else "Untitled scene")[:60] or "Untitled scene",
+            "render": live_qc.get("render"),
+            "cover": f"/shares/{short_id}/cover.svg",
+            "verdict": (live_qc.get("summary") or {}).get("verdict", "hold"),
+            "duration_s": live_qc.get("duration_s"),
+            "characters": [c["name"] for c in (live_script or {}).get("characters") or []] or ["Narrator"],
+            "mood": _cover_mood(live_script),
+        }
+    elif entry := lookup(text):
         scene = {
             "short_id": short_id,
             "title": entry.get("title", "Untitled scene"),
@@ -325,7 +322,7 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
             "title": first or "Untitled scene",
             "render": None,
             "cover": f"/shares/{short_id}/cover.svg",
-            "verdict": "publish",
+            "verdict": "hold",
             "duration_s": None,
             "characters": ["Narrator"],
             "mood": _cover_mood(None),
@@ -357,8 +354,16 @@ class UnknownLine(Exception):
     pass
 
 
-async def regenerate(text: str, line_id: str) -> dict:
+def _job_result(job_id: str | None, marker: str) -> dict | None:
+    prior = store.get(job_id) if job_id else None
+    return prior.result if prior and prior.result and marker in prior.result else None
+
+
+async def regenerate(text: str, line_id: str, qc_job_id: str | None = None, script_job_id: str | None = None) -> dict:
     import copy
+
+    if mode() == "live":
+        return await _live_regenerate(text, line_id, qc_job_id, script_job_id)
 
     entry = lookup(text)
     qc = copy.deepcopy(entry["qc"]) if (entry and entry.get("qc")) else _generic_qc()
@@ -418,12 +423,33 @@ async def _remeasure_line(qc: dict, line_id: str) -> bool:
     return not verdict["should_flag"]
 
 
-async def feedback(text: str, line_id: str, action: str) -> dict:
-    """Record a reviewer accepting or rejecting a flag, from the report rather than the client."""
-    entry = lookup(text)
-    if not entry or not entry.get("qc"):
+async def _live_regenerate(text: str, line_id: str, qc_job_id: str | None, script_job_id: str | None) -> dict:
+    """Re-render the scene with the flagged line on a fresh take, then measure that take. The verdict flips
+    only when the new audio actually reads as directed.
+    """
+    prior = _job_result(qc_job_id, "line_checks")
+    script = _job_result(script_job_id, "lines")
+    if not prior or not script:
+        raise StageFailed("The QC report for this scene is no longer in memory. Run Audio QC again before regenerating a line.")
+    if line_id not in {c["line_id"] for c in prior["line_checks"]}:
         raise UnknownLine(line_id)
-    report = QCReport(**entry["qc"]).model_dump()
+
+    takes = {lid: 1 for lid in {*prior.get("regenerated_line_ids", []), line_id}}
+    render_meta = await qc_live.render_scene(script, text or "live", takes=takes)
+    if not render_meta:
+        raise StageFailed("The re-render produced no audio, so nothing could be measured.")
+    qc = await qc_live.live_qc(script, render_meta)
+    qc["regenerated_line_ids"] = sorted(takes)
+    return qc
+
+
+async def feedback(text: str, line_id: str, action: str, qc_job_id: str | None = None) -> dict:
+    """Record a reviewer accepting or rejecting a flag, from the report rather than the client."""
+    live = _job_result(qc_job_id, "line_checks")
+    entry = None if live else lookup(text)
+    if not live and (not entry or not entry.get("qc")):
+        raise UnknownLine(line_id)
+    report = QCReport(**(live or entry["qc"])).model_dump()
     if line_id not in {c["line_id"] for c in report["line_checks"]}:
         raise UnknownLine(line_id)
     await metrics.record_feedback(report, line_id, report.get("render") or "unknown", action)
@@ -431,22 +457,26 @@ async def feedback(text: str, line_id: str, action: str) -> dict:
 
 
 async def _live_qc_run(text: str, script_job_id: str | None) -> dict:
+    """Render and measure for real. Every failure here is reported, because a QC report nobody measured is
+    the one thing this stage must never hand back.
+    """
+    script = None
+    if script_job_id:
+        prior = store.get(script_job_id)
+        if prior and prior.result and "lines" in prior.result:
+            script = prior.result
+    if script is None:
+        raise StageFailed("Run The Director first: there is no performance script to render.")
+    if not qc_live.can_render():
+        raise StageFailed("No renderer is configured, so there is no audio to listen back to. Set ELEVENLABS_API_KEY or switch to demo mode.")
     try:
-        script = None
-        if script_job_id:
-            prior = store.get(script_job_id)
-            if prior and prior.result and "lines" in prior.result:
-                script = prior.result
-        if script is None:
-            script = _generic_script(text)
         script["characters"] = tts.resolve_cast(script["characters"], await tts.catalogue())
         render_meta = await qc_live.render_scene(script, text or "live")
-        if not render_meta:
-            return _generic_qc(text)
-        return await qc_live.live_qc(script, render_meta)
-    except Exception:
-        logger.exception("live QC/render failed; using offline draft")
-        return _generic_qc(text)
+    except Exception as exc:
+        raise StageFailed(f"The render did not complete ({type(exc).__name__}). Switch to demo mode to run the cached scenes.") from exc
+    if not render_meta:
+        raise StageFailed("The render produced no audio, so nothing could be measured.")
+    return await qc_live.live_qc(script, render_meta)
 
 
 def _analysis_for(text: str, entry: dict | None, analysis_job_id: str | None) -> dict | None:
@@ -461,10 +491,13 @@ def _analysis_for(text: str, entry: dict | None, analysis_job_id: str | None) ->
 
 async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, analysis_job_id: str | None = None) -> None:
     job.status = "running"
-    entry = lookup(text) if text else None
-    await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": _planned_qc_source(entry)})
+    live = mode() == "live"
+    entry = lookup(text) if text and not live else None
+    await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": mode()})
     await asyncio.sleep(STEP)
-    if entry:
+    if live:
+        report = await _live_qc_run(text, script_job_id)
+    elif entry:
         report = QCReport(**entry["qc"]).model_dump()
         report["lufs"] = await _cached_lufs(report.get("render"))
         _recompute_pace(report)
@@ -473,8 +506,6 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
             str(RENDERS_DIR / report["render"]) if report.get("render") else None,
             report.get("timeline") or [],
         )
-    elif qc_live.can_render() and qc_live.can_check():
-        report = await _live_qc_run(text, script_job_id)
     else:
         report = _generic_qc(text)
     for check in report["line_checks"]:

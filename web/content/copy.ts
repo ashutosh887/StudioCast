@@ -42,7 +42,7 @@ export const stageSurface = [
     handoff: "hands over a cliffhanger band and the weakest beat",
     does: [
       { icon: "Anchor", title: "Cliffhanger band", body: "A relative band with the rationale and the sources behind it, never a score." },
-      { icon: "PenLine", title: "One-click rewrite", body: "The weakest beat comes back stronger, labelled cache, live or offline." },
+      { icon: "PenLine", title: "One-click rewrite", body: "The weakest beat comes back stronger, labelled demo or live." },
       { icon: "Activity", title: "Emotional arc", body: "Named from six shapes, with the reference curve drawn over your own." },
       { icon: "ShieldCheck", title: "Stability band", body: "How well that label survives perturbing every beat, shaded on the curve." },
       { icon: "Gauge", title: "Second-episode hook", body: "How hard the opening pulls into the next episode, as a band." },

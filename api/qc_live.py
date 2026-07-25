@@ -54,17 +54,18 @@ def _slice_wav(render_path: str, start_s: float, end_s: float) -> bytes:
     return buf.getvalue()
 
 
-async def render_scene(script: dict, text_key: str) -> dict | None:
+async def render_scene(script: dict, text_key: str, takes: dict[str, int] | None = None) -> dict | None:
     """Render then mix. ElevenLabs first, a local model as fallback so a fresh paste survives a dead network.
     None only when neither renderer exists.
     """
     if not can_render():
         return None
-    stem = key(text_key)[:16]
+    suffix = "".join(f"-{lid}{n}" for lid, n in sorted((takes or {}).items()))
+    stem = f"{key(text_key)[:16]}{suffix}"
     dialogue_path = RENDERS_DIR / f"live-{stem}-dialogue.wav"
     if tts.available():
         try:
-            rendered = await tts.render_script(script, dialogue_path)
+            rendered = await tts.render_script(script, dialogue_path, takes=takes)
         except Exception:
             logger.exception("ElevenLabs render failed; trying the local renderer")
             if not tts_local.available():

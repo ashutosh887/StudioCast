@@ -41,18 +41,33 @@ export function rewriteBeat(text: string): Promise<RewriteResult> {
   return postJSON<RewriteResult>("/rewrite", { text });
 }
 
-export function regenerateLine<T>(text: string, lineId: string): Promise<T> {
-  return postJSON<T>("/regenerate", { text, line_id: lineId });
+export function regenerateLine<T>(
+  text: string,
+  lineId: string,
+  jobs: { qc?: string | null; script?: string | null } = {},
+): Promise<T> {
+  return postJSON<T>("/regenerate", {
+    text,
+    line_id: lineId,
+    qc_job_id: jobs.qc ?? null,
+    script_job_id: jobs.script ?? null,
+  });
 }
 
 export function publishScene(
   text: string,
   projectId = "demo",
   bearer?: string,
+  jobs: { qc?: string | null; script?: string | null } = {},
 ): Promise<{ short_id: string }> {
   return postJSON<{ short_id: string }>(
     "/publish",
-    { text, project_id: projectId },
+    {
+      text,
+      project_id: projectId,
+      qc_job_id: jobs.qc ?? null,
+      script_job_id: jobs.script ?? null,
+    },
     bearer,
   );
 }
@@ -150,12 +165,21 @@ export function recordFlagFeedback(
   text: string,
   lineId: string,
   action: "accepted_flag" | "rejected_flag",
+  qcJobId?: string | null,
 ): Promise<{ recorded: string; line_id: string }> {
-  return postJSON("/qc/feedback", { text, line_id: lineId, action });
+  return postJSON("/qc/feedback", {
+    text,
+    line_id: lineId,
+    action,
+    qc_job_id: qcJobId ?? null,
+  });
 }
+
+export type Mode = "demo" | "live";
 
 export interface Health {
   status: string;
+  mode: Mode;
   demo_mode: boolean;
   db_backend: string;
 }

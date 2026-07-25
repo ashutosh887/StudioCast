@@ -77,16 +77,25 @@ def resolve_cast(characters: list[dict], available_voices: list[dict]) -> list[d
     return characters
 
 
-def _seed(voice_id: str, text: str) -> int:
-    """A stable seed per line, so the same direction re-renders to the same take.
+def _seed(voice_id: str, text: str, take: int = 0) -> int:
+    """A stable seed per line and take, so the same direction re-renders to the same take.
 
     The A/B moment claims the only difference between the two clips is the direction. That only holds
     if a re-render is reproducible, so the seed is derived from the line rather than left to chance.
+    A regenerate asks for a different take, which is what the take number moves.
     """
-    return int(hashlib.sha256(f"{voice_id}:{text}".encode()).hexdigest()[:8], 16)
+    return int(hashlib.sha256(f"{voice_id}:{text}:{take}".encode()).hexdigest()[:8], 16)
 
 
-async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3", timeout: float = 60.0) -> bytes:
+def directed_text(line: dict) -> str:
+    """What v3 is actually asked to say. The Director's audio tags are inline markup, so a render that drops
+    them is undirected audio being called a directed take.
+    """
+    tags = "".join(f"[{t.strip('[]')}]" for t in line.get("audio_tags") or [])
+    return f"{tags} {line['text']}".strip() if tags else line["text"]
+
+
+async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3", timeout: float = 60.0, take: int = 0) -> bytes:
     if not available():
         raise TTSUnavailable("ELEVENLABS_API_KEY unset or DEMO_MODE on")
 
@@ -97,7 +106,7 @@ async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3"
             text=text,
             model_id=model_id,
             output_format="pcm_16000",
-            seed=_seed(voice_id, text),
+            seed=_seed(voice_id, text, take),
         )
         async for chunk in stream:
             if chunk:
@@ -107,9 +116,9 @@ async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3"
     return await asyncio.wait_for(_collect(), timeout=timeout)
 
 
-async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4) -> dict:
-    """Render each line with its character's voice into one 16 kHz mono WAV. Raises TTSUnavailable when not
-    keyed, so the caller can fall back offline.
+async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None) -> dict:
+    """Render each line with its character's voice into one 16 kHz mono WAV. `takes` bumps named lines onto a
+    different take, which is how a regenerate gets new audio rather than the same bytes.
     """
     if not available():
         raise TTSUnavailable("ELEVENLABS_API_KEY unset or DEMO_MODE on")
@@ -124,7 +133,7 @@ async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4) -> 
         if not voice_id:
             raise TTSUnavailable(f"no voice cast for character {line['character']!r}")
         start_s = len(pcm) / 2 / SR
-        pcm += await _render_line_pcm(voice_id, line["text"])
+        pcm += await _render_line_pcm(voice_id, directed_text(line), take=(takes or {}).get(line["id"], 0))
         end_s = len(pcm) / 2 / SR
         timeline.append(
             {
