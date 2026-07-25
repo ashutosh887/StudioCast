@@ -15,7 +15,7 @@ const GROUPS = [
     ],
   },
   {
-    label: "published",
+    label: "dashboard",
     items: [
       { href: "/dashboard", label: "Overview" },
       { href: "/dashboard/scenes", label: "Scenes" },
