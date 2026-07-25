@@ -28,6 +28,8 @@ from config import get_settings
 logger = logging.getLogger("studiocast.tts")
 
 SR = 16000
+RENDERABLE_CATEGORIES = ("premade", "cloned", "generated", "professional")
+_CATALOGUE: list[dict] = []
 
 
 class TTSUnavailable(RuntimeError):
@@ -44,6 +46,54 @@ def _client():
     from elevenlabs.client import AsyncElevenLabs
 
     return AsyncElevenLabs(api_key=get_settings().elevenlabs_api_key)
+
+
+async def catalogue(timeout: float = 20.0) -> list[dict]:
+    """The voices this account may actually render with, newest fetch cached for the process.
+
+    Casting used to be whatever `voice_id` the Director invented, which ElevenLabs rejects —
+    and a free plan additionally refuses shared *library* voices (402 paid_plan_required), so
+    a well-known id like Rachel's fails too. Only ids returned here are safe to render."""
+    if not available():
+        return []
+    if _CATALOGUE:
+        return _CATALOGUE
+    try:
+        page = await asyncio.wait_for(_client().voices.get_all(), timeout=timeout)
+    except Exception:
+        logger.exception("voice catalogue fetch failed; casting cannot be constrained")
+        return []
+    for v in page.voices:
+        if v.category in RENDERABLE_CATEGORIES:
+            _CATALOGUE.append({"voice_id": v.voice_id, "name": (v.name or "").split(" - ")[0],
+                               "description": (v.name or "")})
+    return _CATALOGUE
+
+
+def resolve_cast(characters: list[dict], available_voices: list[dict]) -> list[dict]:
+    """Force every character onto a renderable voice, keeping voices distinct per character
+    (voice distinctiveness is a Stage-3 check, so two characters must never share an id) and
+    deterministic in cast order so replaying a script casts identically.
+
+    A remap is disclosed in the rationale: the Director's reasoning described the voice it
+    asked for, and presenting it against a substituted voice would misattribute it."""
+    if not available_voices:
+        return characters
+    catalogue_by_id = {v["voice_id"]: v for v in available_voices}
+    taken = {c.get("voice_id") for c in characters if c.get("voice_id") in catalogue_by_id}
+    spare = [v for v in available_voices if v["voice_id"] not in taken]
+    for c in characters:
+        if c.get("voice_id") in catalogue_by_id:
+            continue
+        if not spare:
+            raise TTSUnavailable(f"only {len(available_voices)} renderable voices for {len(characters)} characters")
+        pick = spare.pop(0)
+        c["voice_id"] = pick["voice_id"]
+        c["casting_rationale"] = (
+            f"{(c.get('casting_rationale') or '').rstrip('. ')}. Recast to {pick['name']} "
+            "— the directed voice is not available on this ElevenLabs account."
+        ).lstrip(". ")
+    return characters
 
 
 async def _render_line_pcm(voice_id: str, text: str, model_id: str = "eleven_v3", timeout: float = 60.0) -> bytes:

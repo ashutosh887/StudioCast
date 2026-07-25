@@ -9,6 +9,7 @@ import metrics
 import producer
 import qc_live
 import storage
+import tts
 from cache import RENDERS_DIR, key, lookup
 from db import get_db
 
@@ -42,6 +43,18 @@ DIRECT_INSTRUCTIONS = (
     "write one performance line per beat with a directed emotion and delivery note plus "
     "inline audio tags, and spot SFX and music cues. Return only the structured script."
 )
+
+def _direct_instructions(voices: list[dict]) -> str:
+    """Casting is only real if the ids exist: an unconstrained Director invents voice_ids that
+    ElevenLabs rejects, silently dropping every live render to the local fallback."""
+    if not voices:
+        return DIRECT_INSTRUCTIONS
+    listing = "; ".join(f"{v['voice_id']} = {v['description']}" for v in voices)
+    return (
+        f"{DIRECT_INSTRUCTIONS} Cast voice_id values ONLY from this catalogue, a different one "
+        f"per character, choosing on the described character of each voice: {listing}"
+    )
+
 
 REWRITE_INSTRUCTIONS = (
     "You are the story editor: rewrite the single weakest beat to strengthen its turn and "
@@ -160,15 +173,24 @@ async def analyze_run(job: Job, text: str) -> None:
     await store.finish(job, report)
 
 
-async def _voice_lock(script: dict, project_id: str) -> None:
+async def _voice_lock(script: dict, project_id: str, voices: list[dict] | None = None) -> None:
+    """Locks stay per project so a character keeps one voice across episodes. `voices` is passed
+    only on the live path: a lock recorded before the render account was known can hold a
+    voice_id this account cannot render, so resolution runs after locks are applied and the
+    resolved id is what gets persisted. The cached path passes nothing and is left untouched."""
     try:
         db = get_db()
         locked = await db.get_voice_casts(project_id)
         for c in script["characters"]:
             if c["name"] in locked:
                 c["voice_id"] = locked[c["name"]]
-            else:
-                await db.upsert_voice_cast(project_id, c["name"], c["voice_id"], c.get("casting_rationale", ""))
+        if voices:
+            try:
+                script["characters"] = tts.resolve_cast(script["characters"], voices)
+            except tts.TTSUnavailable:
+                logger.exception("cast could not be resolved to renderable voices")
+        for c in script["characters"]:
+            await db.upsert_voice_cast(project_id, c["name"], c["voice_id"], c.get("casting_rationale", ""))
     except Exception:
         logger.exception("voice-lock persistence failed for project %s", project_id)
 
@@ -178,13 +200,15 @@ async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     entry = lookup(text)
     await store.emit(job, "progress", {"message": "Casting voices and directing every line...", "source": _planned_source(entry)})
     await asyncio.sleep(STEP)
+    voices: list[dict] = []
     if entry:
         script = PerformanceScript(**entry["script"]).model_dump()  # fresh copy: _voice_lock must not mutate the shared cache
     elif llm.available():
-        script = await _live_or_fallback(job, PerformanceScript, DIRECT_INSTRUCTIONS, text, _generic_script)
+        voices = await tts.catalogue()
+        script = await _live_or_fallback(job, PerformanceScript, _direct_instructions(voices), text, _generic_script)
     else:
         script = _generic_script(text)
-    await _voice_lock(script, project_id)
+    await _voice_lock(script, project_id, voices)
     for line in script["lines"]:
         await store.emit(job, "line", line)
         await asyncio.sleep(STEP)
