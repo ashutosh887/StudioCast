@@ -82,7 +82,7 @@ async def render_scene(script: dict, text_key: str) -> dict | None:
 
 
 def _mix_assets(script: dict, timeline: list[dict] | None = None) -> tuple[str | None, list[str], list[float]]:
-    """Resolve spotted cues to files in the CC0 bank. With no ASSETS_DIR this returns nothing and the mix hands
+    """Resolve spotted cues to files in the generated bank. With no ASSETS_DIR this returns nothing and the mix hands
     back the dialogue untouched; matches are still reported, labelled lexical.
     """
     root = get_settings().assets_dir

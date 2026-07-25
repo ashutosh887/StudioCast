@@ -47,7 +47,9 @@ jobs:
       # The cached audio is gitignored, so without this the hosted demo plays nothing.
       - name: Rebuild the demo audio the App serves
         if: steps.guard.outputs.ready == 'true'
-        run: python3 api/scripts/gen_renders.py --verify
+        run: |
+          python3 api/scripts/gen_renders.py --verify
+          python3 api/scripts/gen_assets.py --verify
 
       - name: Upload the bundle
         if: steps.guard.outputs.ready == 'true'

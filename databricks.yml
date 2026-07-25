@@ -9,6 +9,7 @@ workspace:
 sync:
   include:
     - api/cache/renders/*.wav
+    - api/assets/*.wav
   exclude:
     - web/**
 

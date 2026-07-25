@@ -17,7 +17,7 @@ def _tokens(text: str) -> list[str]:
 
 
 def match(cues: list[dict], limit: int | None = None) -> list[dict]:
-    """Map each spotted SFX cue to the closest asset in a CC0 bank. `method` says what produced the score."""
+    """Map each spotted SFX cue to the closest asset in the generated bank. `method` says what produced the score."""
     out: list[dict] = []
     for cue in cues:
         toks = _tokens(cue.get("description", ""))

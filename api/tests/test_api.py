@@ -128,7 +128,7 @@ def test_qc_hero_stage3_stretch(client):
     sfx = next(s for s in qc.sfx_matches if s.after_line_id == "l1")
     assert sfx.matched_asset == "train_whistle.wav" and sfx.score > 0
     mm = next(m for m in qc.music_matches if m.at_line_id == "l1")
-    assert mm.matched_bed == "tension_bed.mp3" and mm.score > 0
+    assert mm.matched_bed == "tension_bed.wav" and mm.score > 0
     assert {v.character for v in qc.voice_consistency} == {"Helen", "Holmes"}
     assert all(v.single_voice for v in qc.voice_consistency)
     assert any(p.term == "Holmes" and p.ipa for p in qc.pronunciation)
@@ -143,7 +143,7 @@ def test_stage3_modules_offline():
 
     assert sfxmatch.match([{"after_line_id": "l1", "description": "a door slammed"}])[0]["matched_asset"] == "door_slam.wav"
     assert sfxmatch.match([{"after_line_id": None, "description": "quiet nothing here"}])[0]["matched_asset"] is None
-    assert music.match([{"at_line_id": "l1", "mood": "tense and ominous"}])[0]["matched_bed"] == "tension_bed.mp3"
+    assert music.match([{"at_line_id": "l1", "mood": "tense and ominous"}])[0]["matched_bed"] == "tension_bed.wav"
     vc = voice.consistency(
         {"characters": [{"name": "A", "voice_id": "v1"}, {"name": "B", "voice_id": ""}], "lines": [{"character": "A"}, {"character": "A"}, {"character": "B"}, {"character": "Ghost"}]}
     )

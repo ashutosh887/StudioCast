@@ -300,7 +300,7 @@ def _cover_mood(script: dict | None) -> str:
     for match in music.match(cues):
         bed = match.get("matched_bed")
         if bed:
-            return bed.removesuffix("_bed.mp3")
+            return bed.removesuffix("_bed.wav")
     return "neutral"
 
 

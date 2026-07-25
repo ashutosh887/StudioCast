@@ -56,7 +56,7 @@ export const stageSurface = [
     does: [
       { icon: "Users", title: "A cast per character", body: "With the reasoning for each voice, shown rather than hidden." },
       { icon: "Drama", title: "Emotion and delivery", body: "Every line gets a directed emotion and a delivery note." },
-      { icon: "Volume2", title: "SFX spotted", body: "Cues read out of the prose and matched to a CC0 library." },
+      { icon: "Volume2", title: "SFX spotted", body: "Cues read out of the prose and matched to a bed and SFX bank." },
       { icon: "Music", title: "Music bed by mood", body: "Chosen on the mood the Director spotted for that passage." },
       { icon: "Waves", title: "Ducked under dialogue", body: "Sidechain compression, so the bed drops when someone speaks." },
       { icon: "Lock", title: "Voice lock", body: "Casting persists, so chapter two reuses chapter one's cast." },

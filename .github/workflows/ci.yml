@@ -26,7 +26,9 @@ jobs:
           cache-dependency-glob: api/uv.lock
       - run: uv sync --locked --extra hosted
       - name: Rebuild the gitignored demo audio
-        run: uv run python scripts/gen_renders.py --verify
+        run: |
+          uv run python scripts/gen_renders.py --verify
+          uv run python scripts/gen_assets.py --verify
       - run: uv run pytest -q
       - name: The bundled ffmpeg must really work (the Databricks Apps rung)
         run: |

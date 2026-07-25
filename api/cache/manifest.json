@@ -244,7 +244,7 @@
           {
             "at_line_id": "l1",
             "mood": "tension",
-            "matched_bed": "tension_bed.mp3",
+            "matched_bed": "tension_bed.wav",
             "score": 1.0,
             "method": "lexical"
           }
@@ -537,7 +537,7 @@
           {
             "at_line_id": "l3",
             "mood": "tension",
-            "matched_bed": "tension_bed.mp3",
+            "matched_bed": "tension_bed.wav",
             "score": 1.0,
             "method": "lexical"
           }

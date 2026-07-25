@@ -998,7 +998,7 @@ function Stage3Signals({ report }: { report: QCReport }) {
             </div>
           ))}
           <p className={NOTE}>
-            Lexical mood overlap over a 4-bed CC0 library offline; embedding similarity over the
+            Lexical mood overlap over a 4-bed generated bank offline; embedding similarity over the
             full catalogue live.
           </p>
         </div>

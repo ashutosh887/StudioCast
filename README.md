@@ -75,7 +75,7 @@ plus open threads), and one-click beat rewrite.
 ### Stage 2 · The Director
 
 Multi-voice casting with a stated rationale per character. **Voice-lock** persists and reuses the cast
-across chapters of a project. Per-line emotion direction, SFX and music cue spotting, mood to CC0
+across chapters of a project. Per-line emotion direction, SFX and music cue spotting, mood to a generated
 music-bed match, then an ElevenLabs v3 render mixed with ffmpeg: the bed ducked under dialogue by
 sidechain compression, SFX overlaid.
 
