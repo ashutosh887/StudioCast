@@ -21,8 +21,8 @@ const HANDOFFS = [
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8">
-      <section className="grid items-center gap-12 pt-14 sm:pt-20 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:pt-24">
-        <div className="flex flex-col items-start gap-6">
+      <section className="grid items-center gap-10 pt-14 sm:gap-12 sm:pt-20 lg:grid-cols-[0.94fr_1.06fr] lg:gap-14 lg:pt-24">
+        <div className="flex flex-col items-start gap-5 sm:gap-6">
           <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
             <span aria-hidden="true" className="h-px w-6 bg-held" />
             {brand.taglineShort}
@@ -37,7 +37,7 @@ export default function Home() {
             before publish, and holds the line that came out flat.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:items-center">
             <Button asChild size="lg" className="h-11 rounded-full px-6">
               <Link href="/studio">Open the studio</Link>
             </Button>
@@ -46,7 +46,7 @@ export default function Home() {
             </Button>
           </div>
 
-          <p className="max-w-md font-mono text-[11px] leading-relaxed tracking-[0.03em] text-muted-foreground">
+          <p className="max-w-md border-t border-border pt-5 font-mono text-[11px] leading-relaxed tracking-[0.03em] text-muted-foreground">
             Every reading records how it was measured, and names the path it came from.
           </p>
         </div>

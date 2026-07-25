@@ -161,6 +161,38 @@
   animation: cue-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes cue-region {
+  from {
+    opacity: 0;
+    transform: scaleX(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cue-region {
+  transform-origin: left center;
+  animation: cue-region 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.timeline-grid {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--panel-rule) 0 1px,
+    transparent 1px var(--timeline-step, 10%)
+  );
+}
+
+.region-grain {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgb(0 0 0 / 0.2) 0 1px,
+    transparent 1px 5px
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
