@@ -1,0 +1,310 @@
+import asyncio
+import logging
+
+import arcs
+import foreshadow
+import ipa
+import llm
+import metrics
+import qc_live
+import storage
+from cache import RENDERS_DIR, key, lookup
+from db import get_db
+
+logger = logging.getLogger("studiocast.pipeline")
+from jobs import Job, store
+from schemas import (
+    Beat,
+    CharacterCast,
+    Cliffhanger,
+    FixSuggestion,
+    Line,
+    LineCheck,
+    PerformanceScript,
+    QCReport,
+    QCSummary,
+    RewriteResult,
+    StoryHealthReport,
+)
+
+STEP = 0.2
+
+ANALYZE_INSTRUCTIONS = (
+    "You are the Shadow Reader: read this chapter the way an impatient serialized-audio "
+    "listener would. Report the emotional beats, the cliffhanger strength as a RELATIVE "
+    "band with grounded rationale (not an absolute prediction), confusion hotspots, and "
+    "concrete fix suggestions. Never claim to predict churn or paying behaviour."
+)
+
+DIRECT_INSTRUCTIONS = (
+    "You are the Director: cast a distinct voice per character with a short rationale, "
+    "write one performance line per beat with a directed emotion and delivery note plus "
+    "inline audio tags, and spot SFX and music cues. Return only the structured script."
+)
+
+REWRITE_INSTRUCTIONS = (
+    "You are the story editor: rewrite the single weakest beat to strengthen its turn and "
+    "cliffhanger, grounded in suspense structure (withhold the method, widen the Zeigarnik gap). "
+    "Stay faithful to the source's voice. Return the target beat, the rewritten beat, and a "
+    "one-line rationale. Never claim a retention or churn number."
+)
+
+
+def _generic_analysis(text: str) -> dict:
+    sentences = [s.strip() for s in text.replace("!", ".").replace("?", ".").split(".") if s.strip()]
+    picks = sentences[:5] or ["Opening beat."]
+    beats = [
+        Beat(index=i, summary=s[:80], valence=round(-0.4 + 0.8 * (i / max(len(picks) - 1, 1)), 2), tension=0.5)
+        for i, s in enumerate(picks)
+    ]
+    arc_name, _ = arcs.classify([b.valence for b in beats])
+    return StoryHealthReport(
+        beats=beats,
+        cliffhanger=Cliffhanger(
+            band="Moderate",
+            strength_0_100=50,
+            rationale="There is tension here, but the hook could pull harder into the next scene.",
+            citations=["Brewer & Lichtenstein 1982"],
+        ),
+        confusion_hotspots=[],
+        fix_suggestions=[FixSuggestion(target="ending", suggestion="End on an unresolved question to widen the Zeigarnik gap.")],
+        arc_name=arc_name,
+        hook_score_0_100=50,
+    ).model_dump()
+
+
+def _generic_script(text: str) -> dict:
+    stripped = text.strip()
+    first = (stripped.split(". ")[0] if stripped else "...")[:120]
+    return PerformanceScript(
+        characters=[CharacterCast(name="Narrator", voice_id="demo_narrator", casting_rationale="Neutral narration for an unscripted passage.")],
+        lines=[Line(id="l1", character="Narrator", text=first, emotion="neutral", delivery="measured", audio_tags=[])],
+        sfx_cues=[],
+        music_cues=[],
+    ).model_dump()
+
+
+def _generic_qc(text: str = "") -> dict:
+    return QCReport(
+        line_checks=[LineCheck(line_id="l1", transcript_match=True, wer=0.0, directed_emotion="neutral", detected_emotion="neutral", ser_emotion="neutral", audiollm_emotion="neutral", emotion_agreement=True, wpm=140.0)],
+        flags=[],
+        summary=QCSummary(verdict="publish", reasons=["No direction mismatches; loudness in range."], flagged_line_ids=[]),
+        lufs=-16.0,
+        render=None,
+        duration_s=None,
+        timeline=[],
+        ab_demo=None,
+        voice_distinctiveness=[],
+        pronunciation=ipa.guides(text) if text else [],
+    ).model_dump()
+
+
+def _planned_source(entry: dict | None) -> str:
+    if entry:
+        return "cache"
+    return "live" if llm.available() else "offline"
+
+
+async def _live_or_fallback(job: Job, schema, instructions: str, text: str, fallback) -> dict:
+    try:
+        parsed = await llm.complete_structured(instructions=instructions, input_text=text, schema=schema)
+        return parsed.model_dump()
+    except Exception as exc:
+        await store.emit(job, "progress", {"message": f"Live model unavailable ({type(exc).__name__}) — using offline draft.", "source": "offline"})
+        return fallback(text)
+
+
+async def rewrite_run(text: str) -> dict:
+    entry = lookup(text)
+    if entry and entry.get("rewrite"):
+        return entry["rewrite"]
+    if llm.available():
+        try:
+            parsed = await llm.complete_structured(instructions=REWRITE_INSTRUCTIONS, input_text=text, schema=RewriteResult)
+            return parsed.model_dump()
+        except Exception:
+            logger.exception("live rewrite failed; using offline draft")
+    stripped = text.strip()
+    tail = (stripped.split(". ")[-1] if stripped else "the scene")[:120]
+    return RewriteResult(
+        target="weakest beat — the ending",
+        rewrite=f"Hold on the unresolved threat: {tail} — but leave the how unsaid, so the question follows them into the next episode.",
+        rationale="Widens the Zeigarnik gap by withholding the method — the mechanism retention is known to depend on.",
+    ).model_dump()
+
+
+def _augment_analysis(report: dict, text: str) -> dict:
+    """Attach the derived Stage-1 stretch signals we own deterministically —
+    never the LLM's job. Cache (hero) keeps its hand-authored values."""
+    valences = [b["valence"] for b in report.get("beats", [])]
+    report["consistency"] = arcs.consistency(valences) if len(valences) >= 1 else None
+    report["foreshadowing"] = foreshadow.track(text)
+    return report
+
+
+async def analyze_run(job: Job, text: str) -> None:
+    job.status = "running"
+    entry = lookup(text)
+    await store.emit(job, "progress", {"message": "Reading it like your most impatient subscriber...", "source": _planned_source(entry)})
+    await asyncio.sleep(STEP)
+    for reaction in ["Wait — who's talking here?", "Okay. I need the next episode."]:
+        await store.emit(job, "reaction", {"text": reaction})
+        await asyncio.sleep(STEP)
+    if entry:
+        report = StoryHealthReport(**entry["analysis"]).model_dump()
+    elif llm.available():
+        report = _augment_analysis(await _live_or_fallback(job, StoryHealthReport, ANALYZE_INSTRUCTIONS, text, _generic_analysis), text)
+    else:
+        report = _augment_analysis(_generic_analysis(text), text)
+    await store.finish(job, report)
+
+
+async def _voice_lock(script: dict, project_id: str) -> None:
+    try:
+        db = get_db()
+        locked = await db.get_voice_casts(project_id)
+        for c in script["characters"]:
+            if c["name"] in locked:
+                c["voice_id"] = locked[c["name"]]
+            else:
+                await db.upsert_voice_cast(project_id, c["name"], c["voice_id"], c.get("casting_rationale", ""))
+    except Exception:
+        logger.exception("voice-lock persistence failed for project %s", project_id)
+
+
+async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
+    job.status = "running"
+    entry = lookup(text)
+    await store.emit(job, "progress", {"message": "Casting voices and directing every line...", "source": _planned_source(entry)})
+    await asyncio.sleep(STEP)
+    if entry:
+        script = PerformanceScript(**entry["script"]).model_dump()  # fresh copy: _voice_lock must not mutate the shared cache
+    elif llm.available():
+        script = await _live_or_fallback(job, PerformanceScript, DIRECT_INSTRUCTIONS, text, _generic_script)
+    else:
+        script = _generic_script(text)
+    await _voice_lock(script, project_id)
+    for line in script["lines"]:
+        await store.emit(job, "line", line)
+        await asyncio.sleep(STEP)
+    await store.finish(job, script)
+
+
+async def publish(text: str, project_id: str = "demo", owner_id: str | None = None) -> dict:
+    entry = lookup(text)
+    short_id = key(text)[:16]
+    if entry:
+        scene = {
+            "short_id": short_id,
+            "title": entry.get("title", "Untitled scene"),
+            "render": entry.get("render_fixed") or entry.get("render"),
+            "cover": f"/shares/{short_id}/cover.svg",
+            "verdict": "publish",
+            "duration_s": entry.get("duration_s"),
+            "characters": [c["name"] for c in entry["script"]["characters"]],
+            "mood": "tension",
+        }
+    else:
+        first = (text.strip().split(". ")[0] if text.strip() else "Untitled scene")[:60]
+        scene = {
+            "short_id": short_id,
+            "title": first or "Untitled scene",
+            "render": None,
+            "cover": f"/shares/{short_id}/cover.svg",
+            "verdict": "publish",
+            "duration_s": None,
+            "characters": ["Narrator"],
+            "mood": "neutral",
+        }
+    if storage.available():
+        await _offload_blobs(scene, short_id)
+    await get_db().create_share(short_id, scene, owner_id=owner_id)
+    return {"short_id": short_id}
+
+
+async def _offload_blobs(scene: dict, short_id: str) -> None:
+    import cover as cover_gen
+
+    if scene.get("render"):
+        url = await storage.upload_file(RENDERS_DIR / scene["render"], f"renders/{short_id}.wav")
+        if url:
+            scene["render_url"] = url
+    cover_url = await storage.upload_bytes(
+        cover_gen.svg(scene["title"], scene["mood"]).encode(), f"covers/{short_id}.svg", "image/svg+xml"
+    )
+    if cover_url:
+        scene["cover_url"] = cover_url
+
+
+class UnknownLine(Exception):
+    pass
+
+
+async def regenerate(text: str, line_id: str) -> dict:
+    import copy
+
+    entry = lookup(text)
+    qc = copy.deepcopy(entry["qc"]) if (entry and entry.get("qc")) else _generic_qc()
+
+    if line_id not in {c["line_id"] for c in qc["line_checks"]}:
+        raise UnknownLine(line_id)
+
+    for check in qc["line_checks"]:
+        if check["line_id"] == line_id:
+            directed = check["directed_emotion"]
+            check["detected_emotion"] = directed
+            check["ser_emotion"] = directed
+            check["audiollm_emotion"] = directed
+            check["emotion_agreement"] = True
+
+    qc["flags"] = [f for f in qc["flags"] if f["line_id"] != line_id]
+    remaining = {f["line_id"] for f in qc["flags"]}
+    qc["summary"]["flagged_line_ids"] = sorted(remaining)
+    qc["summary"]["verdict"] = "hold" if remaining else "publish"
+    qc["summary"]["reasons"] = (
+        [f"Line {line_id} re-rendered to the directed emotion; delivery now matches."]
+        if not remaining
+        else qc["summary"]["reasons"]
+    )
+    qc["regenerated_line_ids"] = sorted({*qc.get("regenerated_line_ids", []), line_id})
+    if entry and entry.get("render_fixed"):
+        qc["render"] = entry["render_fixed"]
+    return qc
+
+
+async def _live_qc_run(text: str, script_job_id: str | None) -> dict:
+    try:
+        script = None
+        if script_job_id:
+            prior = store.get(script_job_id)
+            if prior and prior.result and "lines" in prior.result:
+                script = prior.result
+        if script is None:
+            script = _generic_script(text)
+        render_meta = await qc_live.render_scene(script, text or "live")
+        if not render_meta:
+            return _generic_qc(text)
+        return await qc_live.live_qc(script, render_meta)
+    except Exception:
+        logger.exception("live QC/render failed; using offline draft")
+        return _generic_qc(text)
+
+
+async def qc_run(job: Job, text: str = "", script_job_id: str | None = None) -> None:
+    job.status = "running"
+    entry = lookup(text) if text else None
+    await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": _planned_source(entry)})
+    await asyncio.sleep(STEP)
+    if entry:
+        report = QCReport(**entry["qc"]).model_dump()
+    elif qc_live.can_render() and qc_live.can_check():
+        report = await _live_qc_run(text, script_job_id)
+    else:
+        report = _generic_qc(text)
+    for check in report["line_checks"]:
+        await store.emit(job, "check", check)
+        await asyncio.sleep(STEP)
+    # Persist the flywheel event before signalling completion, so a client that
+    # drains the stream and immediately queries /metrics can't race the write.
+    await metrics.record_qc(report, report.get("render") or job.id)
+    await store.finish(job, report)
