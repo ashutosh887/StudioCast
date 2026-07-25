@@ -1,5 +1,8 @@
 import os
 import json
+import time
+
+import pytest
 
 from conftest import HERO, run_stage
 
@@ -541,3 +544,61 @@ def test_render_scene_returns_none_when_no_renderer_exists():
 
     assert qc_live.can_render() is False
     assert asyncio.run(qc_live.render_scene({"characters": [], "lines": []}, "x")) is None
+
+
+def test_dev_token_cannot_be_forged_with_the_published_secret(client, monkeypatch):
+    """The placeholder secret must not be a usable signing key.
+
+    app.yaml deploys with Clerk unconfigured, so if the shipped placeholder signed real tokens,
+    anyone who read the repo could mint one for any user id and own the dashboard.
+    """
+    import jwt
+
+    import auth
+    import config
+
+    # Force the exact deployed condition: the placeholder is the configured secret. A local .env
+    # with a real AUTH_DEV_SECRET would otherwise make this pass without testing the fix.
+    monkeypatch.setenv("AUTH_DEV_SECRET", auth.PLACEHOLDER_DEV_SECRET)
+    config.get_settings.cache_clear()
+    auth._dev_secret.cache_clear()
+    try:
+        assert auth.get_settings().auth_dev_secret == auth.PLACEHOLDER_DEV_SECRET
+        assert auth._dev_secret() != auth.PLACEHOLDER_DEV_SECRET, "placeholder must not sign tokens"
+
+        forged = jwt.encode(
+            {"sub": "victim_user", "email": "a@b.com", "exp": int(time.time()) + 3600},
+            auth.PLACEHOLDER_DEV_SECRET,
+            algorithm="HS256",
+        )
+        with pytest.raises(auth.AuthError):
+            auth.verify_token(forged)
+
+        real = auth.mint_dev_token("real_user", "a@b.com")
+        assert auth.verify_token(real)["sub"] == "real_user", "a token this process minted must work"
+
+        assert client.get("/auth/me", headers={"Authorization": f"Bearer {forged}"}).status_code == 401
+    finally:
+        config.get_settings.cache_clear()
+        auth._dev_secret.cache_clear()
+
+
+def test_expired_unsigned_and_incomplete_tokens_are_rejected():
+    import jwt
+
+    import auth
+
+    auth._dev_secret.cache_clear()
+    try:
+        secret = auth._dev_secret()
+        for label, token in (
+            ("expired", jwt.encode({"sub": "u", "exp": int(time.time()) - 3600}, secret, algorithm="HS256")),
+            ("no exp", jwt.encode({"sub": "u"}, secret, algorithm="HS256")),
+            ("no sub", jwt.encode({"exp": int(time.time()) + 3600}, secret, algorithm="HS256")),
+            ("unsigned", jwt.encode({"sub": "u", "exp": int(time.time()) + 3600}, key="", algorithm="none")),
+        ):
+            with pytest.raises(auth.AuthError):
+                auth.verify_token(token)
+                raise AssertionError(f"{label} token was accepted")
+    finally:
+        auth._dev_secret.cache_clear()
