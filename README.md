@@ -48,9 +48,11 @@ cd web && pnpm install && pnpm dev      # http://localhost:3000/studio
 python3 api/scripts/gen_renders.py
 ```
 
-**Offline by default.** Two cached scenes stream the full three-stage path with zero external calls.
-Every live model is wired and gated behind config, and switches on when `.env` is populated. Nothing
-in the demo path requires a key.
+**Two run modes and no third**, chosen by one variable, `MODE=demo|live`. `demo` is the default:
+cached scenes stream the full three-stage path with zero external calls, paced to arrive the way the
+live pipeline does rather than dumping whole. `live` calls every real seam and reads no fixture; a
+seam that fails says so instead of quietly serving a draft. Nothing in the demo path requires a key,
+and the header carries the mode it is running in.
 
 ```bash
 cd api && uv run pytest                         # 71 tests
@@ -101,10 +103,15 @@ rule would not, it says so:
 
 Both verdicts are always returned, so a reviewer can disagree with either.
 
-### The two cached scenes
+### The cached scenes
 
-`/studio` ships both behind a one-click picker. They exist to show the same defect resolving two ways,
-and the difference comes from the analysed beats rather than from the fixtures.
+Every cached scene is captured pipeline output, frozen. `scripts/capture_live.py` runs the real
+three-stage path over the chapters in `api/scenes.py` and writes the result to the manifest one scene
+at a time; nothing in it is hand-authored. `/studio` reads the picker from `GET /scenes`, so the
+button text and the fixture cannot drift apart.
+
+Two of them exist to show the same defect resolving two ways, and the difference comes from the
+analysed beats rather than from the fixtures.
 
 | Scene | Flagged line sits on | Rule | Producer |
 |---|---|---|---|

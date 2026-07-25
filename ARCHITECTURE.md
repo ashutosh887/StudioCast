@@ -156,12 +156,18 @@ rung at a time rather than failing its stage**, and **every rung is recorded in 
 
 | Capability | Ladder |
 |---|---|
-| Render | Hosted TTS → a local model → cached render |
+| Render | ElevenLabs v3 → OpenAI `gpt-4o-mini-tts` → a local model |
 | Acoustic emotion | Local model → dependency-free prosody proxy → text proxy |
 | Transcript | Local ASR weights → assume match, and say so |
 | Mix and loudness | ffmpeg → dialogue passthrough, loudness `null` |
 | Blob storage | Object store → local `/renders` path |
 | Store | Postgres or Mongo → SQLite |
+
+The render ladder earned its middle rung the hard way: the ElevenLabs quota ran out mid-build and took
+the whole live path with it, because the ladder had only one hosted rung. `gpt-4o-mini-tts` sits under
+it, one voice per call stitched into the scene, and takes a delivery instruction so the Director's
+emotion and delivery note reach the renderer rather than being pasted into the words.
+`qc_live.renderer()` reports which rung will actually run, so casting resolves against voices that exist.
 
 The recording is the honest half. A reading derived from text is **never** presented as if it had
 heard the audio, so each emotion reading carries the basis that produced it (`model`, `prosody` or
