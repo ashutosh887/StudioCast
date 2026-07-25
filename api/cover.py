@@ -31,7 +31,6 @@ def _wrap(text: str, per_line: int = 22, max_lines: int = 3) -> list[str]:
 
 
 def _clean(text: str) -> str:
-    # drop C0 control chars (invalid in XML 1.0); html.escape handles the rest
     return "".join(c for c in text if ord(c) >= 0x20 or c in "\t\n\r")
 
 

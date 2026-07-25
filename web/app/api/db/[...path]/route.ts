@@ -59,7 +59,6 @@ async function proxy(req: Request, path: string[]): Promise<Response> {
   if (range) headers.set("range", range);
   const adminKey = req.headers.get("x-admin-key");
   if (adminKey) headers.set("x-admin-key", adminKey);
-  // The Apps front door consumes Authorization for its own SSO, so the caller's token needs its own header.
   const caller = req.headers.get("authorization") ?? req.headers.get("x-studiocast-token");
   if (caller) headers.set("x-studiocast-token", caller);
 

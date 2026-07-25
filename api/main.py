@@ -52,6 +52,7 @@ logger = logging.getLogger("studiocast.api")
 
 settings = get_settings()
 
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Close the operational store on shutdown, else the DB thread outlives the server and the port stays
@@ -61,7 +62,6 @@ async def lifespan(_: FastAPI):
     close = getattr(get_db(), "close", None)
     if close:
         await close()
-
 
 app = FastAPI(title="StudioCast API", lifespan=lifespan)
 
@@ -214,7 +214,7 @@ async def publish(req: PublishRequest, user: dict | None = Depends(optional_user
 
 @app.get("/shares/{short_id}", response_model=Scene)
 async def get_scene(short_id: str) -> Scene:
-    scene = await get_db().get_share(short_id)  # canonical view: counts one view
+    scene = await get_db().get_share(short_id)
     if scene is None:
         raise HTTPException(status_code=404, detail="scene not found")
     try:
@@ -226,7 +226,7 @@ async def get_scene(short_id: str) -> Scene:
 
 @app.get("/shares/{short_id}/cover.svg")
 async def scene_cover(short_id: str) -> Response:
-    scene = await get_db().peek_share(short_id)  # asset read: never counts a view
+    scene = await get_db().peek_share(short_id)
     title = scene["title"] if scene else "StudioCast"
     mood = scene["mood"] if scene else "neutral"
     return Response(
@@ -240,7 +240,7 @@ async def scene_cover(short_id: str) -> Response:
 async def export_scene(short_id: str):
     if not _SHORT_ID.match(short_id):
         raise HTTPException(status_code=400, detail="bad id")
-    scene = await get_db().peek_share(short_id)  # asset read: never counts a view
+    scene = await get_db().peek_share(short_id)
     if scene is None or not scene.get("render"):
         raise HTTPException(status_code=404, detail="nothing to export")
     src = RENDERS_DIR / scene["render"]
@@ -268,7 +268,7 @@ async def export_scene(short_id: str):
         except Exception:
             logger.exception("mp3 export errored; falling back to wav")
         try:
-            os.remove(tmp)  # no orphaned temp mp3 on any non-success path
+            os.remove(tmp)
         except OSError:
             pass
     return FileResponse(src, media_type="audio/x-wav", filename=f"{stem}.wav")
@@ -384,7 +384,6 @@ async def job_stream(job_id: str) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
-
 
 RENDERS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/renders", StaticFiles(directory=RENDERS_DIR), name="renders")

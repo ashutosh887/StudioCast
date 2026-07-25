@@ -42,7 +42,6 @@ export default function MetricsPanel() {
       try {
         setData(await metricsSummary());
       } catch {
-        // the export landed; only the refresh of the summary failed
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "the export failed");

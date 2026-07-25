@@ -5,7 +5,6 @@ import type { DashboardData, Role, User } from "./types";
 const TIMEOUT_MS = 15000;
 
 async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
-  // Read per request, never cached: a Clerk session token expires in about a minute.
   const token = await getToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,

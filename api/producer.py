@@ -205,7 +205,5 @@ async def _live(evidence: dict) -> ProducerVerdict | None:
             f"Held: {', '.join(unknown)} sits on a beat whose stakes could not be derived, and an "
             "unknown stake is not a low one. " + verdict.reasoning
         )
-    # An overrule is releasing what the rule held, or holding what it cleared. Regenerating a held
-    # render agrees with the rule, so it is not one.
     verdict.overruled_rule = (verdict.decision == "publish") != (evidence["rule_verdict"] == "publish")
     return verdict

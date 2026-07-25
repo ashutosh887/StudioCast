@@ -50,6 +50,7 @@ DIRECT_INSTRUCTIONS = (
     "dialogue or the rationales. Return only the structured script."
 )
 
+
 def _direct_instructions(voices: list[dict]) -> str:
     """Casting is only real if the ids exist: an unconstrained Director invents voice_ids that ElevenLabs
     rejects, silently dropping every live render to the local fallback.
@@ -61,7 +62,6 @@ def _direct_instructions(voices: list[dict]) -> str:
         f"{DIRECT_INSTRUCTIONS} Cast voice_id values ONLY from this catalogue, a different one "
         f"per character, choosing on the described character of each voice: {listing}"
     )
-
 
 REWRITE_INSTRUCTIONS = (
     "You are the story editor: rewrite the single weakest beat to strengthen its turn and "
@@ -126,7 +126,6 @@ def _generic_qc(text: str = "") -> dict:
         voice_distinctiveness=[],
         pronunciation=ipa.guides(text) if text else [],
     ).model_dump()
-
 
 _LUFS_CACHE: dict[tuple[str, int], float | None] = {}
 
@@ -228,8 +227,6 @@ def _augment_analysis(report: dict, text: str) -> dict:
     valences = [b["valence"] for b in report.get("beats", [])]
     report["consistency"] = arcs.consistency(valences) if len(valences) >= 1 else None
     if report["consistency"]:
-        # arc_name is a free string the model fills, so a label it invents ("Rise and fall") misses
-        # the six-shape lookup and the overlay silently vanishes. The classifier's own label wins.
         report["arc_name"] = report["consistency"]["arc"]
     report["foreshadowing"] = foreshadow.track(text)
     return report
@@ -280,7 +277,7 @@ async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     await asyncio.sleep(STEP)
     voices: list[dict] = []
     if entry:
-        script = PerformanceScript(**entry["script"]).model_dump()  # fresh copy: _voice_lock must not mutate the shared cache
+        script = PerformanceScript(**entry["script"]).model_dump()
     elif llm.available():
         voices = await tts.catalogue()
         script = await _live_or_fallback(job, PerformanceScript, _direct_instructions(voices), text, _generic_script)
@@ -489,7 +486,5 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
     report["producer"] = verdict.model_dump()
     await store.emit(job, "producer", report["producer"])
     await asyncio.sleep(STEP)
-    # Persist the flywheel event before signalling completion, so a client that
-    # drains the stream and immediately queries /metrics can't race the write.
     await metrics.record_qc(report, report.get("render") or job.id)
     await store.finish(job, report)

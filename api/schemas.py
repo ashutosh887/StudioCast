@@ -37,7 +37,6 @@ class FixSuggestion(Strict):
     target: str
     suggestion: str
 
-
 ForeshadowStatus = Literal["paid_off", "open"]
 
 
@@ -104,17 +103,14 @@ class PerformanceScript(Strict):
     sfx_cues: list[SfxCue]
     music_cues: list[MusicCue]
 
-
 AcousticBasis = Literal["model", "prosody", "text"]
 AudioLLMBasis = Literal["audio_llm", "text"]
 
 
 class LineCheck(Strict):
     line_id: str
-    # Must stay nullable: a default of "matched, WER 0.0" asserts a check that never ran.
     transcript_match: bool | None = None
     wer: float | None = Field(default=None, ge=0.0)
-    # Restricted to proper nouns: a name mangled by one character is a re-render, a common word is not.
     proper_noun_cer: float | None = Field(default=None, ge=0.0)
     directed_emotion: Emotion
     detected_emotion: Emotion
@@ -129,7 +125,6 @@ class LineCheck(Strict):
 
 class VoicePair(Strict):
     pair: str
-    # Must stay nullable: an embedding cosine needs weights this repo does not carry.
     cosine: float | None = Field(default=None, ge=-1.0, le=1.0)
     f0_separation_hz: float | None = None
     basis: Literal["prosody"] | None = None
@@ -194,7 +189,6 @@ class PronunciationGuide(Strict):
     ipa: str
     respelling: str
 
-
 ProducerDecision = Literal["publish", "hold", "regenerate"]
 Confidence = Literal["low", "medium", "high"]
 VerdictSource = Literal["live", "policy"]
@@ -213,7 +207,6 @@ class QCReport(Strict):
     line_checks: list[LineCheck]
     flags: list[QCFlag]
     summary: QCSummary
-    # Must stay nullable: a required float forces the no-render path to invent a loudness figure.
     lufs: float | None = None
     render: str | None = None
     duration_s: float | None = None
@@ -227,8 +220,7 @@ class QCReport(Strict):
     pronunciation: list[PronunciationGuide] = Field(default_factory=list)
     producer: ProducerVerdict | None = None
 
-
-MAX_TEXT = 200_000  # a full public-domain chapter (e.g. the ~56k-char Speckled Band) must not 422 at the booth
+MAX_TEXT = 200_000
 MAX_ID = 64
 
 
@@ -245,7 +237,6 @@ class QCRequest(Strict):
     text: str | None = Field(default=None, max_length=MAX_TEXT)
     script_job_id: str | None = Field(default=None, max_length=MAX_ID)
     analysis_job_id: str | None = Field(default=None, max_length=MAX_ID)
-
 
 HumanAction = Literal["accepted_flag", "rejected_flag"]
 
@@ -272,7 +263,6 @@ class PublishRequest(Strict):
 
 class PublishResult(Strict):
     short_id: str
-
 
 Role = Literal["creator", "reviewer", "listener"]
 

@@ -50,8 +50,6 @@ export function publishScene(
   projectId = "demo",
   bearer?: string,
 ): Promise<{ short_id: string }> {
-  // Publishing signed out is the demo path and must keep working; a bearer, when there is one, is
-  // what puts the scene on the account instead of filing it against nobody.
   return postJSON<{ short_id: string }>(
     "/publish",
     { text, project_id: projectId },
@@ -140,7 +138,6 @@ export function streamJob<T>(
   }
 
   es.onerror = () => {
-    // Without the settled check a normal server close reads as failure and the stage spins forever.
     if (settled) return;
     handlers.onError("lost connection to the server");
     finish();

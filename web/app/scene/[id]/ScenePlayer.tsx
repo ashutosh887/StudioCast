@@ -19,7 +19,6 @@ const RANGE =
   "h-1 cursor-pointer appearance-none rounded-full bg-panel-rule accent-panel-ink";
 
 function tint(host: HTMLElement, token: string, alpha: number): string {
-  // Wavesurfer paints on a canvas, which cannot resolve var(); the probe resolves it to channels.
   const probe = document.createElement("span");
   probe.style.color = `var(${token})`;
   probe.style.display = "none";

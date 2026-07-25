@@ -66,7 +66,6 @@ def test_foreshadow_and_consistency_offline():
         "A raven settled on the windowsill. Long, uneventful days went by in the house. At dusk the raven returned once more."
     )
     assert any(p["status"] == "paid_off" for p in pairs)
-    # an early setup that never recurs is an open thread even when it is not the first sentence
     opens = foreshadow.track(
         "The weather turned grey outside. A strange revolver appeared briefly. Nothing eventful happened here. The quiet ending arrived at last."
     )
@@ -90,8 +89,6 @@ def test_qc_hero(client):
     l3 = next(c for c in qc.line_checks if c.line_id == "l3")
     assert not l3.emotion_agreement
     assert l3.ser_emotion and l3.audiollm_emotion
-    # cache path is validated through the model, so schema-default fields are present
-    # (the frontend reads regenerated_line_ids directly — it must never be absent)
     assert "regenerated_line_ids" in result and result["regenerated_line_ids"] == []
 
 
@@ -152,8 +149,8 @@ def test_stage3_modules_offline():
     )
     by = {v["character"]: v for v in vc}
     assert by["A"]["lines"] == 2 and by["A"]["consistent"]
-    assert not by["B"]["consistent"]  # cast with an empty voice_id
-    assert not by["Ghost"]["consistent"]  # speaks but never cast
+    assert not by["B"]["consistent"]
+    assert not by["Ghost"]["consistent"]
     assert ipa.guides("Sherlock met Dracula")[0]["term"] in ("Sherlock", "Dracula")
 
 
@@ -200,7 +197,6 @@ def test_publish_share_cover_export(client):
     assert cover.status_code == 200 and cover.headers["content-type"].startswith("image/svg")
     exp = client.get(f"/export/{sid}")
     assert exp.status_code == 200
-    # RFC 5987 percent-encodes spaces/em-dash; the alnum brand token survives verbatim
     assert "StudioCast" in exp.headers.get("content-disposition", "")
 
 
@@ -224,8 +220,6 @@ def test_ffmpeg_resolves_through_the_wheel_when_there_is_no_system_binary(monkey
     assert audiomix.binary() == __file__, "an explicit override must win over both"
     assert audiomix.source() == "pinned"
 
-    # .env is parsed by pydantic-settings, which never populates os.environ — so the settings
-    # channel has to be read too, or the documented .env key would be silently ignored.
     monkeypatch.delenv("FFMPEG_BINARY")
     import config
 
@@ -260,12 +254,10 @@ def test_metrics_summary_and_export(client, monkeypatch):
     assert client.post("/metrics/export").status_code == 401, "a write needs the key"
     exp = client.post("/metrics/export", headers={"x-admin-key": "test-admin-key"}).json()
     assert exp["rows"] >= 3 and exp["path"].endswith(".parquet")
-    # export must land in the configured EXPORT_DIR (the Databricks-volume seam)
     assert exp["path"].startswith(os.environ["EXPORT_DIR"])
 
 
 def test_qc_flywheel_is_idempotent_per_render(client):
-    # re-running QC on the same cached scene must not double-count the flywheel
     run_stage(client, "qc", {"text": HERO})
     once = client.get("/metrics/summary").json()["total_events"]
     run_stage(client, "qc", {"text": HERO})
@@ -310,15 +302,13 @@ def test_missing_job_404(client):
 
 def test_missing_scene_404(client):
     assert client.get("/shares/nope").status_code == 404
-    assert client.get("/export/deadbeefcafe").status_code == 404  # valid-format, absent
-    assert client.get("/export/../etc").status_code in (400, 404)  # malformed id rejected
+    assert client.get("/export/deadbeefcafe").status_code == 404
+    assert client.get("/export/../etc").status_code in (400, 404)
 
 
 def test_job_status_recovery_endpoint(client):
     _, result = run_stage(client, "qc", {"text": HERO})
-    # find a job id via a fresh start and confirm the status endpoint mirrors the result
     jid = client.post("/qc", json={"text": HERO}).json()["job_id"]
-    # drain so it reaches terminal state
     with client.stream("GET", f"/jobs/{jid}/stream") as r:
         for _ in r.iter_lines():
             pass
@@ -332,7 +322,6 @@ def test_stream_replay_after_completion(client):
     with client.stream("GET", f"/jobs/{jid}/stream") as r:
         for _ in r.iter_lines():
             pass
-    # reconnecting to a finished job must replay the terminal result, not hang
     got_result = False
     with client.stream("GET", f"/jobs/{jid}/stream") as r:
         for line in r.iter_lines():
@@ -452,9 +441,6 @@ def test_analyze_live_path_uses_model(client, monkeypatch):
     _, result = run_stage(client, "analyze", {"text": NOVEL})
     assert result["cliffhanger"]["rationale"] == "LIVE-MOCK-MARKER", "live model output must reach the result"
     assert "consistency" in result and "foreshadowing" in result, "deterministic stretch signals still attach on the live path"
-    # arc_name is the classifier's, not the model's. The mock names "Man in a Hole" over valences the
-    # classifier reads as Steady, and a label the model invents misses the six-shape lookup in
-    # ArcViz, which silently drops the overlay and the Pearson fit on any fresh paste.
     assert result["arc_name"] == result["consistency"]["arc"]
     assert result["arc_name"] in {*arcs.SHAPES, arcs.FLAT}
 
@@ -567,11 +553,8 @@ def test_prosody_acoustic_leg_is_precision_first():
 
     flat, directed = _hero_clip("speckled-band-l3-flat.wav"), _hero_clip("speckled-band-l3-directed.wav")
 
-    # High-arousal direction delivered flat is the one case that disagrees.
     assert prosody.acoustic_leg("surprise", flat)[0] == "neutral"
-    # Band-consistent deliveries agree; we never claim within-band discrimination.
     assert prosody.acoustic_leg("surprise", directed)[0] == "surprise"
-    # A quiet line delivered energetically must NOT invent an emotion.
     assert prosody.acoustic_leg("sad", directed)[0] == "sad"
     assert prosody.acoustic_leg("neutral", flat)[0] == "neutral"
 
@@ -706,8 +689,6 @@ def test_dev_token_cannot_be_forged_with_the_published_secret(client, monkeypatc
     import auth
     import config
 
-    # Force the exact deployed condition: the placeholder is the configured secret. A local .env
-    # with a real AUTH_DEV_SECRET would otherwise make this pass without testing the fix.
     monkeypatch.setenv("AUTH_DEV_SECRET", auth.PLACEHOLDER_DEV_SECRET)
     config.get_settings.cache_clear()
     auth._dev_secret.cache_clear()
@@ -768,7 +749,7 @@ def test_two_subscribers_each_see_the_whole_stream():
 
         first = asyncio.create_task(collect())
         second = asyncio.create_task(collect())
-        await asyncio.sleep(0)  # let both attach
+        await asyncio.sleep(0)
 
         for i in range(3):
             await store.emit(job, "beat", {"index": i})
@@ -1086,6 +1067,5 @@ def test_dead_air_and_proper_noun_cer_are_measured_not_assumed():
     assert asr.cer("Holmes", "Homes") > 0.0
     assert asr.cer("Holmes", "") == 1.0, "a name the transcript never returned is a full error"
 
-    # the nearest-token pick measures the name, not the alignment
     assert qc_live._nearest("i am at my homes end", ["Holmes"]) == ["homes"]
     assert "silence" in QCFlag.model_fields["type"].annotation.__args__

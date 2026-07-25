@@ -24,11 +24,6 @@ dependencies = [
 hosted = [
     "imageio-ffmpeg>=0.6.0",
 ]
-# The three degradation-ladder top rungs. Declared but never installed by default: they pull torch,
-# so `uv sync` stays fast and CI stays small, and every leg below them already reports its own rung.
-#   uv sync --extra asr   transcript diff and per-line WER
-#   uv sync --extra ser   the acoustic emotion leg above the prosody proxy
-#   uv sync --extra local offline render, so a fresh paste works with no network
 asr = [
     "faster-whisper>=1.2.0",
 ]

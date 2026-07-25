@@ -52,7 +52,6 @@ const STATS = [
 const RULER = [0, 3, 6, 9];
 
 const HELD_COUNT = LINES.filter((line) => line.held).length;
-// Uppercased because a lowercase l3 in this mono face reads as the number 13.
 const HELD_IDS = LINES.filter((line) => line.held).map((line) => line.id.toUpperCase());
 
 const pct = (seconds: number) => `${(seconds / SCENE.durationS) * 100}%`;

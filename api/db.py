@@ -595,7 +595,7 @@ class PostgresBackend:
         await self._exec(
             "INSERT INTO shares (short_id,payload,owner_id,view_count,created_at) VALUES (%s,%s,%s,0,%s)"
             " ON CONFLICT (short_id) DO UPDATE SET payload=EXCLUDED.payload, owner_id=EXCLUDED.owner_id,"
-            " created_at=EXCLUDED.created_at",  # view_count is deliberately preserved on republish
+            " created_at=EXCLUDED.created_at",
             (short_id, json.dumps(payload), owner_id, _now()),
         )
 

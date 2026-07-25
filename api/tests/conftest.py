@@ -6,10 +6,6 @@ os.environ["SQLITE_PATH"] = tempfile.mktemp(suffix=".db")
 os.environ["DB_BACKEND"] = "sqlite"
 os.environ["EXPORT_DIR"] = tempfile.mkdtemp(prefix="sc-exports-")
 
-# Blank the credentials the repo's own .env may hold. Env vars outrank the dotenv file, so this
-# pins every test to the offline path CI runs, instead of billing real APIs and asserting against
-# whatever a live model happened to answer. A test that wants a live seam fakes it explicitly. The
-# Clerk issuer goes with them: set, it sends every token check to a live JWKS.
 os.environ["OPENAI_API_KEY"] = ""
 os.environ["ELEVENLABS_API_KEY"] = ""
 os.environ["SARVAM_API_KEY"] = ""
@@ -25,9 +21,6 @@ HERO = (
     "words were of a speckled band. I dare not stay in that house another evening."
 )
 
-# The second cached scene. Its flagged line sits on a transitional beat instead of the
-# cliffhanger, so the Producer overrules the rule's hold — the contrast with HERO is the
-# demo moment, and it must stay derived from the beats rather than baked into the fixture.
 OVERRULE = (
     "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us "
     "at the corner, and we went down together into the cellar beneath the shop. Holmes "
@@ -38,10 +31,6 @@ OVERRULE = (
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    # A unique SQLite file per test. TestClient runs each test on a fresh event
-    # loop, and the loop-keyed backend connection from a prior test lingers
-    # holding a WAL lock; pointing each test at its own file keeps tests hermetic
-    # (production runs a single loop, so it never churns connections this way).
     import config
     import db
 

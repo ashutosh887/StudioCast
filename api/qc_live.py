@@ -219,8 +219,6 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
                     severity="medium",
                 )
             )
-        # Independent checks, not an elif chain: an emotion-flagged line was hiding its own
-        # transcript drift and pacing defect behind the first flag that matched.
         if noun_cer is not None and noun_cer > PROPER_NOUN_CER_LIMIT:
             flags.append(QCFlag(
                 line_id=tl["line_id"], type="mispronunciation",

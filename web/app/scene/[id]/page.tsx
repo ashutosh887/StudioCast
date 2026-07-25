@@ -13,7 +13,6 @@ const SSR_BASE =
   "http://localhost:8000";
 const PUBLIC_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-// The player card embeds this page, so it is the site origin and not the API base.
 const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 type SceneResult =
@@ -21,7 +20,6 @@ type SceneResult =
   | { status: "notfound" }
   | { status: "error" };
 
-// cache() dedupes generateMetadata and the page, so a load counts exactly one view.
 const getScene = cache(async (id: string): Promise<SceneResult> => {
   let res: Response;
   try {
@@ -68,7 +66,6 @@ export async function generateMetadata({
     },
     other: audioUrl
       ? {
-          // card:"player" degrades to a plain summary without the iframe url itself.
           "twitter:player": `${SITE_BASE}/scene/${scene.short_id}`,
           "twitter:player:stream": audioUrl,
           "twitter:player:width": "480",

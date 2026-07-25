@@ -25,11 +25,8 @@ def _interp(points: list[float], n: int) -> list[float]:
         out.append(points[lo] * (1 - frac) + points[hi] * frac)
     return out
 
-
 SHAPES: dict[str, list[float]] = {k: _interp(v, SAMPLES) for k, v in CONTROL.items()}
 
-# Not one of the six: too few beats or too little movement to name a shape, so there is no
-# reference curve to overlay and the UI must say that rather than draw nothing.
 FLAT = "Steady"
 
 

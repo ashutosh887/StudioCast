@@ -5,8 +5,6 @@ import uuid
 from collections import Counter
 from pathlib import Path
 
-# Must stay a main-thread import: initialising pyarrow inside a request handler segfaults a
-# later export from another thread.
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -71,8 +69,6 @@ async def record_qc(report: dict, render_id: str) -> None:
     await tracking.log_qc_run(report, render_id)
     try:
         db = get_db()
-        # Idempotent per render: re-running QC on the same (cached) scene must not
-        # duplicate its pipeline events, or the flywheel totals inflate on replay.
         await db.clear_pipeline_events(render_id)
         await db.insert_qc_events(_rows_from_report(report, render_id))
         await db.save_qc_report(render_id, report)
@@ -205,7 +201,6 @@ async def catalog() -> dict:
         "by_flag_type": dict(flag_types),
         "renders_detail": rows,
     }
-
 
 EVENT_SCHEMA = pa.schema([
     ("render_id", pa.string()),
