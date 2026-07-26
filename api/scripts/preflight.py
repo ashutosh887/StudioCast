@@ -118,6 +118,11 @@ def main() -> int:
                 f"the {label} chapter text has drifted from its cached entry — that paste would "
                 "fall through to the generic offline path"
             )
+        missing = [e["title"] for e in manifest["entries"].values() if not e.get("text")]
+        assert not missing, (
+            f"{missing} carry no source text, so GET /scenes drops them and the console picker "
+            "cannot offer the scene at all"
+        )
         return f"{len(manifest['entries'])} entries · hero {key(HERO_TEXT)[:12]}"
 
     @check("every referenced render exists on disk")

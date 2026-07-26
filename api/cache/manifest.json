@@ -3192,7 +3192,8 @@
       },
       "render": "speckled-band.wav",
       "cover": null,
-      "duration_s": 11.5
+      "duration_s": 11.5,
+      "text": "Holmes, I am at my wit's end. My sister died in the night, and her last words were of a speckled band. I dare not stay in that house another evening."
     },
     "3a353bc8619fb9fb6b890c6f2674dd4192b6c50356abdf768d1c2b24dfc28f37": {
       "title": "The Red-Headed League: the cellar",
@@ -3485,7 +3486,8 @@
         "target": "beat 0: the aside on the street",
         "rewrite": "Saxe-Coburg Square at dusk is a shabby little place to keep thirty thousand napoleons under, I said, and Holmes did not answer.",
         "rationale": "Names the place so the aside has somewhere to land, and lets the silence do the work: the light setup now carries the weight of what is under the floor."
-      }
+      },
+      "text": "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us at the corner, and we went down together into the cellar beneath the shop. Holmes tapped the flagstones and listened, and said nothing at all for a long minute. Then the lantern died, and somewhere below us a stone shifted."
     }
   }
 }

@@ -371,24 +371,33 @@ async def demo_scenes() -> list[DemoScene]:
     for entry in load_manifest().get("entries", {}).values():
         if not entry.get("text"):
             continue
-        verdict = ((entry.get("qc") or {}).get("producer") or {}).get("decision")
-        flagged = [f["line_id"] for f in (entry.get("qc") or {}).get("flags") or [] if f["type"] == "emotion"]
         out.append(DemoScene(
             label=entry["title"].split(":")[0].strip(),
-            note=_scene_note(verdict, flagged),
+            note=_scene_note(entry.get("qc") or {}),
             text=entry["text"],
         ))
     return out
 
 
-def _scene_note(verdict: str | None, flagged: list[str]) -> str:
-    if not flagged:
-        return "every line agreed with its direction, so the Producer clears it"
-    if verdict == "regenerate":
-        return f"{len(flagged)} line(s) delivered flat, so the Producer holds for a re-render"
-    if verdict == "publish":
-        return f"{len(flagged)} line(s) missed the direction on a low-stakes beat, so the Producer overrules the hold"
-    return f"{len(flagged)} line(s) missed the direction, and the stakes are unclear, so the Producer blocks"
+def _scene_note(qc: dict) -> str:
+    """Describes what this scene's report actually holds. The Producer's verdict is decided per request,
+    so a cached entry has none and must not be quoted as if it did.
+    """
+    flags = qc.get("flags") or []
+    verdict = (qc.get("summary") or {}).get("verdict")
+    emotion = sum(1 for f in flags if f["type"] == "emotion")
+    pacing = sum(1 for f in flags if f["type"] == "pacing")
+    if not flags:
+        return "every line agreed with its direction and sat in band"
+    parts = []
+    if emotion:
+        parts.append(f"{emotion} line{'s' if emotion > 1 else ''} delivered against the direction")
+    if pacing:
+        parts.append(f"{pacing} outside the pace band")
+    other = len(flags) - emotion - pacing
+    if other:
+        parts.append(f"{other} other flag{'s' if other > 1 else ''}")
+    return f"{', '.join(parts)}, so the rule says {verdict or 'hold'}"
 
 
 @app.get("/mode", response_model=RunMode)

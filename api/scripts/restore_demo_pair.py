@@ -26,7 +26,7 @@ def main() -> None:
     for scene in (s for s in SCENES if not s.get("capture", True)):
         k = key(scene["text"])
         if k in committed:
-            manifest["entries"][k] = committed[k]
+            manifest["entries"][k] = {**committed[k], "text": scene["text"]}
             print(f"restored {scene['slug']} from the committed manifest")
 
     stale = [k for k in manifest["entries"] if k not in wanted]
