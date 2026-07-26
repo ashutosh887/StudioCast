@@ -30,7 +30,7 @@ export default async function AudiencePage() {
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button asChild>
-              <Link href="/studio">Run a chapter</Link>
+              <Link href="/studio">Run the demo chapter</Link>
             </Button>
             <Button asChild variant="outline">
               <Link href="/report-card">See the report card</Link>

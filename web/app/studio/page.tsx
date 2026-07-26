@@ -1,15 +1,21 @@
 "use client";
 
+import { Show } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppShell from "../AppShell";
 import { Button } from "@/components/ui/button";
 import { demoScenes, type DemoScene } from "@/lib/api";
+import {
+  CHAPTER_ACCEPT,
+  CHAPTER_ACCEPT_LABEL,
+  ChapterFileError,
+  readChapterFile,
+} from "@/lib/chapterfile";
 import { writeSource } from "@/lib/source";
 
 const EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
-const MAX_BYTES = 200_000;
 
 export default function StudioLauncher() {
   const router = useRouter();
@@ -40,22 +46,23 @@ export default function StudioLauncher() {
   const take = async (file: File | null) => {
     setError(null);
     if (!file) return;
-    if (file.size > MAX_BYTES) {
-      setError("that file is larger than 200 KB");
-      return;
+    try {
+      const chapter = await readChapterFile(file);
+      open(chapter.text, chapter.title);
+    } catch (err) {
+      setError(
+        err instanceof ChapterFileError
+          ? err.message
+          : `${file.name} could not be read as a chapter.`,
+      );
     }
-    if (!/\.(txt|md|markdown)$/i.test(file.name) && !file.type.startsWith("text/")) {
-      setError("upload a .txt or .md chapter");
-      return;
-    }
-    open((await file.text()).slice(0, 50000), file.name.replace(/\.[^.]+$/, ""));
   };
 
   return (
     <AppShell>
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-[1.75rem] font-semibold leading-none tracking-[-0.03em]">
-          Pick a chapter, or bring your own.
+          Pick a chapter and watch it run.
         </h1>
         <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
           The console reads it, casts it, renders it, and listens back before anything ships.
@@ -100,54 +107,63 @@ export default function StudioLauncher() {
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <span className={EYEBROW}>your own chapter</span>
-        <div className="flex flex-col overflow-hidden rounded-xl border border-border">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={8}
-            aria-label="Your chapter text"
-            placeholder="Paste a chapter here."
-            maxLength={50000}
-            className="min-h-[10rem] w-full resize-y bg-transparent p-4 text-[0.875rem] leading-relaxed outline-none"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-3 py-2">
-            <span className="font-mono text-[10px] tabular-nums tracking-[0.06em] text-muted-foreground">
-              {error ? (
-                <span className="text-destructive">{error}</span>
-              ) : (
-                `${text.trim() ? text.trim().split(/\s+/).length : 0} words`
-              )}
-            </span>
-            <span className="flex items-center gap-2">
-              <input
-                ref={input}
-                type="file"
-                accept=".txt,.md,.markdown,text/plain,text/markdown"
-                onChange={(e) => take(e.target.files?.[0] ?? null)}
-                className="hidden"
-              />
-              <Button
-                onClick={() => input.current?.click()}
-                variant="outline"
-                size="sm"
-                className="h-8 rounded-full px-3"
-              >
-                Upload a file
-              </Button>
-              <Button
-                onClick={() => open(text, "Your script")}
-                disabled={!text.trim()}
-                size="sm"
-                className="h-8 rounded-full px-3.5"
-              >
-                Open in the console
-              </Button>
-            </span>
+      <Show when="signed-in">
+        <section className="flex flex-col gap-3">
+          <span className={EYEBROW}>your own chapter</span>
+          <div className="flex flex-col overflow-hidden rounded-xl border border-border">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={8}
+              aria-label="Your chapter text"
+              placeholder="Paste a chapter here."
+              maxLength={50000}
+              className="min-h-[10rem] w-full resize-y bg-transparent p-4 text-[0.875rem] leading-relaxed outline-none"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-3 py-2">
+              <span className="font-mono text-[10px] tabular-nums tracking-[0.06em] text-muted-foreground">
+                {error ? (
+                  <span className="text-destructive">{error}</span>
+                ) : (
+                  `${text.trim() ? text.trim().split(/\s+/).length : 0} words`
+                )}
+              </span>
+              <span className="flex items-center gap-2">
+                <input
+                  ref={input}
+                  type="file"
+                  accept={CHAPTER_ACCEPT}
+                  onChange={(e) => take(e.target.files?.[0] ?? null)}
+                  className="hidden"
+                />
+                <Button
+                  onClick={() => input.current?.click()}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-full px-3"
+                >
+                  Upload {CHAPTER_ACCEPT_LABEL}
+                </Button>
+                <Button
+                  onClick={() => open(text, "Your script")}
+                  disabled={!text.trim()}
+                  size="sm"
+                  className="h-8 rounded-full px-3.5"
+                >
+                  Open in the console
+                </Button>
+              </span>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Show>
+
+      <Show when="signed-out">
+        <p className="rounded-xl border border-dashed border-border p-4 text-[0.8125rem] leading-relaxed text-muted-foreground">
+          These are the chapters this build ships with, and they run end to end without an account.
+          Sign in to bring your own chapter, keep a series and publish.
+        </p>
+      </Show>
     </AppShell>
   );
 }
