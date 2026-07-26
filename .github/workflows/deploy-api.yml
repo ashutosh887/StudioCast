@@ -61,18 +61,21 @@ jobs:
 
       - name: Confirm the App answers
         if: steps.guard.outputs.ready == 'true'
+        env:
+          APP_URL: ${{ vars.STUDIOCAST_APP_URL }}
         run: |
+          test -n "$APP_URL" || { echo "set the STUDIOCAST_APP_URL repo variable"; exit 1; }
           TOKEN=$(curl -sS --max-time 30 -X POST "$DATABRICKS_HOST/oidc/v1/token" \
             -u "$DATABRICKS_CLIENT_ID:$DATABRICKS_CLIENT_SECRET" \
             -d 'grant_type=client_credentials&scope=all-apis' \
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
           CODE=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 60 \
             -H "Authorization: Bearer $TOKEN" \
-            "https://studiocast-api-7474657451186636.aws.databricksapps.com/health")
+            "$APP_URL/health")
           echo "health: $CODE $(cat /tmp/health.json)"
           test "$CODE" = "200"
           AUDIO=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 \
             -H "Authorization: Bearer $TOKEN" \
-            "https://studiocast-api-7474657451186636.aws.databricksapps.com/renders/speckled-band.wav")
+            "$APP_URL/renders/speckled-band.wav")
           echo "speckled-band.wav: $AUDIO"
           test "$AUDIO" = "200"

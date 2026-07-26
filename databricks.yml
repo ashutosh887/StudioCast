@@ -1,8 +1,7 @@
 bundle:
   name: studiocast
 
-workspace:
-  host: https://dbc-356a1c68-62fb.cloud.databricks.com
+# Host comes from DATABRICKS_HOST so the workspace identifier stays out of a public file.
 
 # Sync honours .gitignore, so the gitignored demo WAVs never reached the App and every cached scene
 # 404'd on audio while the rest of the page looked fine. Deploy regenerates them first.
