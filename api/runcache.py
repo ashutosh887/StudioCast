@@ -16,6 +16,14 @@ DIR = CACHE_DIR / "runs"
 TTL_S = 7 * 24 * 3600
 MAX_ENTRIES = 200
 
+VERSION = 2
+"""Bump when a stage's report gains, loses or re-measures a field.
+
+Without it a report written by older code replays into newer code for the whole TTL, and the bug you
+just fixed keeps being served. That is how a run came back carrying no loudness reading long after
+ffmpeg resolved: the entry predated the fix and the key had no way to say so.
+"""
+
 
 def fingerprint(script: dict | None) -> str:
     """What the render would be made of, so a re-directed scene is not answered with the old QC report."""
@@ -30,8 +38,8 @@ def fingerprint(script: dict | None) -> str:
 
 
 def _path(stage: str, text: str, extra: str) -> Path:
-    digest = hashlib.sha256(f"{normalize(text)}|{extra}".encode()).hexdigest()[:32]
-    return DIR / f"{stage}-{digest}.json"
+    digest = hashlib.sha256(f"v{VERSION}|{normalize(text)}|{extra}".encode()).hexdigest()[:32]
+    return DIR / f"{stage}-v{VERSION}-{digest}.json"
 
 
 def get(stage: str, text: str, extra: str = "") -> tuple[dict, float] | None:
@@ -59,6 +67,9 @@ def put(stage: str, text: str, result: dict, extra: str = "") -> None:
 
 
 def _trim() -> None:
+    for superseded in DIR.glob("*.json"):
+        if f"-v{VERSION}-" not in superseded.name:
+            superseded.unlink(missing_ok=True)
     files = sorted(DIR.glob("*.json"), key=lambda p: p.stat().st_mtime)
     for stale in files[:-MAX_ENTRIES]:
         stale.unlink(missing_ok=True)

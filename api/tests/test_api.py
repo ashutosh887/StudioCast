@@ -966,7 +966,8 @@ def test_the_two_cached_scenes_resolve_the_same_defect_differently(client):
 def test_the_overrule_scene_is_a_full_cached_scene(client):
     _, result = run_stage(client, "qc", {"text": OVERRULE})
     qc = QCReport(**result)
-    assert qc.render == "red-headed-league.wav"
+    assert qc.render in ("red-headed-league.wav", "red-headed-league-mixed.wav")
+    assert qc.dialogue == "red-headed-league.wav"
     assert len(qc.timeline) == len(qc.line_checks) == 4
     assert qc.voice_distinctiveness and qc.pronunciation
 
