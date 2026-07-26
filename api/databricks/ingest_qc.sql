@@ -18,13 +18,13 @@ CREATE VOLUME IF NOT EXISTS ${catalog}.${schema}.${volume};
 CREATE TABLE IF NOT EXISTS ${catalog}.${schema}.qc_events (
   render_id      STRING  COMMENT 'render the check ran against',
   line_id        STRING  COMMENT 'null for render-level rows such as producer decisions',
-  check_type     STRING  COMMENT 'emotion_ok | emotion_mismatch | regeneration | producer_decision',
+  check_type     STRING  COMMENT 'emotion_ok | emotion_mismatch | regeneration | human_review | producer_decision',
   directed_value STRING  COMMENT 'what was directed, or the rule verdict on producer rows',
   detected_value STRING  COMMENT 'what was measured, or the producer decision',
   ser_conf       DOUBLE,
   audio_llm_conf DOUBLE,
-  human_action   STRING  COMMENT 'passed | flagged | regenerated | upheld_rule | overruled_rule',
-  acted_by       STRING  COMMENT 'pipeline | reviewer | producer:{live|policy}',
+  human_action   STRING  COMMENT 'passed | flagged | regenerated | accepted_flag | rejected_flag | upheld_rule | overruled_rule',
+  acted_by       STRING  COMMENT 'pipeline | reviewer | producer:{model|policy}',
   acted_at       DOUBLE  COMMENT 'epoch seconds'
 )
 USING DELTA

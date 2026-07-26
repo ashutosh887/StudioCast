@@ -47,6 +47,18 @@ CREATE TABLE IF NOT EXISTS usage_events (
 CREATE INDEX IF NOT EXISTS ix_usage_events_user ON usage_events(clerk_user_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_usage_events_kind ON usage_events(kind);
 CREATE INDEX IF NOT EXISTS ix_shares_created ON shares(created_at DESC);
+CREATE TABLE IF NOT EXISTS series (
+  id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, description TEXT,
+  genre TEXT, cover_url TEXT, created_at REAL, updated_at REAL
+);
+CREATE INDEX IF NOT EXISTS ix_series_owner ON series(owner_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS chapters (
+  id TEXT PRIMARY KEY, series_id TEXT, chapter_index INTEGER,
+  title TEXT, source_text TEXT, status TEXT DEFAULT 'draft',
+  render_id TEXT, qc_verdict TEXT, share_id TEXT,
+  created_at REAL, updated_at REAL
+);
+CREATE INDEX IF NOT EXISTS ix_chapters_series ON chapters(series_id, chapter_index);
 """
 
 PG_SCHEMA = """
@@ -87,10 +99,35 @@ CREATE TABLE IF NOT EXISTS usage_events (
 );
 CREATE INDEX IF NOT EXISTS ix_usage_events_user ON usage_events(clerk_user_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_usage_events_kind ON usage_events(kind);
+CREATE TABLE IF NOT EXISTS series (
+  id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, description TEXT,
+  genre TEXT, cover_url TEXT,
+  created_at DOUBLE PRECISION, updated_at DOUBLE PRECISION
+);
+CREATE INDEX IF NOT EXISTS ix_series_owner ON series(owner_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS chapters (
+  id TEXT PRIMARY KEY, series_id TEXT, chapter_index INTEGER,
+  title TEXT, source_text TEXT, status TEXT DEFAULT 'draft',
+  render_id TEXT, qc_verdict TEXT, share_id TEXT,
+  created_at DOUBLE PRECISION, updated_at DOUBLE PRECISION
+);
+CREATE INDEX IF NOT EXISTS ix_chapters_series ON chapters(series_id, chapter_index);
 """
 
 USAGE_PUBLISH = "publish"
 USAGE_SIGN_IN = "sign_in"
+
+SERIES_COLUMNS = ("id", "owner_id", "title", "description", "genre", "cover_url", "created_at", "updated_at")
+CHAPTER_COLUMNS = ("id", "series_id", "chapter_index", "title", "source_text", "status", "render_id",
+                   "qc_verdict", "share_id", "created_at", "updated_at")
+
+
+def _series_args(row: dict) -> tuple:
+    return tuple(row.get(c) for c in SERIES_COLUMNS)
+
+
+def _chapter_args(row: dict) -> tuple:
+    return tuple(row.get(c) for c in CHAPTER_COLUMNS)
 
 
 def _now() -> float:
@@ -337,6 +374,63 @@ class SQLiteBackend:
             rows.append(item)
         return rows
 
+    async def upsert_series(self, row: dict) -> dict:
+        db = await self._conn()
+        await db.execute(
+            "INSERT INTO series (id,owner_id,title,description,genre,cover_url,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
+            "owner_id=excluded.owner_id, title=excluded.title, description=excluded.description, "
+            "genre=excluded.genre, cover_url=excluded.cover_url, updated_at=excluded.updated_at",
+            _series_args(row),
+        )
+        await db.commit()
+        return row
+
+    async def get_series(self, series_id: str) -> dict | None:
+        db = await self._conn()
+        cur = await db.execute("SELECT * FROM series WHERE id=?", (series_id,))
+        row = await cur.fetchone()
+        return dict(row) if row else None
+
+    async def list_series(self, owner_id: str | None) -> list[dict]:
+        db = await self._conn()
+        cur = await db.execute(
+            "SELECT * FROM series WHERE owner_id IS ? ORDER BY updated_at DESC" if owner_id is None
+            else "SELECT * FROM series WHERE owner_id=? ORDER BY updated_at DESC",
+            (owner_id,),
+        )
+        return [dict(r) for r in await cur.fetchall()]
+
+    async def claim_series(self, series_id: str, owner_id: str) -> None:
+        db = await self._conn()
+        await db.execute("UPDATE series SET owner_id=? WHERE id=? AND owner_id IS NULL", (owner_id, series_id))
+        await db.commit()
+
+    async def upsert_chapter(self, row: dict) -> dict:
+        db = await self._conn()
+        await db.execute(
+            "INSERT INTO chapters (id,series_id,chapter_index,title,source_text,status,render_id,qc_verdict,"
+            "share_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
+            "chapter_index=excluded.chapter_index, title=excluded.title, source_text=excluded.source_text, "
+            "status=excluded.status, render_id=excluded.render_id, qc_verdict=excluded.qc_verdict, "
+            "share_id=excluded.share_id, updated_at=excluded.updated_at",
+            _chapter_args(row),
+        )
+        await db.execute("UPDATE series SET updated_at=? WHERE id=?", (row["updated_at"], row["series_id"]))
+        await db.commit()
+        return row
+
+    async def get_chapter(self, chapter_id: str) -> dict | None:
+        db = await self._conn()
+        cur = await db.execute("SELECT * FROM chapters WHERE id=?", (chapter_id,))
+        row = await cur.fetchone()
+        return dict(row) if row else None
+
+    async def list_chapters(self, series_id: str) -> list[dict]:
+        db = await self._conn()
+        cur = await db.execute("SELECT * FROM chapters WHERE series_id=? ORDER BY chapter_index", (series_id,))
+        return [dict(r) for r in await cur.fetchall()]
+
 
 class MongoBackend:
     """PyMongo Async backend (never Motor). Gated on MONGODB_URI; mirrors SQLiteBackend."""
@@ -492,6 +586,39 @@ class MongoBackend:
     async def list_qc_reports(self, limit: int = 200) -> list[dict]:
         await self._ensure()
         cursor = self.db.qc_reports.find({}, {"_id": 0}).sort("created_at", -1).limit(limit)
+        return [doc async for doc in cursor]
+
+    async def upsert_series(self, row: dict) -> dict:
+        await self._ensure()
+        await self.db.series.update_one({"id": row["id"]}, {"$set": row}, upsert=True)
+        return row
+
+    async def get_series(self, series_id: str) -> dict | None:
+        await self._ensure()
+        return await self.db.series.find_one({"id": series_id}, {"_id": 0})
+
+    async def list_series(self, owner_id: str | None) -> list[dict]:
+        await self._ensure()
+        cursor = self.db.series.find({"owner_id": owner_id}, {"_id": 0}).sort("updated_at", -1)
+        return [doc async for doc in cursor]
+
+    async def claim_series(self, series_id: str, owner_id: str) -> None:
+        await self._ensure()
+        await self.db.series.update_one({"id": series_id, "owner_id": None}, {"$set": {"owner_id": owner_id}})
+
+    async def upsert_chapter(self, row: dict) -> dict:
+        await self._ensure()
+        await self.db.chapters.update_one({"id": row["id"]}, {"$set": row}, upsert=True)
+        await self.db.series.update_one({"id": row["series_id"]}, {"$set": {"updated_at": row["updated_at"]}})
+        return row
+
+    async def get_chapter(self, chapter_id: str) -> dict | None:
+        await self._ensure()
+        return await self.db.chapters.find_one({"id": chapter_id}, {"_id": 0})
+
+    async def list_chapters(self, series_id: str) -> list[dict]:
+        await self._ensure()
+        cursor = self.db.chapters.find({"series_id": series_id}, {"_id": 0}).sort("chapter_index", 1)
         return [doc async for doc in cursor]
 
 
@@ -672,6 +799,49 @@ class PostgresBackend:
                 row["report"] = json.loads(row["report"])
         return rows
 
+    async def upsert_series(self, row: dict) -> dict:
+        await self._exec(
+            "INSERT INTO series (id,owner_id,title,description,genre,cover_url,created_at,updated_at)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (id) DO UPDATE SET"
+            " owner_id=EXCLUDED.owner_id, title=EXCLUDED.title, description=EXCLUDED.description,"
+            " genre=EXCLUDED.genre, cover_url=EXCLUDED.cover_url, updated_at=EXCLUDED.updated_at",
+            _series_args(row),
+        )
+        return row
+
+    async def get_series(self, series_id: str) -> dict | None:
+        rows = await self._rows("SELECT * FROM series WHERE id=%s", (series_id,))
+        return rows[0] if rows else None
+
+    async def list_series(self, owner_id: str | None) -> list[dict]:
+        if owner_id is None:
+            return await self._rows("SELECT * FROM series WHERE owner_id IS NULL ORDER BY updated_at DESC")
+        return await self._rows("SELECT * FROM series WHERE owner_id=%s ORDER BY updated_at DESC", (owner_id,))
+
+    async def claim_series(self, series_id: str, owner_id: str) -> None:
+        await self._exec("UPDATE series SET owner_id=%s WHERE id=%s AND owner_id IS NULL", (owner_id, series_id))
+
+    async def upsert_chapter(self, row: dict) -> dict:
+        await self._exec(
+            "INSERT INTO chapters (id,series_id,chapter_index,title,source_text,status,render_id,qc_verdict,"
+            "share_id,created_at,updated_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            " ON CONFLICT (id) DO UPDATE SET chapter_index=EXCLUDED.chapter_index, title=EXCLUDED.title,"
+            " source_text=EXCLUDED.source_text, status=EXCLUDED.status, render_id=EXCLUDED.render_id,"
+            " qc_verdict=EXCLUDED.qc_verdict, share_id=EXCLUDED.share_id, updated_at=EXCLUDED.updated_at",
+            _chapter_args(row),
+        )
+        await self._exec("UPDATE series SET updated_at=%s WHERE id=%s", (row["updated_at"], row["series_id"]))
+        return row
+
+    async def get_chapter(self, chapter_id: str) -> dict | None:
+        rows = await self._rows("SELECT * FROM chapters WHERE id=%s", (chapter_id,))
+        return rows[0] if rows else None
+
+    async def list_chapters(self, series_id: str) -> list[dict]:
+        return await self._rows(
+            "SELECT * FROM chapters WHERE series_id=%s ORDER BY chapter_index", (series_id,)
+        )
+
 
 @lru_cache
 def get_db():
@@ -681,3 +851,9 @@ def get_db():
     if settings.db_backend == "mongo" and settings.mongodb_uri:
         return MongoBackend(settings.mongodb_uri)
     return SQLiteBackend(settings.sqlite_path)
+
+
+def selected_backend() -> str:
+    """What get_db actually returned, which is not the configured name when a URI is missing."""
+    return {"PostgresBackend": "postgres", "MongoBackend": "mongo"}.get(
+        type(get_db()).__name__, "sqlite")

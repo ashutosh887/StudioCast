@@ -235,6 +235,54 @@ class ProducerVerdict(Strict):
     basis: ProducerBasis = "policy"
 
 
+ChapterStatus = Literal["draft", "analyzed", "rendered", "published"]
+MAX_CHAPTER_TEXT = 50_000
+
+
+class Series(Strict):
+    id: str
+    owner_id: str | None = None
+    title: str = Field(max_length=200)
+    description: str = Field(default="", max_length=2000)
+    genre: str = Field(default="", max_length=80)
+    cover_url: str | None = None
+    created_at: float
+    updated_at: float
+
+
+class Chapter(Strict):
+    id: str
+    series_id: str
+    chapter_index: int = Field(ge=0)
+    title: str = Field(max_length=200)
+    source_text: str = Field(default="", max_length=MAX_CHAPTER_TEXT)
+    status: ChapterStatus = "draft"
+    render_id: str | None = None
+    qc_verdict: str | None = None
+    share_id: str | None = None
+    created_at: float
+    updated_at: float
+
+
+class SeriesDetail(Strict):
+    series: Series
+    chapters: list[Chapter] = Field(default_factory=list)
+
+
+class SeriesCreate(Strict):
+    title: str = Field(max_length=200)
+    description: str = Field(default="", max_length=2000)
+    genre: str = Field(default="", max_length=80)
+
+
+class ChapterUpsert(Strict):
+    id: str | None = None
+    title: str = Field(default="", max_length=200)
+    source_text: str = Field(default="", max_length=MAX_CHAPTER_TEXT)
+    chapter_index: int | None = Field(default=None, ge=0)
+    status: ChapterStatus | None = None
+
+
 ReportCategory = Literal["Emotion", "Pronunciation", "Continuity", "Pacing", "Loudness"]
 ReportStatus = Literal["clean", "flagged", "not_measured"]
 

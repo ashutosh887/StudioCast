@@ -21,9 +21,10 @@ import entitlements
 import eval as evals
 import metrics
 import pipeline
+import series
 from cache import RENDERS_DIR
 from config import get_settings
-from db import USAGE_PUBLISH, USAGE_SIGN_IN, get_db
+from db import USAGE_PUBLISH, USAGE_SIGN_IN, get_db, selected_backend
 from jobs import StageFailed, store
 import auth
 from schemas import (
@@ -45,7 +46,12 @@ from schemas import (
     RegenerateRequest,
     RewriteResult,
     RunMode,
+    Chapter,
+    ChapterUpsert,
     Scene,
+    Series,
+    SeriesCreate,
+    SeriesDetail,
     User,
     UserUpdate,
 )
@@ -170,7 +176,7 @@ def _run_mode() -> RunMode:
 
 @app.get("/health")
 async def health() -> dict[str, object]:
-    return {"status": "ok", "mode": config.mode(), "db_backend": settings.db_backend}
+    return {"status": "ok", "mode": config.mode(), "db_backend": selected_backend()}
 
 
 @app.post("/analyze", response_model=JobCreated)
@@ -305,6 +311,50 @@ async def voices(project_id: str = "demo") -> dict:
 async def explore(limit: int = 24) -> list[Scene]:
     limit = max(1, min(limit, 60))
     return [Scene(**s) for s in await get_db().list_recent_shares(limit)]
+
+
+def _require_series() -> None:
+    if not series.enabled():
+        raise HTTPException(status_code=404, detail="the series library is not enabled")
+
+
+@app.get("/series", response_model=list[Series])
+async def list_series(user: dict | None = Depends(optional_user)) -> list[Series]:
+    _require_series()
+    return [Series(**s) for s in await series.listing((user or {}).get("clerk_user_id"))]
+
+
+@app.post("/series", response_model=Series)
+async def create_series(req: SeriesCreate, user: dict | None = Depends(optional_user)) -> Series:
+    _require_series()
+    row = await series.create(req.title, req.description, req.genre, (user or {}).get("clerk_user_id"))
+    return Series(**row)
+
+
+@app.get("/series/{series_id}", response_model=SeriesDetail)
+async def get_series(series_id: str) -> SeriesDetail:
+    _require_series()
+    found = await series.detail(series_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="no series with that id")
+    return SeriesDetail(series=Series(**found["series"]), chapters=[Chapter(**c) for c in found["chapters"]])
+
+
+@app.put("/series/{series_id}/chapters", response_model=Chapter)
+async def save_chapter(series_id: str, req: ChapterUpsert) -> Chapter:
+    _require_series()
+    if not await series.detail(series_id):
+        raise HTTPException(status_code=404, detail="no series with that id")
+    return Chapter(**await series.save_chapter(series_id, req.model_dump()))
+
+
+@app.get("/series/{series_id}/cover.svg")
+async def series_cover(series_id: str) -> Response:
+    _require_series()
+    found = await series.detail(series_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="no series with that id")
+    return Response(content=series.cover_svg(found["series"]["title"]), media_type="image/svg+xml")
 
 
 @app.post("/auth/dev-login", response_model=AuthToken)

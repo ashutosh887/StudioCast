@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     audience_panel: bool = False
     producer_orchestrator: bool = False
     qc_report_card: bool = False
+    series_library: bool = False
     demo_pace_scale: float = 1.0
     public_base_url: str = "http://localhost:3000"
     admin_key: str = ""

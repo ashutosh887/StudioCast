@@ -43,5 +43,5 @@ SELECT
   acted_by,
   CAST(FROM_UNIXTIME(acted_at) AS TIMESTAMP) AS acted_at
 FROM ${catalog}.${schema}.qc_events
-WHERE check_type IN ('emotion_ok', 'emotion_mismatch', 'regeneration')
+WHERE check_type IN ('emotion_ok', 'emotion_mismatch', 'regeneration', 'human_review')
   AND line_id IS NOT NULL;
