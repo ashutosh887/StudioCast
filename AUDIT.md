@@ -46,14 +46,38 @@ Legend: done / partial / missing.
 | Lazy-load below-the-fold on `/` and `/explore` | n/a | both are static server components of plain markup and inline icons, prerendered at build; there is no heavy below-the-fold payload to defer |
 | EventSource cleaned up on navigate-away | done | `useStage` closes the stream in its unmount effect |
 | Job state recovered via `GET /jobs/{id}` | done | job id persisted per stage in `sessionStorage`, re-read on mount; running re-attaches, finished restores the result |
-| Hydration errors and console warnings cleared | **unverified** | see below |
-| Route × scenario verification matrix | **missing** | see below |
+| Hydration errors and console warnings cleared | **unverified** | needs a browser console |
+| Route × scenario verification matrix | **partial** | server-side and behavioural rows measured below; the browser-only rows are not |
 
-**Cannot verify in this session.** There is no browser automation available here, so I could not run
-the matrix (fresh session, hard refresh on each route, back/forward across a run, cold `/scene/[id]`
-from a copied link), measure perceived load, or read console hydration warnings. The causes I could
-find by reading code are fixed; the matrix itself is outstanding and needs a human or a browser
-driver. Reporting it as done would be a fabricated result.
+### Verification, run against the built app
+
+`pnpm start` plus the API on 8000, `MODE=demo`. Server-side response for a cold request on each route:
+
+| Route | Status | Server ms | Rendered |
+|---|---|---|---|
+| `/` | 200 | 34 | yes |
+| `/studio` | 200 | 4 | yes |
+| `/explore` | 200 | 69 | yes |
+| `/dashboard` | 200 | 9 | yes |
+| `/scene/[id]` cold from a copied link | 200 | 10 | yes |
+
+Behaviour verified against the running server, not by reading code:
+
+| Claim | Result |
+|---|---|
+| wavesurfer is not in the initial `/studio` payload | confirmed, the code split holds |
+| `GET /jobs/{id}` reports `running` mid-run, which is what recovery reads | confirmed |
+| demo pacing is real, not instant | analyze 7.0s, direct 17.2s, qc 10.7s against 7/17/10 targets |
+| the full three beats run end to end | 34.9s, verdict `hold`, planted flaw flagged on `l3`, Producer `regenerate`, A/B present |
+| publish writes a share | `/scene/05699bc640bb0699` |
+
+**This found a real bug that reading the code did not:** `GET /scenes` was returning four scenes, not
+six, so the console's picker was missing both scenes the demo actually runs on. Fixed, and `preflight`
+now fails if any entry carries no source text.
+
+**Still not verified, and needs a human at a browser.** No browser automation is available here, so
+perceived load, hydration warnings, console warnings, back/forward across a studio run, and the
+no-layout-shift claim are all unmeasured. Those five rows are the outstanding part of this workstream.
 
 ## Workstream 3 — demo content
 
