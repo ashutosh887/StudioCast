@@ -255,6 +255,12 @@ export interface ProducerVerdict {
   basis: "model" | "policy";
 }
 
+export interface ReportCardRow {
+  category: "Emotion" | "Pronunciation" | "Continuity" | "Pacing" | "Loudness";
+  status: "clean" | "flagged" | "not_measured";
+  findings: string[];
+}
+
 export interface QCReport {
   line_checks: LineCheck[];
   flags: QCFlag[];
@@ -271,4 +277,5 @@ export interface QCReport {
   voice_consistency: VoiceConsistency[];
   pronunciation: PronunciationGuide[];
   producer?: ProducerVerdict | null;
+  report_card?: ReportCardRow[];
 }

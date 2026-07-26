@@ -30,6 +30,7 @@ import type {
   PerformanceScript,
   ProducerVerdict,
   QCReport,
+  ReportCardRow,
   RewriteResult,
   StoryHealthReport,
 } from "@/lib/types";
@@ -84,6 +85,12 @@ function formatEvent(type: string, p: Record<string, unknown>): string | null {
   if (type === "check") {
     const ok = p.emotion_agreement ? "✓" : "⚠";
     return `${ok}  ${String(p.line_id)} · directed ${String(p.directed_emotion)} / heard ${String(p.detected_emotion)} · ${String(p.wpm)} wpm`;
+  }
+  if (type === "report_row") {
+    const status = String(p.status);
+    const mark = status === "clean" ? "✓" : status === "flagged" ? "⚠" : "·";
+    const findings = Array.isArray(p.findings) ? p.findings.map(String).join(" · ") : "";
+    return `${mark}  ${String(p.category)}${findings ? ` · ${findings}` : ""}`;
   }
   return null;
 }
@@ -976,6 +983,10 @@ function QCResult({
         </div>
       )}
 
+      {report.report_card && report.report_card.length > 0 && (
+        <ReportCard rows={report.report_card} />
+      )}
+
       {report.producer && (
         <ProducerCard verdict={report.producer} ruleVerdict={report.summary.verdict} />
       )}
@@ -1043,6 +1054,46 @@ function QCResult({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+const REPORT_MARK: Record<ReportCardRow["status"], { glyph: string; tone: string }> = {
+  clean: { glyph: "✓", tone: "text-agreed" },
+  flagged: { glyph: "⚠", tone: "text-held" },
+  not_measured: { glyph: "·", tone: "text-muted-foreground" },
+};
+
+function ReportCard({ rows }: { rows: ReportCardRow[] }) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span className={EYEBROW}>chapter report card</span>
+      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+        {rows.map((row) => {
+          const mark = REPORT_MARK[row.status];
+          return (
+            <div key={row.category} className="flex flex-col gap-1 px-3.5 py-2.5 sm:flex-row sm:gap-3">
+              <div className="flex shrink-0 items-baseline gap-2 sm:w-40">
+                <span className={`${mark.tone} w-3 text-center font-mono text-[11px]`} aria-hidden="true">
+                  {mark.glyph}
+                </span>
+                <span className="text-[0.8125rem] font-medium">{row.category}</span>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1 pl-5 sm:pl-0">
+                {row.findings.map((finding, i) => (
+                  <p key={i} className={`${READOUT} break-words text-muted-foreground`}>
+                    {finding}
+                  </p>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className={NOTE}>
+        Every row is read off this render. A category with nothing measured behind it says so rather
+        than reporting clean.
+      </p>
     </div>
   );
 }

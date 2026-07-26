@@ -12,6 +12,7 @@ import music
 import orchestrator
 import producer
 import qc_live
+import reportcard
 import ser
 import storage
 import tts_openai
@@ -536,6 +537,12 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
     for check in report["line_checks"]:
         await store.emit(job, "check", check)
         await asyncio.sleep(beat)
+
+    if get_settings().qc_report_card:
+        report["report_card"] = reportcard.build(report)
+        for row in report["report_card"]:
+            await store.emit(job, "report_row", row)
+            await asyncio.sleep(beat)
 
     analysis = _analysis_for(text, entry, analysis_job_id)
     verdict = await producer.decide(report, analysis)

@@ -1203,8 +1203,47 @@ def test_both_flagged_features_are_off_until_asked_for():
 
     assert get_settings().audience_panel is False
     assert get_settings().producer_orchestrator is False
+    assert get_settings().qc_report_card is False
     assert not audience.enabled()
     assert not orchestrator.enabled()
+
+
+def test_the_report_card_never_reports_clean_on_a_measurement_it_lacks():
+    """The card is derived, so an absent measurement has to survive as not_measured."""
+    import reportcard
+
+    bare = {"line_checks": [], "flags": [], "timeline": [], "voice_consistency": [], "pronunciation": [],
+            "lufs": None}
+    rows = {r["category"]: r for r in reportcard.build(bare)}
+    assert [*rows] == ["Emotion", "Pronunciation", "Continuity", "Pacing", "Loudness"], "fixed category order"
+    assert {r["status"] for r in rows.values()} == {"not_measured"}, (
+        "with nothing measured, no category may claim clean"
+    )
+
+    quiet = dict(bare, lufs=-27.4, timeline=[{"line_id": "L1"}])
+    built = {r["category"]: r for r in reportcard.build(quiet)}
+    assert built["Loudness"]["status"] == "flagged"
+    assert "-27.4 LUFS" in built["Loudness"]["findings"][0], "the card quotes the number it measured"
+    assert built["Pacing"]["status"] == "clean"
+
+
+def test_the_report_card_states_a_basis_only_when_both_paths_recorded_one():
+    """A cached fixture asserts no basis, so the card must not label it dual-path."""
+    import reportcard
+
+    check = {"line_id": "L1", "directed_emotion": "angry", "detected_emotion": "neutral",
+             "ser_basis": None, "audiollm_basis": None}
+    flag = {"line_id": "L1", "type": "emotion", "detail": "directed angry, heard neutral", "severity": "high"}
+    base = {"flags": [flag], "timeline": [], "voice_consistency": [], "pronunciation": [], "lufs": None}
+
+    row = reportcard.build(dict(base, line_checks=[check]))[0]
+    assert row["status"] == "flagged"
+    assert "directed: angry · delivered: neutral" in row["findings"][0]
+    assert "dual-path" not in row["findings"][0], "no basis was recorded, so none may be claimed"
+
+    heard = dict(check, ser_basis="model", audiollm_basis="audio_llm")
+    row = reportcard.build(dict(base, line_checks=[heard]))[0]
+    assert "dual-path agreement" in row["findings"][0], "both paths recorded a basis, so say so"
 
 
 def test_the_panel_reports_where_its_listeners_disagree():

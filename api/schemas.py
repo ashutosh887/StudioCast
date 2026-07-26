@@ -235,6 +235,16 @@ class ProducerVerdict(Strict):
     basis: ProducerBasis = "policy"
 
 
+ReportCategory = Literal["Emotion", "Pronunciation", "Continuity", "Pacing", "Loudness"]
+ReportStatus = Literal["clean", "flagged", "not_measured"]
+
+
+class ReportCardRow(Strict):
+    category: ReportCategory
+    status: ReportStatus
+    findings: list[str] = Field(default_factory=list)
+
+
 class QCReport(Strict):
     line_checks: list[LineCheck]
     flags: list[QCFlag]
@@ -251,6 +261,7 @@ class QCReport(Strict):
     voice_consistency: list[VoiceConsistency] = Field(default_factory=list)
     pronunciation: list[PronunciationGuide] = Field(default_factory=list)
     producer: ProducerVerdict | None = None
+    report_card: list[ReportCardRow] = Field(default_factory=list)
 
 MAX_TEXT = 200_000
 MAX_ID = 64
