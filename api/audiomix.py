@@ -12,6 +12,9 @@ from pathlib import Path
 
 logger = logging.getLogger("studiocast.audiomix")
 
+BED_GAIN = 0.22
+SFX_GAIN = 0.3
+
 
 def _override() -> str:
     from config import get_settings
@@ -113,19 +116,16 @@ async def mix(
     parts, mixed = [], ["[dry]"]
     if bed:
         parts.append("[0:a]asplit=2[dry][duck]")
-        parts.append("[1:a]aloop=loop=-1:size=2e9,volume=0.55[raw]")
+        parts.append(f"[1:a]aloop=loop=-1:size=2e9,lowpass=f=900,volume={BED_GAIN}[raw]")
         parts.append("[raw][duck]sidechaincompress=threshold=0.03:ratio=8:release=300[bed]")
         mixed.append("[bed]")
     else:
         parts.append("[0:a]anull[dry]")
     for i, (_, at) in enumerate(paired):
         idx = (2 if bed else 1) + i
-        if at > 0:
-            ms = int(at * 1000)
-            parts.append(f"[{idx}:a]adelay={ms}|{ms}[sfx{i}]")
-            mixed.append(f"[sfx{i}]")
-        else:
-            mixed.append(f"[{idx}:a]")
+        delay = f"adelay={int(at * 1000)}:all=1," if at > 0 else ""
+        parts.append(f"[{idx}:a]{delay}volume={SFX_GAIN}[sfx{i}]")
+        mixed.append(f"[sfx{i}]")
     graph = (";".join(parts) + ";" if parts else "") + "".join(mixed) + f"amix=inputs={len(mixed)}:duration=first:normalize=0[out]"
 
     code, err = await _run(*inputs, "-filter_complex", graph, "-map", "[out]", "-ac", "1", "-ar", "16000", out_path)

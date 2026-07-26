@@ -14,6 +14,7 @@ import orchestrator
 import producer
 import qc_live
 import reportcard
+import runcache
 import ser
 import storage
 import tts_openai
@@ -229,9 +230,32 @@ def _augment_analysis(report: dict, text: str) -> dict:
     return report
 
 
-async def analyze_run(job: Job, text: str) -> None:
+async def _replay(job: Job, stage: str, text: str, extra: str = "") -> dict | None:
+    """Serve a stored live result instead of paying for the same call twice. Labelled as a replay, never as
+    a fresh measurement.
+    """
+    hit = runcache.get(stage, text, extra)
+    if not hit:
+        return None
+    result, age = hit
+    if stage == "qc":
+        render = result.get("render")
+        if render and not (RENDERS_DIR / render).exists():
+            return None
+    await store.emit(job, "progress", {
+        "message": f"Reusing this chapter's live run from {runcache.age_label(age)}. Nothing was re-measured.",
+        "source": "live",
+        "replay": True,
+    })
+    return result
+
+
+async def analyze_run(job: Job, text: str, fresh: bool = False) -> None:
     job.status = "running"
     live = mode() == "live"
+    if live and not fresh and (cached := await _replay(job, "analyze", text)):
+        await store.finish(job, cached)
+        return
     reactions = ["Wait, who's talking here?", "Okay. I need the next episode."]
     beat = _pace("analyze", 1 + len(reactions))
     await store.emit(job, "progress", {"message": "Reading it like your most impatient subscriber...", "source": mode()})
@@ -255,6 +279,8 @@ async def analyze_run(job: Job, text: str) -> None:
             report["audience"] = result.model_dump() if result else None
     if report.get("audience"):
         await store.emit(job, "audience", report["audience"])
+    if live:
+        runcache.put("analyze", text, report)
     await store.finish(job, report)
 
 
@@ -279,9 +305,12 @@ async def _voice_lock(script: dict, project_id: str, voices: list[dict] | None =
         logger.exception("voice-lock persistence failed for project %s", project_id)
 
 
-async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
+async def direct_run(job: Job, text: str, project_id: str = "demo", fresh: bool = False) -> None:
     job.status = "running"
     live = mode() == "live"
+    if live and not fresh and (cached := await _replay(job, "direct", text)):
+        await store.finish(job, cached)
+        return
     await store.emit(job, "progress", {"message": "Casting voices and directing every line...", "source": mode()})
     voices: list[dict] = []
     if live:
@@ -297,6 +326,8 @@ async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     for line in script["lines"]:
         await store.emit(job, "line", line)
         await asyncio.sleep(beat)
+    if live:
+        runcache.put("direct", text, script)
     await store.finish(job, script)
 
 
@@ -517,9 +548,14 @@ def _analysis_for(text: str, entry: dict | None, analysis_job_id: str | None) ->
     return None
 
 
-async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, analysis_job_id: str | None = None) -> None:
+async def qc_run(job: Job, text: str = "", script_job_id: str | None = None,
+                 analysis_job_id: str | None = None, fresh: bool = False) -> None:
     job.status = "running"
     live = mode() == "live"
+    print_key = runcache.fingerprint(_job_result(script_job_id, "lines")) if live else ""
+    if live and not fresh and (cached := await _replay(job, "qc", text, print_key)):
+        await store.finish(job, cached)
+        return
     entry = lookup(text) if text and not live else None
     await store.emit(job, "progress", {"message": "Listening back to the render before publish...", "source": mode()})
     if live:
@@ -557,4 +593,6 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
     await store.emit(job, "producer", report["producer"])
     await asyncio.sleep(beat)
     await metrics.record_qc(report, report.get("render") or job.id)
+    if live:
+        runcache.put("qc", text, report, print_key)
     await store.finish(job, report)

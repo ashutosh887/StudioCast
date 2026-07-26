@@ -32,6 +32,7 @@ RATE_MAX = 260
 SILENCE_FLOOR = 150
 TAIL_S = 0.04
 SFX_PEAK = 0.11
+MONOTONE_PBAS = 130
 
 RENDERS_DIR = Path(__file__).resolve().parent.parent / "cache" / "renders"
 
@@ -45,7 +46,8 @@ MERRYWEATHER = "Rocko (English (UK))"
 
 def _monotone(text: str, pbas: int) -> list[str]:
     """One pitch per word, punctuation stripped. `say` intones a comma or a question mark even under
-    [[pbas]], which is enough to carry the flat take back over the arousal threshold.
+    [[pbas]], which is enough to carry the flat take back over the arousal threshold. The pitch itself is a
+    speaking pitch: the proxy reads dynamics, not absolute F0, and 50 Hz only made the line growl.
     """
     bare = "".join(c for c in text if c.isalnum() or c.isspace())
     return [f"[[pbas {pbas}]] {word}" for word in bare.split()]
@@ -240,7 +242,7 @@ def _scene(entry: dict, *, directed: bool) -> list[float]:
         flat = tl["line_id"] == flagged and not directed
         if SPEECH:
             voice = VOICE_POOL[slot]
-            chunks = _monotone(tl["text"], 50) if flat else [tl["text"]]
+            chunks = _monotone(tl["text"], MONOTONE_PBAS) if flat else [tl["text"]]
             rate, peak = (140, 0.14) if flat else (150, 0.30)
             _place(buf, tl["start_s"], (dur, voice, rate, peak, chunks))
         else:

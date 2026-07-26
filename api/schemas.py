@@ -322,17 +322,20 @@ MAX_ID = 64
 
 class AnalyzeRequest(Strict):
     text: str = Field(max_length=MAX_TEXT)
+    fresh: bool = False
 
 
 class DirectRequest(Strict):
     text: str = Field(max_length=MAX_TEXT)
     project_id: str = Field(default="demo", max_length=MAX_ID)
+    fresh: bool = False
 
 
 class QCRequest(Strict):
     text: str | None = Field(default=None, max_length=MAX_TEXT)
     script_job_id: str | None = Field(default=None, max_length=MAX_ID)
     analysis_job_id: str | None = Field(default=None, max_length=MAX_ID)
+    fresh: bool = False
 
 HumanAction = Literal["accepted_flag", "rejected_flag"]
 

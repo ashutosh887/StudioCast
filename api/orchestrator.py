@@ -68,10 +68,10 @@ async def plan(text: str, budget: str = "standard") -> ProducerPlan | None:
             input_text=text,
             schema=ProducerPlan,
         )
+        return _sanitise(parsed)
     except Exception:
         logger.exception("the Producer could not plan the run; the linear pipeline stands")
         return None
-    return _sanitise(parsed)
 
 
 def runs(plan: ProducerPlan | None, routine: str) -> bool:

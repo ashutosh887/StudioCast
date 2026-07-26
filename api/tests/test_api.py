@@ -1215,10 +1215,12 @@ def test_both_flagged_features_are_off_until_asked_for():
     assert orchestrator.enabled() == (settings.producer_orchestrator and llm.available())
 
 
-def test_the_series_library_is_absent_until_its_flag_is_on(client):
+def test_the_series_library_is_absent_until_its_flag_is_on(client, monkeypatch):
     """A flag off must leave no surface at all, not an empty one."""
     import series
+    from config import get_settings
 
+    monkeypatch.setattr(get_settings(), "series_library", False, raising=False)
     assert not series.enabled()
     assert client.get("/series").status_code == 404
     assert client.post("/series", json={"title": "Holmes"}).status_code == 404

@@ -182,21 +182,21 @@ async def health() -> dict[str, object]:
 @app.post("/analyze", response_model=JobCreated)
 async def analyze(req: AnalyzeRequest) -> JobCreated:
     job = store.create("analyze")
-    store.spawn(job, pipeline.analyze_run(job, req.text))
+    store.spawn(job, pipeline.analyze_run(job, req.text, req.fresh))
     return JobCreated(job_id=job.id)
 
 
 @app.post("/direct", response_model=JobCreated)
 async def direct(req: DirectRequest) -> JobCreated:
     job = store.create("direct")
-    store.spawn(job, pipeline.direct_run(job, req.text, req.project_id))
+    store.spawn(job, pipeline.direct_run(job, req.text, req.project_id, req.fresh))
     return JobCreated(job_id=job.id)
 
 
 @app.post("/qc", response_model=JobCreated)
 async def qc(req: QCRequest) -> JobCreated:
     job = store.create("qc")
-    store.spawn(job, pipeline.qc_run(job, req.text or "", req.script_job_id, req.analysis_job_id))
+    store.spawn(job, pipeline.qc_run(job, req.text or "", req.script_job_id, req.analysis_job_id, req.fresh))
     return JobCreated(job_id=job.id)
 
 

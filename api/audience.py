@@ -81,11 +81,11 @@ async def _react(persona: dict, text: str) -> PersonaReaction | None:
             schema=PersonaReaction,
             model=get_settings().openai_model_cheap,
         )
+        parsed.persona = persona["label"]
+        return parsed
     except Exception:
         logger.exception("persona %s did not answer", persona["id"])
         return None
-    parsed.persona = persona["label"]
-    return parsed
 
 
 def _disagreement(reactions: list[PersonaReaction]) -> str | None:

@@ -22,6 +22,14 @@ HERO = SCENES[0]["text"]
 OVERRULE = SCENES[1]["text"]
 
 
+@pytest.fixture(autouse=True)
+def isolated_run_cache(tmp_path, monkeypatch):
+    """A replayed live run is a real feature, so tests get their own empty cache rather than the developer's."""
+    import runcache
+
+    monkeypatch.setattr(runcache, "DIR", tmp_path / "runs")
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     import config
