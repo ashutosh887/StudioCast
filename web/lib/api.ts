@@ -126,7 +126,8 @@ export interface StreamHandlers<T> {
   onError: (message: string) => void;
 }
 
-const EVENT_TYPES = ["progress", "reaction", "line", "check", "result", "error"];
+const EVENT_TYPES = ["progress", "reaction", "line", "check", "plan", "audience", "report_row",
+  "producer", "result", "error"];
 
 export function streamJob<T>(
   jobId: string,

@@ -115,20 +115,12 @@ export default function SettingsPage() {
 
       {run.mode && (
         <Card className="gap-0 py-0">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <span className={EYEBROW}>run mode</span>
-              <p className="text-[0.9375rem] leading-relaxed">{run.reason}</p>
-            </div>
-            <Button
-              onClick={() => run.setMode(run.mode === "demo" ? "live" : "demo")}
-              disabled={run.busy}
-              variant="outline"
-              size="sm"
-              className="h-8 shrink-0 rounded-full px-3.5"
-            >
-              {run.busy ? "Switching…" : run.mode === "demo" ? "Switch to live" : "Switch to demo"}
-            </Button>
+          <div className="flex min-w-0 flex-col gap-1.5 px-5 py-4">
+            <span className={EYEBROW}>run mode</span>
+            <p className="text-[0.9375rem] leading-relaxed">{run.reason}</p>
+            <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+              Switch it from the toggle in the header.
+            </p>
           </div>
         </Card>
       )}
