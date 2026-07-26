@@ -17,8 +17,8 @@ logger = logging.getLogger("studiocast.audience")
 
 PERSONAS = [
     {
-        "id": "binge",
-        "label": "The impatient binge listener",
+        "id": "serial",
+        "label": "The impatient serial listener",
         "rubric": (
             "You listen three episodes deep at 1.5x on a commute. You care only about whether the next "
             "thing happens fast enough. Boredom is your only real complaint, and you skip rather than quit."

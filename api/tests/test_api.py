@@ -1304,8 +1304,8 @@ def test_the_panel_reports_where_its_listeners_disagree():
         return PersonaReaction(persona=persona, engagement=engagement, confusion_points=[], reaction="x")
 
     assert audience._disagreement([r("a", "high"), r("b", "high")]) is None
-    split = audience._disagreement([r("binge", "high"), r("purist", "low")])
-    assert split and "binge" in split and "purist" in split
+    split = audience._disagreement([r("serial", "high"), r("purist", "low")])
+    assert split and "serial" in split and "purist" in split
 
 
 def test_the_render_generator_stays_importable_without_the_app():

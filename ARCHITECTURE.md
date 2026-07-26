@@ -181,7 +181,10 @@ the Director's emotion and delivery note reach the renderer rather than being pa
 The recording is the honest half. A reading derived from text is **never** presented as if it had
 heard the audio, so each emotion reading carries the basis that produced it (`model`, `prosody` or
 `text` for the acoustic leg; `audio_llm` or `text` for the LLM leg), and the UI renders that
-distinction.
+distinction. The render ladder records its rung the same way, as `render_basis` on the report. It has
+to: the local rung takes neither a per-take seed nor a delivery instruction, so a regenerate that
+lands there re-measures the same audio, and a report that did not name the renderer would read as if
+a fresh take had been cut.
 
 The prosody proxy exists specifically to keep the two paths independent offline. Without it the
 acoustic leg fell back to the same text classifier as the audio-LLM leg, which collapses two
