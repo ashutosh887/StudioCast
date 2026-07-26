@@ -443,6 +443,29 @@ class RunMode(Strict):
     live_available: bool = True
 
 
+class Persona(Strict):
+    id: str
+    label: str
+    rubric: str
+
+
+class FeatureSpec(Strict):
+    """What the flagged surfaces are made of, so a page describing them cannot drift from the code."""
+
+    personas: list[Persona]
+    audience_panel: bool
+    audience_live_only: bool
+    categories: list[str]
+    statuses: list[str]
+    lufs_target: float
+    lufs_tolerance: float
+    wpm_low: int
+    wpm_high: int
+    qc_report_card: bool
+    series_library: bool
+    mode: Mode
+
+
 class AccessWindow(Strict):
     all_access: bool
     until: str | None = None

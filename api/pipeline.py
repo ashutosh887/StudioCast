@@ -61,8 +61,11 @@ ANALYZE_INSTRUCTIONS = (
 DIRECT_INSTRUCTIONS = (
     "You are the Director: cast a distinct voice per character with a short rationale, "
     "write one performance line per beat with a directed emotion and delivery note plus "
-    "inline audio tags, and spot SFX and music cues. Never use em dashes or en dashes in the "
-    "dialogue or the rationales. Return only the structured script."
+    "inline audio tags, and spot SFX and music cues. Name each character exactly as the source "
+    "names them, in the shortest form a listener would recognise, and never as a description of "
+    "their role: 'Watson', never 'Holmes's companion' or 'the trainer's employer'. An unnamed "
+    "speaker is 'Narrator'. Never use em dashes or en dashes in the dialogue or the rationales. "
+    "Return only the structured script."
 )
 
 

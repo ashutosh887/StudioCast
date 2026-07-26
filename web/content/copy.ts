@@ -131,17 +131,71 @@ export const aroundTheStages = [
     icon: "MessagesSquare",
     title: "A panel, not one verdict",
     body: "Listener personas read the chapter in parallel and are allowed to disagree. Where they split is the finding: agreement tells a writer nothing they did not already know.",
-    href: "/studio",
-    cta: "Run a chapter",
+    href: "/audience",
+    cta: "Meet the panel",
   },
   {
     icon: "ClipboardList",
     title: "A report card, not a wall",
-    body: "Emotion, pronunciation, pacing, loudness and voice consistency each resolve to one row with its own findings, above the Producer's release decision.",
-    href: "/studio",
-    cta: "See a report",
+    body: "Emotion, pronunciation, continuity, pacing and loudness each resolve to one row with its own findings, above the Producer's release decision.",
+    href: "/report-card",
+    cta: "Read the rows",
   },
 ] as const;
+
+export const audiencePage = {
+  eyebrow: "audience panel",
+  title: "A panel, not one verdict",
+  standfirst:
+    "One reader tells you whether they liked it. A panel tells you who you lost. Each persona reads the same chapter in parallel, in character, and is allowed to disagree with the others.",
+  disagreementTitle: "The split is the finding",
+  disagreementBody:
+    "Agreement tells a writer nothing they did not already know. So the panel reports where it divided: who stayed with the chapter, who left, and at which beat. That is the note worth acting on.",
+  limits: [
+    "A directional read of where a chapter divides an audience.",
+    "Never a prediction of what any real listener will do.",
+    "No number here is calibrated against behaviour.",
+    "A persona that fails is dropped, never guessed at.",
+  ],
+  liveOnlyTitle: "This runs in live mode",
+  liveOnlyBody:
+    "The panel calls a model once per persona, so the cached demo path does not run it. Switch the console to live and the panel appears above the Director.",
+} as const;
+
+export const reportCardPage = {
+  eyebrow: "chapter report card",
+  title: "A report card, not a wall",
+  standfirst:
+    "Stage 3 measures a lot. Read raw, it is a wall of numbers nobody triages. The report card resolves every finding into one row per category, each carrying its own findings, above the Producer's release decision.",
+  statusTitle: "Three statuses, and the third one matters",
+  statuses: [
+    {
+      status: "clean",
+      body: "Measured, and nothing was wrong.",
+    },
+    {
+      status: "flagged",
+      body: "Measured, and something was wrong. The findings name the lines.",
+    },
+    {
+      status: "not_measured",
+      body: "Nothing was checked, so nothing is claimed. An empty flag list means this as often as it means clean, and a row that cannot tell the difference is lying to a reviewer.",
+    },
+  ],
+  rows: {
+    Emotion:
+      "Every rendered line is heard twice, once by an acoustic reading of the waveform and once by an audio-native model. A line is flagged only when both disagree with the direction it was given.",
+    Pronunciation:
+      "Proper nouns are diffed by character error rate rather than word error rate, because a mangled character name costs more than a dropped article. Each one carries an IPA guide and a respelling.",
+    Continuity:
+      "Whether each character held one voice across the chapter, and across the chapters before it. The cross-chapter reading needs voice-embedding weights, so where they are absent this row says so instead of reporting clean.",
+    Pacing: "Words per minute read off the render's own timeline, not estimated from the script.",
+    Loudness:
+      "Integrated loudness measured off the file that ships, with ffmpeg. No render means no figure, and no figure means no row.",
+  },
+  derivedNote:
+    "The card adds no measurement of its own. It reads the report Stage 3 already produced, which is why a category with nothing behind it can only report not_measured.",
+} as const;
 
 export const modelRoles = [
   { model: "GPT-5.6 (Sol)", role: "Director and story critic; reads the chapter, writes the PerformanceScript." },

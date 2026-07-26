@@ -10,6 +10,9 @@ LUFS_TARGET = -16.0
 LUFS_TOLERANCE = 1.0
 MAX_FINDINGS = 4
 
+CATEGORIES = ("Emotion", "Pronunciation", "Continuity", "Pacing", "Loudness")
+STATUSES = ("clean", "flagged", "not_measured")
+
 
 def _row(category: str, status: str, findings: list[str]) -> dict:
     return {"category": category, "status": status, "findings": findings[:MAX_FINDINGS] + (

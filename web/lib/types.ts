@@ -309,3 +309,24 @@ export interface QCReport {
   producer?: ProducerVerdict | null;
   report_card?: ReportCardRow[];
 }
+
+export interface Persona {
+  id: string;
+  label: string;
+  rubric: string;
+}
+
+export interface FeatureSpec {
+  personas: Persona[];
+  audience_panel: boolean;
+  audience_live_only: boolean;
+  categories: string[];
+  statuses: string[];
+  lufs_target: number;
+  lufs_tolerance: number;
+  wpm_low: number;
+  wpm_high: number;
+  qc_report_card: boolean;
+  series_library: boolean;
+  mode: "demo" | "live";
+}

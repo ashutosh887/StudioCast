@@ -1,4 +1,4 @@
-"""Source chapters behind the demo cache. Public domain Conan Doyle, trimmed to scene length.
+"""Source chapters behind the demo cache. Public domain fiction, trimmed to scene length.
 
 The first two are `capture: False`. Their renders come from `gen_renders.py`, which controls prosody
 directly and can deliver a genuinely flat line. Neural TTS will not: it does not drop below the arousal
@@ -25,6 +25,51 @@ SCENES = [
             "at the corner, and we went down together into the cellar beneath the shop. Holmes "
             "tapped the flagstones and listened, and said nothing at all for a long minute. Then "
             "the lantern died, and somewhere below us a stone shifted."
+        ),
+    },
+    {
+        "slug": "dracula-arrival",
+        "title": "Dracula: the castle door",
+        "text": (
+            "Jonathan Harker wrote in his journal that the driver had left him at the great door and "
+            "gone, and that he stood alone in the dark with his bag at his feet. Then a key turned, "
+            "and the door swung back. The Count said: welcome to my house, Mr. Harker. Enter freely "
+            "and of your own will. Harker answered that he was grateful, and that the journey had "
+            "been longer than he expected. The Count said: you must come and go as you please, but "
+            "not into the rooms that are locked. Harker asked what was in those rooms. The Count said "
+            "only: I have lived here a long time, and I keep the doors I keep. Behind them, far down "
+            "in the courtyard, the wolves began to howl, and the Count smiled and said: listen to "
+            "them. The children of the night. What music they make."
+        ),
+    },
+    {
+        "slug": "frankenstein-workshop",
+        "title": "Frankenstein: the creature wakes",
+        "text": (
+            "Victor Frankenstein said that it was on a dreary night of November that he saw the work "
+            "accomplished. The rain beat on the panes, his candle was nearly burnt out, and the dull "
+            "yellow eye of the creature opened. Victor said: I had worked two years for this, and I "
+            "ran from the room. The Creature spoke first from the doorway. It said: why do you turn "
+            "away? Victor said: because I made you, and I cannot look at you. The Creature said: I "
+            "was benevolent. My soul glowed with love and humanity. Misery made me a fiend. Make me "
+            "happy and I shall again be virtuous. Victor said: begone. I will not. The Creature "
+            "answered: then I will be with you on your wedding night."
+        ),
+    },
+    {
+        "slug": "pride-prejudice-proposal",
+        "title": "Pride and Prejudice: the first proposal",
+        "text": (
+            "Mr. Darcy came into the room and said, without sitting down: in vain have I struggled. "
+            "It will not do. My feelings will not be repressed. You must allow me to tell you how "
+            "ardently I admire and love you. Elizabeth Bennet said that she was sensible of the "
+            "honour, and that she was sorry to cause pain. Darcy said: is this all the reply I am to "
+            "expect? Elizabeth said: I might ask why, with so evident a design of insulting me, you "
+            "chose to tell me that you liked me against your will. Darcy said nothing for a moment. "
+            "Elizabeth said: from the very beginning your manners impressed me with the fullest "
+            "belief of your arrogance. Darcy took up his hat and said: you have said quite enough. I "
+            "perfectly comprehend your feelings. Forgive me for having taken up your time. And the "
+            "door closed, and Elizabeth sat down and cried for half an hour."
         ),
     },
     {

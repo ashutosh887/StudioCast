@@ -15,12 +15,15 @@ from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
 import audiomix
+import audience
 import config
 import cover as cover_gen
 import entitlements
 import eval as evals
 import metrics
 import pipeline
+import qc_live
+import reportcard
 import series
 from cache import RENDERS_DIR
 from config import get_settings
@@ -29,6 +32,7 @@ from jobs import StageFailed, store
 import auth
 from schemas import (
     AccessWindow,
+    FeatureSpec,
     AnalyzeRequest,
     AuthToken,
     DashboardData,
@@ -468,6 +472,24 @@ async def set_mode(req: RunMode, _: None = Depends(require_admin)) -> RunMode:
 @app.get("/access", response_model=AccessWindow)
 async def access() -> AccessWindow:
     return AccessWindow(**entitlements.window())
+
+
+@app.get("/features", response_model=FeatureSpec)
+async def features() -> FeatureSpec:
+    return FeatureSpec(
+        personas=[{"id": p["id"], "label": p["label"], "rubric": p["rubric"]} for p in audience.PERSONAS],
+        audience_panel=settings.audience_panel,
+        audience_live_only=True,
+        categories=list(reportcard.CATEGORIES),
+        statuses=list(reportcard.STATUSES),
+        lufs_target=reportcard.LUFS_TARGET,
+        lufs_tolerance=reportcard.LUFS_TOLERANCE,
+        wpm_low=qc_live.WPM_LOW,
+        wpm_high=qc_live.WPM_HIGH,
+        qc_report_card=settings.qc_report_card,
+        series_library=settings.series_library,
+        mode=config.mode(),
+    )
 
 
 @app.get("/metrics/summary", dependencies=[Depends(require_admin)])

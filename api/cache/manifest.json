@@ -3488,6 +3488,2253 @@
         "rationale": "Names the place so the aside has somewhere to land, and lets the silence do the work: the light setup now carries the weight of what is under the floor."
       },
       "text": "It is a little off the beaten track, is it not? Mr. Merryweather was waiting for us at the corner, and we went down together into the cellar beneath the shop. Holmes tapped the flagstones and listened, and said nothing at all for a long minute. Then the lantern died, and somewhere below us a stone shifted."
+    },
+    "12d53eac0804d4f62c39ba5a2b2a3a290da2b5cb9d6a0c0fa70c26b610fd423a": {
+      "title": "Dracula: the castle door",
+      "text": "Jonathan Harker wrote in his journal that the driver had left him at the great door and gone, and that he stood alone in the dark with his bag at his feet. Then a key turned, and the door swung back. The Count said: welcome to my house, Mr. Harker. Enter freely and of your own will. Harker answered that he was grateful, and that the journey had been longer than he expected. The Count said: you must come and go as you please, but not into the rooms that are locked. Harker asked what was in those rooms. The Count said only: I have lived here a long time, and I keep the doors I keep. Behind them, far down in the courtyard, the wolves began to howl, and the Count smiled and said: listen to them. The children of the night. What music they make.",
+      "analysis": {
+        "beats": [
+          {
+            "index": 1,
+            "summary": "Harker is abandoned at the castle door, alone in darkness.",
+            "valence": -0.65,
+            "tension": 0.68
+          },
+          {
+            "index": 2,
+            "summary": "The locked door opens and the Count welcomes him with ceremonious courtesy.",
+            "valence": 0.05,
+            "tension": 0.57
+          },
+          {
+            "index": 3,
+            "summary": "The Count grants apparent freedom, then immediately establishes the forbidden locked rooms.",
+            "valence": -0.28,
+            "tension": 0.72
+          },
+          {
+            "index": 4,
+            "summary": "Harker challenges the restriction, but the Count answers with an evasive assertion of authority.",
+            "valence": -0.48,
+            "tension": 0.79
+          },
+          {
+            "index": 5,
+            "summary": "The wolves howl and the Count responds with delighted intimacy, revealing his unsettling nature.",
+            "valence": -0.72,
+            "tension": 0.87
+          }
+        ],
+        "cliffhanger": {
+          "band": "Moderate",
+          "strength_0_100": 74,
+          "rationale": "Relative to a serialized audio ending, this closes on a memorable menace and sharp character reveal, but not on an immediate attack, discovery, or irreversible turn. The unanswered locked rooms and the Count's pleasure in the wolves create strong forward pull, while the absence of direct danger keeps it below the strongest band.",
+          "citations": [
+            "\u201cnot into the rooms that are locked\u201d",
+            "\u201cI keep the doors I keep\u201d",
+            "\u201cThe children of the night. What music they make.\u201d"
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "\u201cBehind them, far down in the courtyard, the wolves began to howl\u201d",
+            "issue": "The pronoun \u201cthem\u201d can briefly seem to refer to the locked rooms or doors rather than Harker and the Count. In audio, listeners cannot reread to resolve the spatial reference.",
+            "severity": "medium"
+          },
+          {
+            "location": "Opening sentence through the first spoken line",
+            "issue": "The passage shifts from journal summary into direct dialogue without a strong audible transition. A listener may momentarily wonder whether the journal is being quoted, narrated, or dramatized.",
+            "severity": "low"
+          },
+          {
+            "location": "\u201cyou must come and go as you please\u201d",
+            "issue": "The phrase combines an instruction with a grant of freedom, then immediately limits that freedom. The contradiction suits the Count, but the exact practical rule remains hazy.",
+            "severity": "low"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "Spatial clarity before the wolves howl",
+            "suggestion": "Replace \u201cBehind them\u201d with a concrete cue such as \u201cFrom the courtyard below\u201d so the sound arrives clearly in the listener's mental space."
+          },
+          {
+            "target": "Transition into dramatized dialogue",
+            "suggestion": "Add a brief journal framing cue before the door opens, or format the exchange as a clearly dramatized scene with distinct vocal turns."
+          },
+          {
+            "target": "The Count's restriction",
+            "suggestion": "Sharpen the false hospitality by changing the line to something like: \u201cYou may go where you please within my house, except through any locked door.\u201d"
+          },
+          {
+            "target": "Final audio beat",
+            "suggestion": "Let the howl interrupt the silence before the Count speaks, then leave a short pause after \u201cmusic they make.\u201d This gives the final line more menace without adding exposition."
+          }
+        ],
+        "arc_name": "Icarus",
+        "hook_score_0_100": 81,
+        "consistency": {
+          "arc": "Icarus",
+          "fit": 0.66,
+          "stability": 0.7,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "Jonathan Harker wrote in his journal that the driver had left him at the great door and gone, and that he stood alone in",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "Jonathan Harker wrote in his journal that the driver had left him at the great door and gone, and that he stood alone in",
+            "payoff": "Harker asked what was in those rooms.",
+            "status": "paid_off"
+          },
+          {
+            "setup": "Jonathan Harker wrote in his journal that the driver had left him at the great door and gone, and that he stood alone in",
+            "payoff": null,
+            "status": "open"
+          }
+        ],
+        "audience": {
+          "reactions": [
+            {
+              "persona": "Gothic horror listener",
+              "engagement": "high",
+              "confusion_points": [],
+              "reaction": "The ritualized welcome, forbidden rooms, and famous final image deliver an efficient escalation from unease to supernatural menace."
+            },
+            {
+              "persona": "Impatient thriller listener",
+              "engagement": "medium",
+              "confusion_points": [
+                "No immediate explanation of why Harker came",
+                "The danger remains atmospheric rather than active"
+              ],
+              "reaction": "The scene is short and ominous, but may feel like setup until the locked rooms or wolves produce a concrete consequence."
+            },
+            {
+              "persona": "Audio first casual listener",
+              "engagement": "high",
+              "confusion_points": [
+                "The referent of \u201cBehind them\u201d",
+                "The shift from journal narration to direct dialogue"
+              ],
+              "reaction": "The voices and wolf sound offer strong audio texture, though slightly clearer staging would improve instant comprehension."
+            }
+          ],
+          "disagreement": "Horror oriented listeners may treat the Count's wolf speech as a satisfying final sting, while action oriented listeners may want a more immediate threat or discovery.",
+          "note": "The strongest shared response is curiosity about the locked rooms and distrust of the Count's carefully worded hospitality."
+        },
+        "plan": {
+          "steps": [
+            {
+              "routine": "story_analysis",
+              "depth": "full",
+              "why": "Map the progression from isolation at the door, through the Count's controlled welcome and warning, to the wolves and ominous final line. Clarify the tension around forbidden rooms and preserve the ending as the chapter's hook."
+            },
+            {
+              "routine": "audience_panel",
+              "depth": "skip",
+              "why": "The scene is direct, compact, and not notably divisive. A costly persona panel is not justified under a standard budget."
+            },
+            {
+              "routine": "casting",
+              "depth": "full",
+              "why": "The dialogue is central. Lock distinct voices for the journal narration, Harker, and the Count, with the Count sounding courteous, ancient, and quietly threatening rather than openly villainous."
+            },
+            {
+              "routine": "performance_direction",
+              "depth": "full",
+              "why": "Give every line an emotional intention and delivery note. Harker should move from strained gratitude to wary curiosity, while the Count shifts from formal hospitality to possessive warning and delighted menace."
+            },
+            {
+              "routine": "sfx_spotting",
+              "depth": "full",
+              "why": "Spot the key turning, the heavy door opening, the driver's departure or receding ambience, courtyard depth, and distant wolves. No music bed is indicated, and the phrase about music refers to the wolves rather than a score cue."
+            },
+            {
+              "routine": "transcript_audit",
+              "depth": "full",
+              "why": "Verify every word after rendering, especially Jonathan Harker, Mr. Harker, the locked rooms warning, and the iconic final lines."
+            },
+            {
+              "routine": "voice_audit",
+              "depth": "full",
+              "why": "Confirm that the narrator, Harker, and the Count retain their locked voices and remain clearly distinguishable throughout the short exchange."
+            },
+            {
+              "routine": "emotion_audit",
+              "depth": "full",
+              "why": "Review every line on two independent paths because the scene depends on subtle transitions between courtesy, unease, curiosity, control, and menace."
+            },
+            {
+              "routine": "pacing_audit",
+              "depth": "light",
+              "why": "Check timeline pacing around the door reveal, the pause after the locked rooms warning, the wolves, and the final declaration. A focused pass is sufficient for this short scene."
+            }
+          ],
+          "rationale": "Prioritize dialogue performance, character separation, and atmospheric effects. The standard budget supports full work on the scene's dramatic core and essential quality checks, while skipping the expensive audience panel and limiting pacing analysis to the key suspense beats."
+        }
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Narrator",
+            "voice_id": "fable",
+            "casting_rationale": "An animated storyteller voice gives the journal framing clarity while sustaining the Gothic atmosphere."
+          },
+          {
+            "name": "Harker",
+            "voice_id": "coral",
+            "casting_rationale": "A bright, younger voice conveys courtesy, fatigue, and unease beneath controlled manners."
+          },
+          {
+            "name": "Count",
+            "voice_id": "onyx",
+            "casting_rationale": "A deep, authoritative voice gives every welcome and warning an ominous sense of command."
+          }
+        ],
+        "lines": [
+          {
+            "id": "L1",
+            "character": "Narrator",
+            "text": "Jonathan Harker wrote in his journal that the driver had left him at the great door and gone, and that he stood alone in the dark with his bag at his feet.",
+            "emotion": "fear",
+            "delivery": "Measured journal narration, intimate and increasingly uneasy.",
+            "audio_tags": [
+              "[cold night ambience]",
+              "[faint wind around stone walls]"
+            ]
+          },
+          {
+            "id": "L2",
+            "character": "Narrator",
+            "text": "Then a key turned, and the door swung back.",
+            "emotion": "surprise",
+            "delivery": "Quietly suspenseful, with a brief pause after the key turns.",
+            "audio_tags": [
+              "[heavy key turns in lock]",
+              "[ancient door creaks open]"
+            ]
+          },
+          {
+            "id": "L3",
+            "character": "Count",
+            "text": "Welcome to my house, Mr. Harker. Enter freely and of your own will.",
+            "emotion": "neutral",
+            "delivery": "Slow, formal, and velvet smooth, with subtle emphasis on freely and your own will.",
+            "audio_tags": [
+              "[voice resonant in stone entryway]"
+            ]
+          },
+          {
+            "id": "L4",
+            "character": "Harker",
+            "text": "I am grateful. The journey has been longer than I expected.",
+            "emotion": "sad",
+            "delivery": "Polite and weary, catching his breath while trying to remain composed.",
+            "audio_tags": [
+              "[slight breathlessness]"
+            ]
+          },
+          {
+            "id": "L5",
+            "character": "Count",
+            "text": "You must come and go as you please, but not into the rooms that are locked.",
+            "emotion": "neutral",
+            "delivery": "Courteous at first, then quietly absolute on the final prohibition.",
+            "audio_tags": [
+              "[subtle room reverberation]"
+            ]
+          },
+          {
+            "id": "L6",
+            "character": "Harker",
+            "text": "What is in those rooms?",
+            "emotion": "fear",
+            "delivery": "Carefully curious, with unease held beneath the question.",
+            "audio_tags": [
+              "[brief tense silence before question]"
+            ]
+          },
+          {
+            "id": "L7",
+            "character": "Count",
+            "text": "I have lived here a long time, and I keep the doors I keep.",
+            "emotion": "angry",
+            "delivery": "Low and restrained, closing the subject without raising his voice.",
+            "audio_tags": [
+              "[faint wooden settling]"
+            ]
+          },
+          {
+            "id": "L8",
+            "character": "Narrator",
+            "text": "Behind them, far down in the courtyard, the wolves began to howl, and the Count smiled.",
+            "emotion": "fear",
+            "delivery": "Hushed and ominous, lingering on the image of the smile.",
+            "audio_tags": [
+              "[distant wolves begin howling]",
+              "[howls echo through courtyard]"
+            ]
+          },
+          {
+            "id": "L9",
+            "character": "Count",
+            "text": "Listen to them. The children of the night. What music they make.",
+            "emotion": "happy",
+            "delivery": "Softly delighted and almost reverent, savoring each short phrase.",
+            "audio_tags": [
+              "[wolves continue beneath speech]",
+              "[cold stone echo]"
+            ]
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "L1",
+            "description": "A bootstep recedes into darkness, leaving only wind and oppressive silence."
+          },
+          {
+            "after_line_id": "L2",
+            "description": "Iron hinges groan as the massive door opens inward."
+          },
+          {
+            "after_line_id": "L7",
+            "description": "A distant pack of wolves rises into a layered, mournful howl."
+          },
+          {
+            "after_line_id": "L9",
+            "description": "The wolf chorus swells, circles the castle, and fades into the night."
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "L1",
+            "mood": "Sparse Gothic tension with low strings and a distant, hollow drone."
+          },
+          {
+            "at_line_id": "L8",
+            "mood": "Dark orchestral swell blending subtly with the wolves."
+          },
+          {
+            "at_line_id": "L9",
+            "mood": "Sinister lyrical theme, beautiful but deeply unsettling."
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "L1",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": 0.0,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 192.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L2",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "surprise",
+            "detected_emotion": "surprise",
+            "ser_emotion": "surprise",
+            "audiollm_emotion": "surprise",
+            "emotion_agreement": true,
+            "wpm": 130.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L3",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": 0.167,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 139.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L4",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 125.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L5",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 190.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L6",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 96.8,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L7",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "angry",
+            "detected_emotion": "angry",
+            "ser_emotion": "angry",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 195.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L8",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 129.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L9",
+            "transcript_match": true,
+            "wer": 0.167,
+            "proper_noun_cer": null,
+            "directed_emotion": "happy",
+            "detected_emotion": "happy",
+            "ser_emotion": "happy",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 132.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "L1",
+            "type": "pacing",
+            "detail": "192.0 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L5",
+            "type": "pacing",
+            "detail": "190.1 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L6",
+            "type": "pacing",
+            "detail": "96.8 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L7",
+            "type": "pacing",
+            "detail": "195.3 wpm is outside the 110-180 band.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "192.0 wpm is outside the 110-180 band.",
+            "190.1 wpm is outside the 110-180 band.",
+            "96.8 wpm is outside the 110-180 band.",
+            "195.3 wpm is outside the 110-180 band."
+          ],
+          "flagged_line_ids": [
+            "L1",
+            "L5",
+            "L6",
+            "L7"
+          ]
+        },
+        "lufs": null,
+        "render": "dracula-arrival.wav",
+        "dialogue": "live-7b915222ad0ef72e-dialogue.wav",
+        "duration_s": 53.9,
+        "timeline": [
+          {
+            "line_id": "L1",
+            "character": "Narrator",
+            "text": "Jonathan Harker wrote in his journal that the driver had left him at the great door and gone, and that he stood alone in the dark with his bag at his feet.",
+            "start_s": 0.0,
+            "end_s": 10.0
+          },
+          {
+            "line_id": "L2",
+            "character": "Narrator",
+            "text": "Then a key turned, and the door swung back.",
+            "start_s": 10.4,
+            "end_s": 14.55
+          },
+          {
+            "line_id": "L3",
+            "character": "Count",
+            "text": "Welcome to my house, Mr. Harker. Enter freely and of your own will.",
+            "start_s": 14.95,
+            "end_s": 20.55
+          },
+          {
+            "line_id": "L4",
+            "character": "Harker",
+            "text": "I am grateful. The journey has been longer than I expected.",
+            "start_s": 20.95,
+            "end_s": 26.2
+          },
+          {
+            "line_id": "L5",
+            "character": "Count",
+            "text": "You must come and go as you please, but not into the rooms that are locked.",
+            "start_s": 26.6,
+            "end_s": 31.65
+          },
+          {
+            "line_id": "L6",
+            "character": "Harker",
+            "text": "What is in those rooms?",
+            "start_s": 32.05,
+            "end_s": 35.15
+          },
+          {
+            "line_id": "L7",
+            "character": "Count",
+            "text": "I have lived here a long time, and I keep the doors I keep.",
+            "start_s": 35.55,
+            "end_s": 39.85
+          },
+          {
+            "line_id": "L8",
+            "character": "Narrator",
+            "text": "Behind them, far down in the courtyard, the wolves began to howl, and the Count smiled.",
+            "start_s": 40.25,
+            "end_s": 47.65
+          },
+          {
+            "line_id": "L9",
+            "character": "Count",
+            "text": "Listen to them. The children of the night. What music they make.",
+            "start_s": 48.05,
+            "end_s": 53.5
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [],
+        "regenerated_line_ids": [],
+        "sfx_matches": [
+          {
+            "after_line_id": "L1",
+            "description": "A bootstep recedes into darkness, leaving only wind and oppressive silence.",
+            "matched_asset": "wind_howl.wav",
+            "score": 0.49,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L2",
+            "description": "Iron hinges groan as the massive door opens inward.",
+            "matched_asset": "door_slam.wav",
+            "score": 0.51,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L7",
+            "description": "A distant pack of wolves rises into a layered, mournful howl.",
+            "matched_asset": "wind_howl.wav",
+            "score": 0.5,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L9",
+            "description": "The wolf chorus swells, circles the castle, and fades into the night.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "L1",
+            "mood": "Sparse Gothic tension with low strings and a distant, hollow drone.",
+            "matched_bed": "tension_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L8",
+            "mood": "Dark orchestral swell blending subtly with the wolves.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L9",
+            "mood": "Sinister lyrical theme, beautiful but deeply unsettling.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Narrator",
+            "lines": 3,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Count",
+            "lines": 4,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Harker",
+            "lines": 2,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [
+          {
+            "line_id": null,
+            "term": "Harker",
+            "ipa": "\u02c8h\u0251\u02d0rk\u0259r",
+            "respelling": "HAR-ker"
+          }
+        ],
+        "producer": {
+          "decision": "publish",
+          "confidence": "medium",
+          "reasoning": "I am overruling the hold rule. The pacing exceptions are modest for L1, L5, and L7, while L6 is slow rather than rushed. All four lines have zero WER, and the prosody readings match the directed emotions. The faster fear and anger deliveries, plus the slower fear delivery on L6, are plausibly consistent with their high tension beats. The measurements do not establish a clear story damaging defect that warrants blocking release.",
+          "overruled_rule": true,
+          "regenerate_line_ids": [],
+          "basis": "model"
+        },
+        "report_card": [],
+        "render_basis": "openai"
+      },
+      "render": "dracula-arrival.wav",
+      "render_fixed": "dracula-arrival-fixed.wav",
+      "cover": "/shares/12d53eac0804d4f6/cover.svg",
+      "duration_s": 53.9,
+      "rewrite": {
+        "target": "Harker asked what was in those rooms. The Count said only: I have lived here a long time, and I keep the doors I keep.",
+        "rewrite": "Harker asked what was in those rooms. The Count looked toward the dark passage before he answered: I have lived here a long time, Mr. Harker. Some doors are locked for the sake of those who would open them.",
+        "rationale": "The Count's warning withholds what lies beyond the doors while turning Harker's curiosity into a threat.",
+        "source": "live"
+      }
+    },
+    "78033ff103e10631b8be80ea048946d440cc117effe77c21f4bc548158112fb0": {
+      "title": "Frankenstein: the creature wakes",
+      "text": "Victor Frankenstein said that it was on a dreary night of November that he saw the work accomplished. The rain beat on the panes, his candle was nearly burnt out, and the dull yellow eye of the creature opened. Victor said: I had worked two years for this, and I ran from the room. The Creature spoke first from the doorway. It said: why do you turn away? Victor said: because I made you, and I cannot look at you. The Creature said: I was benevolent. My soul glowed with love and humanity. Misery made me a fiend. Make me happy and I shall again be virtuous. Victor said: begone. I will not. The Creature answered: then I will be with you on your wedding night.",
+      "analysis": {
+        "beats": [
+          {
+            "index": 1,
+            "summary": "Victor completes his forbidden creation amid rain, darkness, and a dying candle.",
+            "valence": -0.55,
+            "tension": 0.72
+          },
+          {
+            "index": 2,
+            "summary": "The Creature opens its eye, turning anticipation into immediate horror.",
+            "valence": -0.85,
+            "tension": 0.9
+          },
+          {
+            "index": 3,
+            "summary": "Victor admits that he cannot bear to look at what he made and abandons it emotionally.",
+            "valence": -0.9,
+            "tension": 0.82
+          },
+          {
+            "index": 4,
+            "summary": "The Creature asks for compassion and frames its cruelty as the result of misery.",
+            "valence": -0.35,
+            "tension": 0.7
+          },
+          {
+            "index": 5,
+            "summary": "Victor refuses the Creature's plea without negotiation.",
+            "valence": -0.8,
+            "tension": 0.84
+          },
+          {
+            "index": 6,
+            "summary": "The Creature threatens to appear on Victor's wedding night.",
+            "valence": -0.95,
+            "tension": 0.98
+          }
+        ],
+        "cliffhanger": {
+          "band": "Strong",
+          "strength_0_100": 91,
+          "rationale": "Relative to a typical serialized chapter ending, this closes on a specific future confrontation involving love, violence, and a fixed occasion. The wedding night gives the threat a memorable deadline, while uncertainty about the intended victim creates a strong forward pull.",
+          "citations": [
+            "then I will be with you on your wedding night",
+            "Make me happy and I shall again be virtuous",
+            "begone. I will not"
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "The transition from the Creature opening its eye to speaking from the doorway",
+            "issue": "The excerpt appears to compress events from different stages of the story. A listener may assume the newly awakened Creature instantly speaks with mature eloquence and already understands its history of misery.",
+            "severity": "high"
+          },
+          {
+            "location": "The Creature's claim that misery made it a fiend",
+            "issue": "No misery has yet been dramatized in this version, so the claim depends on outside knowledge and can sound chronologically unsupported.",
+            "severity": "high"
+          },
+          {
+            "location": "The wedding night threat",
+            "issue": "The wedding and Victor's intended spouse have not been introduced, so the threat is powerful but lacks immediate personal context.",
+            "severity": "medium"
+          },
+          {
+            "location": "Repeated dialogue tags throughout",
+            "issue": "The constant pattern of Victor said and the Creature said makes the exchange sound summarized rather than fully dramatized, which may flatten audio performance.",
+            "severity": "medium"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "Chronology",
+            "suggestion": "Add a clear time transition before the doorway confrontation, such as: Months later, after rejection had taught the Creature bitterness, it found Victor again."
+          },
+          {
+            "target": "The Creature's grievance",
+            "suggestion": "Include one concrete example of abuse or isolation before the Creature says misery made it a fiend."
+          },
+          {
+            "target": "Wedding context",
+            "suggestion": "Mention Victor's promised marriage and name his intended spouse before the final threat so the listener immediately understands what is at risk."
+          },
+          {
+            "target": "Dialogue rhythm",
+            "suggestion": "Replace some repeated speech tags with vocal direction, movement, or silence. Let Victor recoil, let the Creature block the doorway, and allow a pause before the final threat."
+          },
+          {
+            "target": "Victor's refusal",
+            "suggestion": "Give Victor one specific reason for refusing the Creature's request. This will make the moral conflict feel sharper than a simple rejection."
+          },
+          {
+            "target": "Final line delivery",
+            "suggestion": "Place the wedding night threat in its own final sentence or paragraph and remove any response from Victor. This preserves the strongest possible audio button."
+          }
+        ],
+        "arc_name": "Oedipus",
+        "hook_score_0_100": 89,
+        "consistency": {
+          "arc": "Oedipus",
+          "fit": 0.85,
+          "stability": 1.0,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "Victor Frankenstein said that it was on a dreary night of November that he saw the work accomplished.",
+            "payoff": "Victor said: begone.",
+            "status": "paid_off"
+          },
+          {
+            "setup": "Victor Frankenstein said that it was on a dreary night of November that he saw the work accomplished.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "Victor Frankenstein said that it was on a dreary night of November that he saw the work accomplished.",
+            "payoff": null,
+            "status": "open"
+          }
+        ],
+        "audience": {
+          "reactions": [
+            {
+              "persona": "Fast paced gothic thriller listener",
+              "engagement": "high",
+              "confusion_points": [
+                "How much time passes before the doorway conversation?",
+                "Who is Victor marrying?"
+              ],
+              "reaction": "The creation image and final threat land quickly, but the compressed history makes the middle feel like missing episodes."
+            },
+            {
+              "persona": "Character focused listener",
+              "engagement": "high",
+              "confusion_points": [
+                "What suffering changed the Creature?",
+                "Why does Victor refuse without discussion?"
+              ],
+              "reaction": "The Creature's plea creates sympathy, though both characters need a little more motivation on the page."
+            },
+            {
+              "persona": "Listener unfamiliar with Frankenstein",
+              "engagement": "medium",
+              "confusion_points": [
+                "Did the Creature learn language immediately?",
+                "Why is a wedding already relevant?"
+              ],
+              "reaction": "The central conflict is understandable, but the chronology may be mistaken for a single continuous scene."
+            }
+          ],
+          "disagreement": "Listeners who already know the novel may accept the compressed quotations as a deliberate retelling, while newcomers are more likely to read them as literal continuous action.",
+          "note": "The strongest shared response is to the final threat. The main weakness is not the premise, but the missing connective tissue between creation, suffering, negotiation, and revenge."
+        },
+        "plan": {
+          "steps": [
+            {
+              "routine": "story_analysis",
+              "depth": "full",
+              "why": "Map the atmospheric opening, Victor\u2019s revulsion, the Creature\u2019s plea, the refusal, and the wedding night threat. The final line is the chapter\u2019s cliffhanger and needs careful setup."
+            },
+            {
+              "routine": "audience_panel",
+              "depth": "skip",
+              "why": "The scene is direct rather than structurally divisive, so the expense is not justified under a standard budget."
+            },
+            {
+              "routine": "casting",
+              "depth": "full",
+              "why": "The dialogue depends on a strong contrast between Victor and the Creature. Lock Victor as fearful and brittle, and the Creature as articulate, wounded, and increasingly threatening."
+            },
+            {
+              "routine": "performance_direction",
+              "depth": "full",
+              "why": "This is dialogue heavy, and each exchange changes the emotional balance. Direct every line for fear, rejection, pleading, bitterness, and controlled menace."
+            },
+            {
+              "routine": "sfx_spotting",
+              "depth": "light",
+              "why": "Spot restrained rain, window impacts, candle ambience, and doorway presence. There is no explicit music cue, so music bed analysis is unnecessary."
+            },
+            {
+              "routine": "transcript_audit",
+              "depth": "full",
+              "why": "Verify every word against the script, with particular attention to Victor Frankenstein, the Creature\u2019s formal phrasing, and the wedding night threat."
+            },
+            {
+              "routine": "voice_audit",
+              "depth": "full",
+              "why": "Confirm that Victor and the Creature retain their locked voices throughout the rapid dialogue exchange."
+            },
+            {
+              "routine": "emotion_audit",
+              "depth": "full",
+              "why": "Review every line on both independent paths because the scene\u2019s success depends on precise emotional escalation and the Creature\u2019s shift from appeal to threat."
+            },
+            {
+              "routine": "pacing_audit",
+              "depth": "light",
+              "why": "Check that the descriptive opening breathes, the confrontation tightens progressively, and the final threat lands without being rushed."
+            }
+          ],
+          "rationale": "Prioritize narrative clarity, distinct casting, and detailed emotional direction because the chapter is a compact, dialogue driven confrontation. Use full quality control for text, voice, and emotion, while limiting pacing and sound work to targeted passes and avoiding unnecessary music or audience analysis."
+        }
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Narrator",
+            "voice_id": "fable",
+            "casting_rationale": "Animated storytelling voice suited to Gothic atmosphere and mounting dread."
+          },
+          {
+            "name": "Victor",
+            "voice_id": "shimmer",
+            "casting_rationale": "Breathy, anxious voice captures exhaustion, horror, and guilty revulsion."
+          },
+          {
+            "name": "Creature",
+            "voice_id": "onyx",
+            "casting_rationale": "Deep, authoritative voice gives the Creature sorrow, intelligence, and menace."
+          }
+        ],
+        "lines": [
+          {
+            "id": "L1",
+            "character": "Narrator",
+            "text": "Victor Frankenstein said that it was on a dreary night of November that he saw the work accomplished.",
+            "emotion": "fear",
+            "delivery": "Measured Gothic narration, darkening toward the final words.",
+            "audio_tags": [
+              "low distant thunder",
+              "cold room ambience"
+            ]
+          },
+          {
+            "id": "L2",
+            "character": "Narrator",
+            "text": "The rain beat on the panes, his candle was nearly burnt out, and the dull yellow eye of the creature opened.",
+            "emotion": "fear",
+            "delivery": "Slow and hushed, with a tense pause before the eye opens.",
+            "audio_tags": [
+              "rain against glass",
+              "candle sputter",
+              "ominous breath"
+            ]
+          },
+          {
+            "id": "L3",
+            "character": "Victor",
+            "text": "I had worked two years for this, and I ran from the room.",
+            "emotion": "fear",
+            "delivery": "Exhausted disbelief breaking into sudden panic.",
+            "audio_tags": [
+              "ragged breathing",
+              "hurried footsteps"
+            ]
+          },
+          {
+            "id": "L4",
+            "character": "Narrator",
+            "text": "The Creature spoke first from the doorway.",
+            "emotion": "surprise",
+            "delivery": "Quietly, with restrained dread and a slight pause after Creature.",
+            "audio_tags": [
+              "door hinge creak",
+              "footsteps stop"
+            ]
+          },
+          {
+            "id": "L5",
+            "character": "Creature",
+            "text": "Why do you turn away?",
+            "emotion": "sad",
+            "delivery": "Low and tentative, wounded rather than threatening.",
+            "audio_tags": [
+              "deep resonant voice",
+              "faint room echo"
+            ]
+          },
+          {
+            "id": "L6",
+            "character": "Victor",
+            "text": "Because I made you, and I cannot look at you.",
+            "emotion": "disgust",
+            "delivery": "Breathless and recoiling, with shame beneath the revulsion.",
+            "audio_tags": [
+              "shaking breath"
+            ]
+          },
+          {
+            "id": "L7",
+            "character": "Creature",
+            "text": "I was benevolent. My soul glowed with love and humanity. Misery made me a fiend. Make me happy and I shall again be virtuous.",
+            "emotion": "sad",
+            "delivery": "Begin with mournful dignity, then build through anguish to an earnest plea.",
+            "audio_tags": [
+              "subtle vocal resonance",
+              "rain softens"
+            ]
+          },
+          {
+            "id": "L8",
+            "character": "Victor",
+            "text": "Begone. I will not.",
+            "emotion": "angry",
+            "delivery": "Sharp and forceful, masking terror with rejection.",
+            "audio_tags": [
+              "voice cracks slightly"
+            ]
+          },
+          {
+            "id": "L9",
+            "character": "Creature",
+            "text": "Then I will be with you on your wedding night.",
+            "emotion": "angry",
+            "delivery": "Quiet, deliberate, and chillingly certain.",
+            "audio_tags": [
+              "low room echo",
+              "distant thunder"
+            ]
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "L1",
+            "description": "Rain intensifies against the window panes."
+          },
+          {
+            "after_line_id": "L2",
+            "description": "The candle sputters as the Creature draws its first harsh breath."
+          },
+          {
+            "after_line_id": "L3",
+            "description": "A chair scrapes, a door flies open, and Victor's footsteps retreat."
+          },
+          {
+            "after_line_id": "L4",
+            "description": "The doorway creaks under the Creature's weight."
+          },
+          {
+            "after_line_id": "L8",
+            "description": "A heavy silence, broken by a single thunderclap."
+          },
+          {
+            "after_line_id": "L9",
+            "description": "Thunder rolls as rain lashes the glass and the threat echoes into silence."
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "L1",
+            "mood": "Sparse Gothic strings with a low, uneasy drone."
+          },
+          {
+            "at_line_id": "L2",
+            "mood": "Tension rises with faint dissonant strings as the eye opens."
+          },
+          {
+            "at_line_id": "L7",
+            "mood": "Mournful cello underscores the Creature's grief and plea."
+          },
+          {
+            "at_line_id": "L9",
+            "mood": "A dark orchestral swell resolves into a sustained threatening note."
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "L1",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 130.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L2",
+            "transcript_match": true,
+            "wer": 0.095,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "fear",
+            "emotion_agreement": true,
+            "wpm": 161.5,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L3",
+            "transcript_match": true,
+            "wer": 0.077,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 173.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L4",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "surprise",
+            "detected_emotion": "surprise",
+            "ser_emotion": "surprise",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 103.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L5",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 200.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L6",
+            "transcript_match": true,
+            "wer": 0.1,
+            "proper_noun_cer": null,
+            "directed_emotion": "disgust",
+            "detected_emotion": "disgust",
+            "ser_emotion": "disgust",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 184.6,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L7",
+            "transcript_match": true,
+            "wer": 0.125,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 159.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L8",
+            "transcript_match": false,
+            "wer": 0.5,
+            "proper_noun_cer": null,
+            "directed_emotion": "angry",
+            "detected_emotion": "angry",
+            "ser_emotion": "angry",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 96.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L9",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "angry",
+            "detected_emotion": "angry",
+            "ser_emotion": "angry",
+            "audiollm_emotion": "angry",
+            "emotion_agreement": true,
+            "wpm": 173.9,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "L4",
+            "type": "pacing",
+            "detail": "103.7 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L5",
+            "type": "pacing",
+            "detail": "200.0 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L6",
+            "type": "pacing",
+            "detail": "184.6 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L8",
+            "type": "mispronunciation",
+            "detail": "Transcript drift (WER 0.5).",
+            "severity": "medium"
+          },
+          {
+            "line_id": "L8",
+            "type": "pacing",
+            "detail": "96.0 wpm is outside the 110-180 band.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "103.7 wpm is outside the 110-180 band.",
+            "200.0 wpm is outside the 110-180 band.",
+            "184.6 wpm is outside the 110-180 band.",
+            "Transcript drift (WER 0.5).",
+            "96.0 wpm is outside the 110-180 band."
+          ],
+          "flagged_line_ids": [
+            "L4",
+            "L5",
+            "L6",
+            "L8"
+          ]
+        },
+        "lufs": null,
+        "render": "frankenstein-workshop.wav",
+        "dialogue": "live-6662f63960857c56-dialogue.wav",
+        "duration_s": 48.0,
+        "timeline": [
+          {
+            "line_id": "L1",
+            "character": "Narrator",
+            "text": "Victor Frankenstein said that it was on a dreary night of November that he saw the work accomplished.",
+            "start_s": 0.0,
+            "end_s": 8.3
+          },
+          {
+            "line_id": "L2",
+            "character": "Narrator",
+            "text": "The rain beat on the panes, his candle was nearly burnt out, and the dull yellow eye of the creature opened.",
+            "start_s": 8.7,
+            "end_s": 16.5
+          },
+          {
+            "line_id": "L3",
+            "character": "Victor",
+            "text": "I had worked two years for this, and I ran from the room.",
+            "start_s": 16.9,
+            "end_s": 21.4
+          },
+          {
+            "line_id": "L4",
+            "character": "Narrator",
+            "text": "The Creature spoke first from the doorway.",
+            "start_s": 21.8,
+            "end_s": 25.85
+          },
+          {
+            "line_id": "L5",
+            "character": "Creature",
+            "text": "Why do you turn away?",
+            "start_s": 26.25,
+            "end_s": 27.75
+          },
+          {
+            "line_id": "L6",
+            "character": "Victor",
+            "text": "Because I made you, and I cannot look at you.",
+            "start_s": 28.15,
+            "end_s": 31.4
+          },
+          {
+            "line_id": "L7",
+            "character": "Creature",
+            "text": "I was benevolent. My soul glowed with love and humanity. Misery made me a fiend. Make me happy and I shall again be virtuous.",
+            "start_s": 31.8,
+            "end_s": 40.85
+          },
+          {
+            "line_id": "L8",
+            "character": "Victor",
+            "text": "Begone. I will not.",
+            "start_s": 41.25,
+            "end_s": 43.75
+          },
+          {
+            "line_id": "L9",
+            "character": "Creature",
+            "text": "Then I will be with you on your wedding night.",
+            "start_s": 44.15,
+            "end_s": 47.6
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [],
+        "regenerated_line_ids": [],
+        "sfx_matches": [
+          {
+            "after_line_id": "L1",
+            "description": "Rain intensifies against the window panes.",
+            "matched_asset": "thunder.wav",
+            "score": 0.57,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L2",
+            "description": "The candle sputters as the Creature draws its first harsh breath.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L3",
+            "description": "A chair scrapes, a door flies open, and Victor's footsteps retreat.",
+            "matched_asset": "door_slam.wav",
+            "score": 0.49,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L4",
+            "description": "The doorway creaks under the Creature's weight.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L8",
+            "description": "A heavy silence, broken by a single thunderclap.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L9",
+            "description": "Thunder rolls as rain lashes the glass and the threat echoes into silence.",
+            "matched_asset": "thunder.wav",
+            "score": 0.57,
+            "method": "lexical"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "L1",
+            "mood": "Sparse Gothic strings with a low, uneasy drone.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L2",
+            "mood": "Tension rises with faint dissonant strings as the eye opens.",
+            "matched_bed": "tension_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L7",
+            "mood": "Mournful cello underscores the Creature's grief and plea.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L9",
+            "mood": "A dark orchestral swell resolves into a sustained threatening note.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Narrator",
+            "lines": 3,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Victor",
+            "lines": 3,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Creature",
+            "lines": 3,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [],
+        "producer": {
+          "decision": "regenerate",
+          "confidence": "high",
+          "reasoning": "I am overruling the blanket hold in favor of targeted regeneration. L8 must be regenerated because its WER of 0.5 indicates severe transcript drift, and its 96.0 wpm delivery is also slow on the highest-tension beat. L5 should be regenerated because 200.0 wpm is substantially above the band and may undermine a high-stakes sad turn. L4 is only modestly slow, with no transcript drift and prosody matching the directed surprise, so it does not justify regeneration. L6 is only slightly fast, has limited drift at WER 0.1, and its prosody matches the directed disgust, so it can remain.",
+          "overruled_rule": false,
+          "regenerate_line_ids": [
+            "L5",
+            "L8"
+          ],
+          "basis": "model"
+        },
+        "report_card": [],
+        "render_basis": "openai"
+      },
+      "render": "frankenstein-workshop.wav",
+      "render_fixed": "frankenstein-workshop-fixed.wav",
+      "cover": "/shares/78033ff103e10631/cover.svg",
+      "duration_s": 48.0,
+      "rewrite": {
+        "target": "Victor said: begone. I will not. The Creature answered: then I will be with you on your wedding night.",
+        "rewrite": "Victor said: Begone. I will not. The Creature withdrew into the darkness. Before its face vanished, it said: I shall be with you on your wedding night. Then the doorway stood empty.",
+        "rationale": "The delayed disappearance turns refusal into dread while withholding what the Creature intends to do on the wedding night.",
+        "source": "live"
+      }
+    },
+    "bfdf13258d3b7877544a5f9855568757ede20036abd3fac7b7e65b0492809661": {
+      "title": "Pride and Prejudice: the first proposal",
+      "text": "Mr. Darcy came into the room and said, without sitting down: in vain have I struggled. It will not do. My feelings will not be repressed. You must allow me to tell you how ardently I admire and love you. Elizabeth Bennet said that she was sensible of the honour, and that she was sorry to cause pain. Darcy said: is this all the reply I am to expect? Elizabeth said: I might ask why, with so evident a design of insulting me, you chose to tell me that you liked me against your will. Darcy said nothing for a moment. Elizabeth said: from the very beginning your manners impressed me with the fullest belief of your arrogance. Darcy took up his hat and said: you have said quite enough. I perfectly comprehend your feelings. Forgive me for having taken up your time. And the door closed, and Elizabeth sat down and cried for half an hour.",
+      "analysis": {
+        "beats": [
+          {
+            "index": 1,
+            "summary": "Darcy enters, remains standing, and abruptly confesses that he cannot repress his love.",
+            "valence": 0.35,
+            "tension": 0.72
+          },
+          {
+            "index": 2,
+            "summary": "Elizabeth answers with formal restraint, acknowledging the honor while signaling rejection.",
+            "valence": -0.2,
+            "tension": 0.82
+          },
+          {
+            "index": 3,
+            "summary": "Darcy presses her for a clearer answer, exposing his shock and wounded expectation.",
+            "valence": -0.4,
+            "tension": 0.88
+          },
+          {
+            "index": 4,
+            "summary": "Elizabeth accuses Darcy of framing his affection as an insult and of loving her against his will.",
+            "valence": -0.72,
+            "tension": 0.96
+          },
+          {
+            "index": 5,
+            "summary": "Elizabeth names his arrogance as the foundation of her dislike.",
+            "valence": -0.82,
+            "tension": 0.98
+          },
+          {
+            "index": 6,
+            "summary": "Darcy withdraws with controlled anger, takes his hat, and leaves.",
+            "valence": -0.88,
+            "tension": 0.78
+          },
+          {
+            "index": 7,
+            "summary": "Alone after the confrontation, Elizabeth cries for half an hour.",
+            "valence": -0.9,
+            "tension": 0.38
+          }
+        ],
+        "cliffhanger": {
+          "band": "Strong",
+          "strength_0_100": 84,
+          "rationale": "Relative to a routine scene ending, this is a strong relationship cliffhanger because the long suppressed confession becomes an apparent rupture rather than a resolution. Darcy leaves without rebutting Elizabeth's accusations, while her prolonged crying suggests emotional consequences she has not yet understood or articulated. The immediate action closes, but the listener is left wanting Darcy's response and the fallout from the rejected proposal.",
+          "citations": [
+            "My feelings will not be repressed.",
+            "you chose to tell me that you liked me against your will",
+            "you have said quite enough. I perfectly comprehend your feelings.",
+            "Elizabeth sat down and cried for half an hour."
+          ]
+        },
+        "confusion_hotspots": [
+          {
+            "location": "Darcy's opening confession",
+            "issue": "The confession refers to an internal struggle, but the excerpt does not specify what obstacles made him resist loving Elizabeth. A listener encountering this scene alone may miss the class and family prejudice behind his wording.",
+            "severity": "medium"
+          },
+          {
+            "location": "Elizabeth's accusation that Darcy designed to insult her",
+            "issue": "Her anger is emotionally clear, but the exact insulting elements are compressed. The listener must infer them from the phrase about liking her against his will.",
+            "severity": "low"
+          },
+          {
+            "location": "Elizabeth's broader rejection",
+            "issue": "The excerpt centers on Darcy's arrogance but omits other major grievances that could make her refusal feel more fully motivated. Without prior context, her response may seem disproportionately severe.",
+            "severity": "medium"
+          },
+          {
+            "location": "Final crying beat",
+            "issue": "The tears are vivid, but their emotional cause remains broad. They could reflect anger, shock, humiliation, grief, or conflicted attraction.",
+            "severity": "low"
+          }
+        ],
+        "fix_suggestions": [
+          {
+            "target": "Darcy's opening confession",
+            "suggestion": "Add one brief phrase clarifying that family position, social standing, or Elizabeth's connections formed the struggle he mentions. Keep it in Darcy's proud voice so the clarification also sharpens the insult."
+          },
+          {
+            "target": "Elizabeth's rejection",
+            "suggestion": "Include one concrete grievance beyond arrogance, such as harm done to someone she cares about. This would give the refusal more weight and create a stronger question about whether her information is accurate."
+          },
+          {
+            "target": "Darcy's silent pause",
+            "suggestion": "Give the pause a small audible action, such as a breath, a step, or the tightening of his grip on his hat. This will help an audio listener register the emotional turn."
+          },
+          {
+            "target": "Darcy's exit",
+            "suggestion": "Let his final control crack slightly through cadence or one restrained physical detail. The scene benefits if his pain is audible without softening his pride."
+          },
+          {
+            "target": "Elizabeth's final reaction",
+            "suggestion": "Name the competing feelings behind the tears in one sentence, while preserving uncertainty about which feeling dominates. This would make the ending more emotionally specific without resolving the conflict."
+          }
+        ],
+        "arc_name": "Tragedy",
+        "hook_score_0_100": 88,
+        "consistency": {
+          "arc": "Tragedy",
+          "fit": 0.94,
+          "stability": 1.0,
+          "samples": 20,
+          "band": 0.15
+        },
+        "foreshadowing": [
+          {
+            "setup": "Darcy came into the room and said, without sitting down: in vain have I struggled.",
+            "payoff": "Darcy took up his hat and said: you have said quite enough.",
+            "status": "paid_off"
+          },
+          {
+            "setup": "Darcy came into the room and said, without sitting down: in vain have I struggled.",
+            "payoff": null,
+            "status": "open"
+          },
+          {
+            "setup": "Darcy came into the room and said, without sitting down: in vain have I struggled.",
+            "payoff": null,
+            "status": "open"
+          }
+        ],
+        "audience": {
+          "reactions": [
+            {
+              "persona": "Romance listener",
+              "engagement": "high",
+              "confusion_points": [
+                "Why Darcy expected acceptance after describing his love as a struggle",
+                "What Elizabeth's tears mean after such a firm refusal"
+              ],
+              "reaction": "The confession delivers intense romantic tension, but its prideful framing turns anticipated intimacy into emotional collision."
+            },
+            {
+              "persona": "Context light listener",
+              "engagement": "high",
+              "confusion_points": [
+                "What specific history supports Elizabeth's hostility",
+                "What social barriers Darcy has been struggling against"
+              ],
+              "reaction": "The central conflict is easy to follow, though the full moral basis of the rejection depends on information outside the excerpt."
+            },
+            {
+              "persona": "Dialogue focused audio listener",
+              "engagement": "high",
+              "confusion_points": [
+                "The repeated dialogue tags may flatten shifts in tone",
+                "Darcy's silent pause has no audible physical cue"
+              ],
+              "reaction": "The escalating exchange is gripping and clean, but performance cues could make the emotional reversals land more sharply."
+            }
+          ],
+          "disagreement": "A romance focused listener may interpret Elizabeth's tears as evidence of hidden love, while a context focused listener may read them as shock, anger, or emotional exhaustion. The excerpt deliberately does not settle that question.",
+          "note": "The scene gains force from rapid escalation and mutual wounded pride. Its main limitation as a standalone audio segment is that several motivations rely on earlier context."
+        },
+        "plan": {
+          "steps": [
+            {
+              "routine": "story_analysis",
+              "depth": "full",
+              "why": "Map Darcy's proposal, Elizabeth's rejection, the escalation into accusation, Darcy's controlled exit, and Elizabeth's emotional collapse. Clarify transitions between narration, reported speech, and direct dialogue."
+            },
+            {
+              "routine": "audience_panel",
+              "depth": "skip",
+              "why": "The conflict is intense but dramatically clear. With a standard budget, the expensive persona panel adds less value than performance and continuity checks."
+            },
+            {
+              "routine": "casting",
+              "depth": "full",
+              "why": "This dialogue driven scene needs clearly locked voices for Darcy, Elizabeth, and the narrator. Darcy should contrast restrained pride with wounded feeling, while Elizabeth needs composure that sharpens into anger."
+            },
+            {
+              "routine": "performance_direction",
+              "depth": "full",
+              "why": "Direct every line for emotional progression and delivery. Darcy moves from urgent vulnerability to disbelief and cold restraint. Elizabeth moves from formal refusal to indignation, then releases the strain after he leaves."
+            },
+            {
+              "routine": "sfx_spotting",
+              "depth": "light",
+              "why": "No music cue is present, so music analysis is unnecessary. Spot only restrained room ambience, Darcy handling his hat, the door closing, and silence around the most tense pauses."
+            },
+            {
+              "routine": "transcript_audit",
+              "depth": "full",
+              "why": "Verify every word and proper noun, especially Darcy and Elizabeth Bennet, while preserving the proposal's phrasing and all dialogue attributions."
+            },
+            {
+              "routine": "voice_audit",
+              "depth": "full",
+              "why": "Confirm that Darcy, Elizabeth, and the narrator retain their locked voices across direct speech, reported speech, pauses, and the closing narration."
+            },
+            {
+              "routine": "emotion_audit",
+              "depth": "full",
+              "why": "Review every line on two independent paths because the scene depends on precise shifts in pride, humiliation, anger, restraint, and grief."
+            },
+            {
+              "routine": "pacing_audit",
+              "depth": "full",
+              "why": "Measure timeline pacing to protect Darcy's opening urgency, the charged pause after Elizabeth's challenge, the clipped exit, and the slower emotional aftermath."
+            }
+          ],
+          "rationale": "Prioritize story clarity, distinct casting, and detailed emotional direction because the chapter is dominated by a two character confrontation. Use only light sound spotting since there is no music cue, then spend the remaining standard budget on transcript, voice, emotion, and pacing quality control."
+        }
+      },
+      "script": {
+        "characters": [
+          {
+            "name": "Narrator",
+            "voice_id": "ballad",
+            "casting_rationale": "A soft, wistful storyteller voice suits the restrained tension and final heartbreak."
+          },
+          {
+            "name": "Darcy",
+            "voice_id": "onyx",
+            "casting_rationale": "A deep, authoritative voice conveys pride, intensity, and wounded dignity."
+          },
+          {
+            "name": "Elizabeth",
+            "voice_id": "coral",
+            "casting_rationale": "A bright, expressive voice captures her intelligence, indignation, and emotional resolve."
+          }
+        ],
+        "lines": [
+          {
+            "id": "L1",
+            "character": "Narrator",
+            "text": "Mr. Darcy came into the room and remained standing.",
+            "emotion": "neutral",
+            "delivery": "Measured and observant, with tension beneath the formality.",
+            "audio_tags": [
+              "quiet room tone",
+              "measured footsteps",
+              "clothing rustle"
+            ]
+          },
+          {
+            "id": "L2",
+            "character": "Darcy",
+            "text": "In vain have I struggled. It will not do. My feelings will not be repressed. You must allow me to tell you how ardently I admire and love you.",
+            "emotion": "fear",
+            "delivery": "Begin tightly controlled, then gather force into an urgent, breathless confession.",
+            "audio_tags": [
+              "restrained breath",
+              "brief pause between declarations"
+            ]
+          },
+          {
+            "id": "L3",
+            "character": "Elizabeth",
+            "text": "I am sensible of the honour of your declaration, but I am sorry to cause you pain.",
+            "emotion": "sad",
+            "delivery": "Formal and composed, with discomfort and quiet finality.",
+            "audio_tags": [
+              "steadying breath",
+              "soft room tone"
+            ]
+          },
+          {
+            "id": "L4",
+            "character": "Darcy",
+            "text": "Is this all the reply I am to expect?",
+            "emotion": "surprise",
+            "delivery": "Stunned and clipped, as if pride barely contains the hurt.",
+            "audio_tags": [
+              "sharp inhale",
+              "tense pause"
+            ]
+          },
+          {
+            "id": "L5",
+            "character": "Elizabeth",
+            "text": "I might ask why, with so evident a design of insulting me, you chose to tell me that you liked me against your will.",
+            "emotion": "angry",
+            "delivery": "Controlled at first, then increasingly pointed and fearless.",
+            "audio_tags": [
+              "firm emphasis",
+              "rising intensity"
+            ]
+          },
+          {
+            "id": "L6",
+            "character": "Narrator",
+            "text": "Darcy said nothing for a moment.",
+            "emotion": "neutral",
+            "delivery": "Slowly, allowing the silence to become painfully conspicuous.",
+            "audio_tags": [
+              "long silence",
+              "faint clock tick"
+            ]
+          },
+          {
+            "id": "L7",
+            "character": "Elizabeth",
+            "text": "From the very beginning, your manners impressed me with the fullest belief of your arrogance.",
+            "emotion": "angry",
+            "delivery": "Cold, precise, and unwavering, striking each accusation cleanly.",
+            "audio_tags": [
+              "measured cadence",
+              "hard emphasis on arrogance"
+            ]
+          },
+          {
+            "id": "L8",
+            "character": "Narrator",
+            "text": "Darcy took up his hat.",
+            "emotion": "sad",
+            "delivery": "Quiet and restrained, marking the collapse of his hopes.",
+            "audio_tags": [
+              "hat lifted",
+              "fabric movement"
+            ]
+          },
+          {
+            "id": "L9",
+            "character": "Darcy",
+            "text": "You have said quite enough. I perfectly comprehend your feelings. Forgive me for having taken up your time.",
+            "emotion": "sad",
+            "delivery": "Rigidly courteous, low and wounded, with a final effort at self command.",
+            "audio_tags": [
+              "controlled breath",
+              "formal cadence",
+              "footsteps turning away"
+            ]
+          },
+          {
+            "id": "L10",
+            "character": "Narrator",
+            "text": "The door closed behind him.",
+            "emotion": "neutral",
+            "delivery": "Brief and stark, followed by an empty pause.",
+            "audio_tags": [
+              "door closes firmly",
+              "lingering silence"
+            ]
+          },
+          {
+            "id": "L11",
+            "character": "Narrator",
+            "text": "Elizabeth sat down and cried for half an hour.",
+            "emotion": "sad",
+            "delivery": "Tender and subdued, letting the released emotion settle into exhaustion.",
+            "audio_tags": [
+              "chair creak",
+              "stifled sob",
+              "quiet weeping"
+            ]
+          }
+        ],
+        "sfx_cues": [
+          {
+            "after_line_id": "L1",
+            "description": "Footsteps stop abruptly in the quiet drawing room."
+          },
+          {
+            "after_line_id": "L8",
+            "description": "A hat is lifted from the table with a small rustle of fabric."
+          },
+          {
+            "after_line_id": "L9",
+            "description": "Darcy crosses the room with quick, controlled footsteps."
+          },
+          {
+            "after_line_id": "L10",
+            "description": "The door shuts firmly, leaving a long and hollow silence."
+          },
+          {
+            "after_line_id": "L11",
+            "description": "A chair creaks, followed by subdued weeping that gradually softens."
+          }
+        ],
+        "music_cues": [
+          {
+            "at_line_id": "L1",
+            "mood": "Low, restrained strings establish romantic tension and unease."
+          },
+          {
+            "at_line_id": "L6",
+            "mood": "Music thins to a single suspended note beneath the silence."
+          },
+          {
+            "at_line_id": "L10",
+            "mood": "A dark, wounded chord follows the closing door."
+          },
+          {
+            "at_line_id": "L11",
+            "mood": "Soft, sorrowful piano enters and fades slowly."
+          }
+        ]
+      },
+      "qc": {
+        "line_checks": [
+          {
+            "line_id": "L1",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 114.9,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L2",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "fear",
+            "detected_emotion": "fear",
+            "ser_emotion": "fear",
+            "audiollm_emotion": "happy",
+            "emotion_agreement": true,
+            "wpm": 167.3,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L3",
+            "transcript_match": true,
+            "wer": 0.059,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 158.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L4",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "surprise",
+            "detected_emotion": "surprise",
+            "ser_emotion": "surprise",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 163.6,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L5",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "angry",
+            "detected_emotion": "angry",
+            "ser_emotion": "angry",
+            "audiollm_emotion": "angry",
+            "emotion_agreement": true,
+            "wpm": 181.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L6",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 120.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L7",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "angry",
+            "detected_emotion": "angry",
+            "ser_emotion": "angry",
+            "audiollm_emotion": "angry",
+            "emotion_agreement": true,
+            "wpm": 144.0,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L8",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 73.2,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L9",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 147.9,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L10",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "neutral",
+            "detected_emotion": "neutral",
+            "ser_emotion": "neutral",
+            "audiollm_emotion": "neutral",
+            "emotion_agreement": true,
+            "wpm": 93.7,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          },
+          {
+            "line_id": "L11",
+            "transcript_match": true,
+            "wer": 0.0,
+            "proper_noun_cer": null,
+            "directed_emotion": "sad",
+            "detected_emotion": "sad",
+            "ser_emotion": "sad",
+            "audiollm_emotion": "sad",
+            "emotion_agreement": true,
+            "wpm": 142.1,
+            "ser_basis": null,
+            "audiollm_basis": null,
+            "arousal": null
+          }
+        ],
+        "flags": [
+          {
+            "line_id": "L5",
+            "type": "pacing",
+            "detail": "181.1 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L8",
+            "type": "pacing",
+            "detail": "73.2 wpm is outside the 110-180 band.",
+            "severity": "low"
+          },
+          {
+            "line_id": "L10",
+            "type": "pacing",
+            "detail": "93.7 wpm is outside the 110-180 band.",
+            "severity": "low"
+          }
+        ],
+        "summary": {
+          "verdict": "hold",
+          "reasons": [
+            "181.1 wpm is outside the 110-180 band.",
+            "73.2 wpm is outside the 110-180 band.",
+            "93.7 wpm is outside the 110-180 band."
+          ],
+          "flagged_line_ids": [
+            "L10",
+            "L5",
+            "L8"
+          ]
+        },
+        "lufs": null,
+        "render": "pride-prejudice-proposal.wav",
+        "dialogue": "live-3f67e2020727ece8-dialogue.wav",
+        "duration_s": 64.85,
+        "timeline": [
+          {
+            "line_id": "L1",
+            "character": "Narrator",
+            "text": "Mr. Darcy came into the room and remained standing.",
+            "start_s": 0.0,
+            "end_s": 4.7
+          },
+          {
+            "line_id": "L2",
+            "character": "Darcy",
+            "text": "In vain have I struggled. It will not do. My feelings will not be repressed. You must allow me to tell you how ardently I admire and love you.",
+            "start_s": 5.1,
+            "end_s": 15.5
+          },
+          {
+            "line_id": "L3",
+            "character": "Elizabeth",
+            "text": "I am sensible of the honour of your declaration, but I am sorry to cause you pain.",
+            "start_s": 15.9,
+            "end_s": 22.35
+          },
+          {
+            "line_id": "L4",
+            "character": "Darcy",
+            "text": "Is this all the reply I am to expect?",
+            "start_s": 22.75,
+            "end_s": 26.05
+          },
+          {
+            "line_id": "L5",
+            "character": "Elizabeth",
+            "text": "I might ask why, with so evident a design of insulting me, you chose to tell me that you liked me against your will.",
+            "start_s": 26.45,
+            "end_s": 34.4
+          },
+          {
+            "line_id": "L6",
+            "character": "Narrator",
+            "text": "Darcy said nothing for a moment.",
+            "start_s": 34.8,
+            "end_s": 37.8
+          },
+          {
+            "line_id": "L7",
+            "character": "Elizabeth",
+            "text": "From the very beginning, your manners impressed me with the fullest belief of your arrogance.",
+            "start_s": 38.2,
+            "end_s": 44.45
+          },
+          {
+            "line_id": "L8",
+            "character": "Narrator",
+            "text": "Darcy took up his hat.",
+            "start_s": 44.85,
+            "end_s": 48.95
+          },
+          {
+            "line_id": "L9",
+            "character": "Darcy",
+            "text": "You have said quite enough. I perfectly comprehend your feelings. Forgive me for having taken up your time.",
+            "start_s": 49.35,
+            "end_s": 56.65
+          },
+          {
+            "line_id": "L10",
+            "character": "Narrator",
+            "text": "The door closed behind him.",
+            "start_s": 57.05,
+            "end_s": 60.25
+          },
+          {
+            "line_id": "L11",
+            "character": "Narrator",
+            "text": "Elizabeth sat down and cried for half an hour.",
+            "start_s": 60.65,
+            "end_s": 64.45
+          }
+        ],
+        "ab_demo": null,
+        "voice_distinctiveness": [],
+        "regenerated_line_ids": [],
+        "sfx_matches": [
+          {
+            "after_line_id": "L1",
+            "description": "Footsteps stop abruptly in the quiet drawing room.",
+            "matched_asset": "footsteps.wav",
+            "score": 0.53,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L8",
+            "description": "A hat is lifted from the table with a small rustle of fabric.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L9",
+            "description": "Darcy crosses the room with quick, controlled footsteps.",
+            "matched_asset": "footsteps.wav",
+            "score": 0.53,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L10",
+            "description": "The door shuts firmly, leaving a long and hollow silence.",
+            "matched_asset": "door_slam.wav",
+            "score": 0.5,
+            "method": "lexical"
+          },
+          {
+            "after_line_id": "L11",
+            "description": "A chair creaks, followed by subdued weeping that gradually softens.",
+            "matched_asset": null,
+            "score": 0.0,
+            "method": "lexical"
+          }
+        ],
+        "music_matches": [
+          {
+            "at_line_id": "L1",
+            "mood": "Low, restrained strings establish romantic tension and unease.",
+            "matched_bed": "tension_bed.wav",
+            "score": 1.0,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L6",
+            "mood": "Music thins to a single suspended note beneath the silence.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L10",
+            "mood": "A dark, wounded chord follows the closing door.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          },
+          {
+            "at_line_id": "L11",
+            "mood": "Soft, sorrowful piano enters and fades slowly.",
+            "matched_bed": "ambient_bed.wav",
+            "score": 0.3,
+            "method": "lexical"
+          }
+        ],
+        "voice_consistency": [
+          {
+            "character": "Narrator",
+            "lines": 5,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Darcy",
+            "lines": 3,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          },
+          {
+            "character": "Elizabeth",
+            "lines": 3,
+            "single_voice": true,
+            "cosine": null,
+            "consistent": true
+          }
+        ],
+        "pronunciation": [],
+        "producer": {
+          "decision": "regenerate",
+          "confidence": "medium",
+          "reasoning": "I am overruling the blanket hold and narrowing the action to L8 and L10. L5 is only 1.1 wpm above the target band, has zero WER, and both emotion readings match the directed angry performance, so the small pace variance is not enough to justify rework. L8 is substantially slow at 73.2 wpm on the highest tension beat, and the audio LLM reads neutral rather than sad, making it the clearest regeneration candidate. L10 is also materially slow at 93.7 wpm on a high stakes beat, so it should be regenerated despite matching the directed neutral emotion. Release should remain blocked until those two lines are replaced and checked.",
+          "overruled_rule": false,
+          "regenerate_line_ids": [
+            "L8",
+            "L10"
+          ],
+          "basis": "model"
+        },
+        "report_card": [],
+        "render_basis": "openai"
+      },
+      "render": "pride-prejudice-proposal.wav",
+      "render_fixed": "pride-prejudice-proposal-fixed.wav",
+      "cover": "/shares/bfdf13258d3b7877/cover.svg",
+      "duration_s": 64.85,
+      "rewrite": {
+        "target": "And the door closed, and Elizabeth sat down and cried for half an hour.",
+        "rewrite": "And the door closed. Elizabeth sank into a chair, trembling with anger; but before her tears could fall, she saw upon the table a letter directed to herself in Mr. Darcy's hand.",
+        "rationale": "The new beat interrupts Elizabeth's release with an unexplained letter, turning emotional aftermath into an urgent unanswered question.",
+        "source": "live"
+      }
     }
   }
 }
