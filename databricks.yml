@@ -46,6 +46,12 @@ resources:
             scope: studiocast
             key: auth_dev_secret
             permission: READ
+        - name: openai_api_key
+          description: Enables the live run mode on the hosted API; demo stays the default
+          secret:
+            scope: studiocast
+            key: openai_api_key
+            permission: READ
 
   jobs:
     studiocast_ingest_qc:
