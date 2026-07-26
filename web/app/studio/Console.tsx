@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cliffhangerBands, consoleStages } from "@/content/copy";
 import {
+  API_BASE,
   lockedVoices,
   publishScene,
   rewriteBeat,
@@ -936,6 +937,7 @@ function QCResult({
   }
 
   const [shareId, setShareId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [pubBusy, setPubBusy] = useState(false);
   const [pubErr, setPubErr] = useState<string | null>(null);
 
@@ -1039,31 +1041,68 @@ function QCResult({
       {report.ab_demo && <ABMoment report={report} />}
       <Stage3Signals report={report} />
 
-      {!hold && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-5">
+      <div className="flex flex-col gap-3 border-t border-border pt-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <Button
             onClick={publish}
             disabled={pubBusy}
+            variant={hold ? "outline" : "default"}
             size="lg"
             className="h-9 rounded-full px-4"
           >
-            {pubBusy ? "Publishing…" : "Publish and get a share link"}
+            {pubBusy
+              ? "Publishing…"
+              : hold
+                ? "Publish anyway, hold and all"
+                : "Publish and get a share link"}
           </Button>
-          {shareId && (
-            <a
-              href={`/scene/${shareId}`}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-sm font-mono text-[11px] tracking-[0.03em] text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-            >
-              /scene/{shareId} &rarr;
-            </a>
+          {hold && (
+            <span className={NOTE}>
+              The verdict travels with the scene, so a listener sees the hold too.
+            </span>
           )}
-          {pubErr && (
-            <span className="font-mono text-[11px] text-destructive">{pubErr}</span>
-          )}
+          {pubErr && <span className="font-mono text-[11px] text-destructive">{pubErr}</span>}
         </div>
-      )}
+
+        {shareId && (
+          <div className="flex flex-col gap-3 rounded-xl border border-border p-3.5 sm:flex-row sm:items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`${API_BASE}/shares/${shareId}/cover.svg`}
+              alt="Generated cover for this scene"
+              className="w-full shrink-0 rounded-lg ring-1 ring-border sm:w-56"
+            />
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className={EYEBROW}>published</span>
+              <a
+                href={`/scene/${shareId}`}
+                target="_blank"
+                rel="noreferrer"
+                className="truncate rounded-sm font-mono text-[11px] tracking-[0.03em] underline underline-offset-4"
+              >
+                /scene/{shareId} &rarr;
+              </a>
+              <span className="flex flex-wrap gap-2">
+                <Button
+                  onClick={() =>
+                    navigator.clipboard
+                      .writeText(`${window.location.origin}/scene/${shareId}`)
+                      .then(() => setCopied(true))
+                  }
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-full px-3"
+                >
+                  {copied ? "Link copied" : "Copy link"}
+                </Button>
+                <Button asChild variant="outline" size="sm" className="h-8 rounded-full px-3">
+                  <a href={`${API_BASE}/export/${shareId}`}>Download the mp3</a>
+                </Button>
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
