@@ -21,10 +21,8 @@ import {
   type DemoScene as DemoSceneT,
   getJob,
   streamJob,
-  type Mode,
   type StageName,
 } from "@/lib/api";
-import { useMode, type ModeState } from "@/lib/useMode";
 import type {
   ForeshadowPair,
   PerformanceScript,
@@ -287,7 +285,6 @@ export default function Studio() {
     status: [analyze.status, direct.status, qc.status][i],
   }));
 
-  const modeState = useMode();
 
   return (
     <AppShell wide>
@@ -312,7 +309,6 @@ export default function Studio() {
           </ol>
 
           <div className="ml-auto flex items-center gap-2.5">
-            <ModeSwitch {...modeState} disabled={busy} />
             <span className="hidden font-mono text-[10px] uppercase tracking-[0.13em] text-muted-foreground lg:inline">
               {busy ? "pipeline running" : "ready"}
             </span>
@@ -600,46 +596,6 @@ function StagePanel<T>({
 
       {children && <div className="px-5 py-5 text-sm sm:px-7">{children}</div>}
     </section>
-  );
-}
-
-const MODES: { id: Mode; label: string }[] = [
-  { id: "demo", label: "demo" },
-  { id: "live", label: "live" },
-];
-
-function ModeSwitch({
-  mode,
-  reason,
-  busy,
-  setMode,
-  disabled,
-}: ModeState & { disabled: boolean }) {
-  if (!mode) return null;
-  return (
-    <div
-      role="group"
-      aria-label="run mode"
-      title={reason}
-      className="flex items-center rounded-4xl border border-border p-0.5"
-    >
-      {MODES.map((m) => (
-        <button
-          key={m.id}
-          type="button"
-          onClick={() => setMode(m.id)}
-          disabled={busy || disabled}
-          aria-pressed={mode === m.id}
-          className={`cursor-pointer rounded-4xl px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.13em] transition-colors disabled:cursor-not-allowed ${
-            mode === m.id
-              ? "bg-foreground text-background"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {m.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
