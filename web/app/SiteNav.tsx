@@ -3,6 +3,7 @@
 import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ModeToggle from "@/components/ModeToggle";
 import WorkspaceMark from "@/components/WorkspaceMark";
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +30,7 @@ export default function SiteNav() {
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <ModeToggle />
           <div className="-mb-3.5 flex items-center gap-1 sm:gap-2">
             {LINKS.map((link) => (
               <Tab key={link.href} href={link.href} active={isActive(link.href)}>

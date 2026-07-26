@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { getMode, setRunMode, type Mode } from "./api";
+import { MODE_EVENT } from "./source";
 
 export interface ModeState {
   mode: Mode | null;
@@ -42,6 +43,7 @@ export function useMode(): ModeState {
           setLocal(d.mode);
           setReason(d.reason);
           setLiveAvailable(d.live_available);
+          window.dispatchEvent(new CustomEvent(MODE_EVENT, { detail: d.mode }));
         })
         .catch(() => undefined)
         .finally(() => setBusy(false));

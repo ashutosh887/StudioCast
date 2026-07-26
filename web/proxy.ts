@@ -1,10 +1,15 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 const isStudioSurface = createRouteMatcher(["/dashboard(.*)"]);
 
 export default clerkMiddleware(async (auth, req) => {
-  if (!isStudioSurface(req)) return;
   const { userId, redirectToSignIn } = await auth();
+  if (req.nextUrl.pathname === "/") {
+    if (userId) return NextResponse.redirect(new URL("/studio", req.url));
+    return;
+  }
+  if (!isStudioSurface(req)) return;
   if (!userId) return redirectToSignIn({ returnBackUrl: req.url });
 });
 
