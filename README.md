@@ -55,7 +55,7 @@ seam that fails says so instead of quietly serving a draft. Nothing in the demo 
 and the header carries the mode it is running in.
 
 ```bash
-cd api && uv run pytest                         # 80 tests
+cd api && uv run pytest                         # 82 tests
 cd api && uv run python scripts/preflight.py    # the pre-demo gate
 cd web && pnpm lint && pnpm build
 ```
@@ -170,7 +170,11 @@ hook are shown as **relative bands with rationale and citations**, never as vali
 | Route | What it is | Auth |
 |---|---|---|
 | `/` | Landing | public |
-| `/studio` | The three-stage pipeline, the demo path | public |
+| `/studio` | Source picker: a ready chapter, an upload or a paste | public |
+| `/studio/run` | The three-stage console, the demo path | public |
+| `/series`, `/series/[id]` | Chapter library and workspace, behind `SERIES_LIBRARY` | public |
+| `/audience` | What the listener panel is, read off the running build | public |
+| `/report-card` | What the five chapter rows measure, read off the running build | public |
 | `/scene/[id]` | Share page: listener player, mood cover, OG audio card | public |
 | `/explore` | Feed of published scenes | public |
 | `/dashboard` | Creator home, plus scenes, pipelines, quality and settings | signed in |

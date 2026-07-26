@@ -155,6 +155,18 @@ embedding weights that are not installed, and it says exactly that rather than r
 basis suffix is printed only when both emotion paths recorded one, so a cached fixture that asserts no
 basis is never labelled dual-path.
 
+### Feature pages read the build, not a copy of it
+
+`/audience` and `/report-card` are public explainer pages behind the two landing cards that used to
+point back at the console. Both are server-rendered from `GET /features`, which returns the persona
+roster out of `audience.PERSONAS`, the category and status vocabularies out of `reportcard.CATEGORIES`
+and `reportcard.STATUSES`, and the loudness target and pacing band out of the same constants Stage 3
+measures against. Prose lives in `web/content/copy.ts`; every name, count and number on those pages
+comes over the wire. That split exists because the landing panel once hand-copied the hero fixture and
+drifted from it, and a page describing a flag-gated feature is exactly where that happens again. The
+pages also render the flag and the run mode as the running build reports them, so a reader is told when
+the panel is live-only rather than being shown a feature the demo path never runs.
+
 ### The series library
 
 Behind `SERIES_LIBRARY`, a booth surface rather than part of the three-beat run. `series` and

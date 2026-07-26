@@ -24,7 +24,7 @@ in the repo.** Live identifiers and ops state live in `localdocs/INFRA.md`, whic
 ## Commands
 
 ```bash
-cd api && uv run pytest                        # 80 tests
+cd api && uv run pytest                        # 82 tests
 cd api && uv run python scripts/preflight.py   # the gate — run before any rehearsal or commit
 cd api && uv run uvicorn main:app --reload --port 8000
 cd web && pnpm lint && pnpm build
