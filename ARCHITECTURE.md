@@ -137,6 +137,20 @@ embedding weights that are not installed, and it says exactly that rather than r
 basis suffix is printed only when both emotion paths recorded one, so a cached fixture that asserts no
 basis is never labelled dual-path.
 
+### The series library
+
+Behind `SERIES_LIBRARY`, a booth surface rather than part of the three-beat run. `series` and
+`chapters` live in all three operational backends with the same columns, so switching `DB_BACKEND`
+cannot change a response. `series.py` is the only module that writes them and it runs no stage.
+
+Chapters arrive by paste or by uploading `.txt` / `.md` (10 files a time, 50k characters each, and a
+rejection says which file and why). The editor autosaves on a debounce, so leaving and returning
+loses nothing. A partial autosave sends only the fields it changed: `ChapterUpsert` defaults them to
+null rather than to the empty string, because defaulting `title` to `""` silently wiped titles.
+
+The per-character continuity column stays empty in this build. Cross-chapter drift needs voice
+embedding weights that are not installed, and an empty column is the honest reading.
+
 ### The Producer
 
 Stage 3's rule is mechanical: any flag means hold. That is correct and insufficient, because it cannot

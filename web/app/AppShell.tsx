@@ -13,6 +13,7 @@ const GROUPS = [
     label: "workspace",
     items: [
       { href: "/studio", label: "Console" },
+      { href: "/series", label: "Series" },
     ],
   },
   {

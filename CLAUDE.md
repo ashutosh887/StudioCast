@@ -54,6 +54,7 @@ leaves its field empty, and the UI renders nothing rather than an empty panel.
 | `QC_REPORT_CARD` | The five-row chapter report card above the Producer verdict in Beat 3. |
 | `AUDIENCE_PANEL` | Listener personas react in parallel, disagreements surfaced. |
 | `PRODUCER_ORCHESTRATOR` | Up-front Producer planning call that selects among fixed routines. |
+| `SERIES_LIBRARY` | `/series` and `/series/[id]`, the chapter library with upload and autosave. Off returns 404 from every series route. |
 
 ## Documentation is the primary memory
 
