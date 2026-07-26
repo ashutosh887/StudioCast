@@ -22,6 +22,12 @@ import {
   streamJob,
   type StageName,
 } from "@/lib/api";
+import {
+  CHAPTER_ACCEPT,
+  CHAPTER_ACCEPT_LABEL,
+  ChapterFileError,
+  readChapterFile,
+} from "@/lib/chapterfile";
 import { MODE_EVENT, readSource, writeSource } from "@/lib/source";
 import type {
   ForeshadowPair,
@@ -94,7 +100,6 @@ function formatEvent(type: string, p: Record<string, unknown>): string | null {
 }
 
 const MAX_FEED = 200;
-const MAX_CHAPTER_BYTES = 200_000;
 
 function useStage<T>(stage: StageName) {
   const [state, setState] = useState<StageState<T>>(initial<T>());
@@ -283,19 +288,20 @@ export default function Console() {
   const take = async (file: File | undefined | null) => {
     setDropError(null);
     if (!file) return;
-    if (file.size > MAX_CHAPTER_BYTES) {
-      setDropError("that file is larger than 200 KB");
+    let chapter: { text: string; title: string };
+    try {
+      chapter = await readChapterFile(file);
+    } catch (err) {
+      setDropError(
+        err instanceof ChapterFileError
+          ? err.message
+          : `${file.name} could not be read as a chapter.`,
+      );
       return;
     }
-    if (!/\.(txt|md|markdown)$/i.test(file.name) && !file.type.startsWith("text/")) {
-      setDropError("upload a .txt or .md chapter");
-      return;
-    }
-    const body = (await file.text()).slice(0, 50000);
-    const name = file.name.replace(/\.[^.]+$/, "");
-    setText(body);
-    setLabel(name);
-    writeSource(body, name);
+    setText(chapter.text);
+    setLabel(chapter.title);
+    writeSource(chapter.text, chapter.title);
     clearAll();
   };
 
@@ -387,7 +393,7 @@ export default function Console() {
               onChange={(e) => setText(e.target.value)}
               rows={12}
               aria-label="Chapter text to analyze, direct, and quality-check"
-              placeholder="Paste a chapter, drop a .txt or .md file, or dictate it."
+              placeholder={`Paste a chapter, drop ${CHAPTER_ACCEPT_LABEL}, or dictate it.`}
               maxLength={50000}
               className="min-h-[13rem] w-full resize-y bg-transparent p-3.5 text-[0.875rem] leading-relaxed outline-none"
             />
@@ -467,7 +473,7 @@ function UploadButton({ onFile }: { onFile: (file: File | null) => void }) {
       <input
         ref={input}
         type="file"
-        accept=".txt,.md,.markdown,text/plain,text/markdown"
+        accept={CHAPTER_ACCEPT}
         onChange={(e) => onFile(e.target.files?.[0] ?? null)}
         className="hidden"
       />

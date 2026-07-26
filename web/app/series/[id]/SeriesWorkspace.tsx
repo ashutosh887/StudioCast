@@ -4,12 +4,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { saveChapter } from "@/lib/api";
+import {
+  CHAPTER_ACCEPT,
+  CHAPTER_ACCEPT_LABEL,
+  ChapterFileError,
+  MAX_CHAPTER_CHARS,
+  readChapterFile,
+} from "@/lib/chapterfile";
 import type { Chapter, SeriesDetail } from "@/lib/types";
 
 const AUTOSAVE_MS = 900;
 const MAX_FILES = 10;
-const MAX_CHARS = 50_000;
-const ACCEPT = ".txt,.md";
 
 const STATUS_TONE: Record<Chapter["status"], string> = {
   draft: "text-muted-foreground",
@@ -83,16 +88,14 @@ export default function SeriesWorkspace({ detail }: { detail: SeriesDetail }) {
     }
     const rejected: string[] = [];
     for (const file of picked) {
-      if (!/\.(txt|md)$/i.test(file.name)) {
-        rejected.push(`${file.name} is not a .txt or .md file`);
-        continue;
+      try {
+        const chapter = await readChapterFile(file);
+        await persist({ title: chapter.title, source_text: chapter.text });
+      } catch (err) {
+        rejected.push(
+          err instanceof ChapterFileError ? err.message : `${file.name} could not be read`,
+        );
       }
-      const text = await file.text();
-      if (text.length > MAX_CHARS) {
-        rejected.push(`${file.name} is ${text.length} characters, over the ${MAX_CHARS} cap`);
-        continue;
-      }
-      await persist({ title: file.name.replace(/\.(txt|md)$/i, ""), source_text: text });
     }
     if (rejected.length) setNotice(rejected.join(" · "));
   };
@@ -111,7 +114,7 @@ export default function SeriesWorkspace({ detail }: { detail: SeriesDetail }) {
 
         {chapters.length === 0 ? (
           <p className="text-[0.8125rem] text-muted-foreground">
-            No chapters yet. Add one, or upload .txt or .md files below.
+            No chapters yet. Add one, or upload chapter files below.
           </p>
         ) : (
           <ol className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
@@ -153,11 +156,11 @@ export default function SeriesWorkspace({ detail }: { detail: SeriesDetail }) {
         <label className="flex cursor-pointer flex-col gap-1.5 rounded-xl border border-dashed border-border px-3.5 py-3 transition-colors hover:border-foreground/25">
           <span className="text-[0.8125rem] font-medium">Upload chapters</span>
           <span className="text-[0.75rem] leading-relaxed text-muted-foreground">
-            .txt or .md, up to {MAX_FILES} files. Each becomes one chapter, in order.
+            {CHAPTER_ACCEPT_LABEL}, up to {MAX_FILES} files. Each becomes one chapter, in order.
           </span>
           <input
             type="file"
-            accept={ACCEPT}
+            accept={CHAPTER_ACCEPT}
             multiple
             className="sr-only"
             onChange={(e) => {
@@ -195,13 +198,13 @@ export default function SeriesWorkspace({ detail }: { detail: SeriesDetail }) {
           <>
             <textarea
               value={draft}
-              onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHARS))}
+              onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHAPTER_CHARS))}
               placeholder="Paste this chapter's text."
               aria-label="Chapter text"
               className="min-h-[24rem] w-full resize-y rounded-xl border border-border bg-background p-4 font-mono text-[12px] leading-[1.7] outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <p className="text-[0.75rem] text-muted-foreground">
-              {draft.length.toLocaleString()} of {MAX_CHARS.toLocaleString()} characters. Edits save
+              {draft.length.toLocaleString()} of {MAX_CHAPTER_CHARS.toLocaleString()} characters. Edits save
               on their own, so leaving and coming back loses nothing.
             </p>
           </>
