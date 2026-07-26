@@ -7,8 +7,10 @@ env:
     value: "sqlite"
   - name: ASSETS_DIR
     value: "./assets"
+  # Off deliberately: the generated bank is synthetic, and under real speech it reads as beeps
+  # rather than atmosphere. Turn it on when the bank is real audio, not before.
   - name: DEMO_MIX
-    value: "true"
+    value: "false"
   - name: QC_REPORT_CARD
     value: "true"
   - name: AUDIENCE_PANEL

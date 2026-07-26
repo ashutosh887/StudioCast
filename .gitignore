@@ -23,6 +23,7 @@ __pycache__/
 *.wav
 !api/cache/renders/*.wav
 api/cache/renders/live-*.wav
+api/cache/renders/*-mixed.wav
 *.mp3
 *.parquet
 *.db
