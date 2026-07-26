@@ -348,15 +348,24 @@ def _cover_mood(script: dict | None) -> str:
     return "neutral"
 
 
+def _title(text: str, entry: dict | None) -> str:
+    """A ready-made chapter keeps the name it is known by; a paste is named by its opening sentence."""
+    if entry and entry.get("title"):
+        return entry["title"]
+    first = (text.strip().split(". ")[0] if text.strip() else "")[:60]
+    return first or "Untitled scene"
+
+
 async def publish(text: str, project_id: str = "demo", owner_id: str | None = None,
                   qc_job_id: str | None = None, script_job_id: str | None = None) -> dict:
     short_id = key(text)[:16]
     live_qc = _job_result(qc_job_id, "line_checks")
     live_script = _job_result(script_job_id, "lines")
+    known = lookup(text)
     if live_qc:
         scene = {
             "short_id": short_id,
-            "title": (text.strip().split(". ")[0] if text.strip() else "Untitled scene")[:60] or "Untitled scene",
+            "title": _title(text, known),
             "render": live_qc.get("render"),
             "cover": f"/shares/{short_id}/cover.svg",
             "verdict": (live_qc.get("summary") or {}).get("verdict", "hold"),
@@ -364,10 +373,10 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
             "characters": [c["name"] for c in (live_script or {}).get("characters") or []] or ["Narrator"],
             "mood": _cover_mood(live_script),
         }
-    elif entry := lookup(text):
+    elif entry := known:
         scene = {
             "short_id": short_id,
-            "title": entry.get("title", "Untitled scene"),
+            "title": _title(text, entry),
             "render": entry.get("render_fixed") or entry.get("render"),
             "cover": f"/shares/{short_id}/cover.svg",
             "verdict": "publish",
@@ -376,10 +385,9 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
             "mood": _cover_mood(entry.get("script")),
         }
     else:
-        first = (text.strip().split(". ")[0] if text.strip() else "Untitled scene")[:60]
         scene = {
             "short_id": short_id,
-            "title": first or "Untitled scene",
+            "title": _title(text, known),
             "render": None,
             "cover": f"/shares/{short_id}/cover.svg",
             "verdict": "hold",
