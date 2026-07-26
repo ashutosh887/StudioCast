@@ -111,15 +111,21 @@ catalogue the renderer actually offers, and when a directed voice is not in it t
 **discloses the substitution in the rationale** rather than silently swapping.
 
 The mix is ffmpeg: the music bed ducked under dialogue with `sidechaincompress`, SFX overlaid,
-integrated loudness measured with `loudnorm`.
+integrated loudness measured with `loudnorm`. Every pad in that graph is labelled explicitly. Left
+unlabelled, ffmpeg pairs them in chain order, which fed `sidechaincompress` the dialogue as its main
+input and the bed as its key: the dialogue got ducked by the bed and the bed was then dropped, so no
+scene ever shipped with atmosphere under it while the mix reported success.
+
+Emotion and pitch are read off the dialogue before the mix, not after, so a bed can never colour a
+measurement. `QCReport.dialogue` carries the dry filename; `render` is what plays.
 
 The bank those cues resolve to is generated, not sampled, so a fresh clone has atmosphere with no
 network and no licence question. `scripts/gen_assets.py` writes four beds and eight effects into
 `ASSETS_DIR`; a bed is low partials over filtered noise, and the drift under it is shallow and slow
 because anything faster reads as a tremolo rather than as a room. `DEMO_MIX` bakes the same bed and
-effects into the cached renders, so demo mode ships what the Director spotted instead of dialogue
-alone. Both flags off leaves the mix as bare dialogue, and cue matches are still reported and
-labelled lexical.
+effects into the cached renders. It is off: generated synthesis survives on its own but reads as beeps
+under real speech, so demo mode ships the voices until that bank is real audio. Off leaves the mix as
+bare dialogue, and cue matches are still reported and labelled lexical.
 
 ### Stage 3, Audio QC
 

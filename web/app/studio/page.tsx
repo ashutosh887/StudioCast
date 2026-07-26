@@ -13,7 +13,7 @@ const MAX_BYTES = 200_000;
 
 export default function StudioLauncher() {
   const router = useRouter();
-  const [scenes, setScenes] = useState<DemoScene[]>([]);
+  const [scenes, setScenes] = useState<DemoScene[] | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -22,7 +22,7 @@ export default function StudioLauncher() {
     let alive = true;
     demoScenes()
       .then((list) => alive && setScenes(list))
-      .catch(() => undefined);
+      .catch(() => alive && setScenes([]));
     return () => {
       alive = false;
     };
@@ -65,7 +65,7 @@ export default function StudioLauncher() {
       <section className="flex flex-col gap-3">
         <span className={EYEBROW}>ready to run</span>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {scenes.map((s) => (
+          {(scenes ?? []).map((s) => (
             <li key={s.label}>
               <button
                 type="button"
@@ -84,7 +84,15 @@ export default function StudioLauncher() {
               </button>
             </li>
           ))}
-          {scenes.length === 0 && (
+          {scenes === null &&
+            [0, 1].map((i) => (
+              <li
+                key={i}
+                aria-hidden="true"
+                className="h-[7.5rem] animate-pulse rounded-xl bg-foreground/5"
+              />
+            ))}
+          {scenes?.length === 0 && (
             <li className="rounded-xl border border-dashed border-border p-4 text-[0.8125rem] text-muted-foreground">
               No ready-made chapters are reachable. Check the API is running.
             </li>

@@ -118,10 +118,19 @@ Both verdicts are always returned, so a reviewer can disagree with either.
 
 ### The cached scenes
 
+Nine chapters ship ready to run, drawn from four public-domain books: Conan Doyle, plus Bram Stoker's
+*Dracula*, Mary Shelley's *Frankenstein* and Jane Austen's *Pride and Prejudice*. Three books beyond
+the detective means three different arc shapes for the classifier to name and an audience panel with
+something to disagree about.
+
 Every cached scene is captured pipeline output, frozen. `scripts/capture_live.py` runs the real
 three-stage path over the chapters in `api/scenes.py` and writes the result to the manifest one scene
 at a time; nothing in it is hand-authored. `/studio` reads the picker from `GET /scenes`, so the
-button text and the fixture cannot drift apart.
+button text and the fixture cannot drift apart. The renders the manifest names are tracked, because
+they are captured model output that CI cannot reproduce.
+
+Running a chapter live a second time replays the stored result instead of calling and billing again.
+The replay is labelled with its age and re-measures nothing; **Fresh run** forces the real call.
 
 Two of them exist to show the same defect resolving two ways, and the difference comes from the
 analysed beats rather than from the fixtures.

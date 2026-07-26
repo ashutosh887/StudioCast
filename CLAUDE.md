@@ -16,7 +16,7 @@ in the repo.** Live identifiers and ops state live in `localdocs/INFRA.md`, whic
 | `LICENSE` | Proprietary, all rights reserved. This repo is source-visible, not open source. |
 | `api/` | FastAPI, Python 3.12, **uv**. Flat module layout — `pipeline.py` orchestrates, `producer.py` decides, `qc_live.py` / `ser.py` / `prosody.py` / `asr.py` measure, `db.py` fronts three backends. |
 | `web/` | Next.js 16, **pnpm**, Tailwind. `app/studio` is the demo surface. Read `web/AGENTS.md` first — this Next.js has breaking changes from what you remember. |
-| `api/cache/` | The offline demo. `manifest.json` is committed; `renders/*.wav` are gitignored and rebuilt by `scripts/gen_renders.py`. **They are real speech via `/usr/bin/say`** on darwin, with the old sine-tone path kept as the Linux CI fallback, because CI runs `--verify` on `ubuntu-latest`. Each line is pasted at its manifest `start_s`, so every timeline entry and both frame counts stay literally true and the manifest never needs editing. |
+| `api/cache/` | The offline demo. `manifest.json` and the renders it names are committed, because seven of the nine are captured model output CI cannot rebuild; `renders/live-*.wav` and `*-mixed.wav` stay ignored. `scripts/gen_renders.py` rebuilds the two stand-ins. **They are real speech via `/usr/bin/say`** on darwin, with the old sine-tone path kept as the Linux CI fallback, because CI runs `--verify` on `ubuntu-latest`. Each line is pasted at its manifest `start_s`, so every timeline entry and both frame counts stay literally true and the manifest never needs editing. |
 | `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views, CI grants). `databricks.yml` at the root is the asset bundle. |
 | `.github/workflows/` | `ci.yml` (PR only), `deploy-api.yml` (push to `api/**`), `databricks.yml` (validate always; deploy/ingest gated). |
 | `localdocs/` | **Gitignored, never commit it.** `INFRA.md` (live identifiers, ops state, deploy traps), `DECISIONS.md`, `KNOWLEDGE.md`, `DEMO.md`, `GTM.md`, `todo.md`, `copy.md`. Read them before proposing anything; they carry decisions already made. |
@@ -55,6 +55,7 @@ leaves its field empty, and the UI renders nothing rather than an empty panel.
 | `AUDIENCE_PANEL` | Listener personas react in parallel, disagreements surfaced. |
 | `PRODUCER_ORCHESTRATOR` | Up-front Producer planning call that selects among fixed routines. |
 | `SERIES_LIBRARY` | `/series` and `/series/[id]`, the chapter library with upload and autosave. Off returns 404 from every series route. |
+| `DEMO_MIX` | Bakes the matched bed and SFX into a cached render on first serve. **Off, deliberately:** the bank in `api/assets` is generated synthesis, and under real speech it reads as beeps rather than atmosphere. Turn it on when that bank is real audio. |
 
 ## Documentation is the primary memory
 
