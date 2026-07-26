@@ -314,7 +314,8 @@ async def voices(project_id: str = "demo") -> dict:
 @app.get("/explore", response_model=list[Scene])
 async def explore(limit: int = 24) -> list[Scene]:
     limit = max(1, min(limit, 60))
-    return [Scene(**s) for s in await get_db().list_recent_shares(limit)]
+    rows = await get_db().list_recent_shares(limit)
+    return [Scene(**s) for s in rows if s.get("render")]
 
 
 def _require_series() -> None:
