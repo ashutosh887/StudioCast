@@ -277,8 +277,8 @@ class SeriesCreate(Strict):
 
 class ChapterUpsert(Strict):
     id: str | None = None
-    title: str = Field(default="", max_length=200)
-    source_text: str = Field(default="", max_length=MAX_CHAPTER_TEXT)
+    title: str | None = Field(default=None, max_length=200)
+    source_text: str | None = Field(default=None, max_length=MAX_CHAPTER_TEXT)
     chapter_index: int | None = Field(default=None, ge=0)
     status: ChapterStatus | None = None
 
@@ -291,6 +291,9 @@ class ReportCardRow(Strict):
     category: ReportCategory
     status: ReportStatus
     findings: list[str] = Field(default_factory=list)
+
+
+RenderBasis = Literal["openai", "local"]
 
 
 class QCReport(Strict):
@@ -310,6 +313,7 @@ class QCReport(Strict):
     pronunciation: list[PronunciationGuide] = Field(default_factory=list)
     producer: ProducerVerdict | None = None
     report_card: list[ReportCardRow] = Field(default_factory=list)
+    render_basis: RenderBasis | None = None
 
 MAX_TEXT = 200_000
 MAX_ID = 64

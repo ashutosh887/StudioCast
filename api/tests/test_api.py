@@ -1209,9 +1209,52 @@ def test_both_flagged_features_are_off_until_asked_for():
     assert fields["audience_panel"].default is False
     assert fields["producer_orchestrator"].default is False
     assert fields["qc_report_card"].default is False
+    assert fields["series_library"].default is False
     settings = get_settings()
     assert audience.enabled() == (settings.audience_panel and llm.available())
     assert orchestrator.enabled() == (settings.producer_orchestrator and llm.available())
+
+
+def test_the_series_library_is_absent_until_its_flag_is_on(client):
+    """A flag off must leave no surface at all, not an empty one."""
+    import series
+
+    assert not series.enabled()
+    assert client.get("/series").status_code == 404
+    assert client.post("/series", json={"title": "Holmes"}).status_code == 404
+
+
+def test_a_series_holds_ordered_chapters_and_autosave_restores_them(client, monkeypatch):
+    """Autosave is the whole point of the library: leaving and returning must lose nothing."""
+    import series
+    from config import get_settings
+
+    monkeypatch.setattr(get_settings(), "series_library", True, raising=False)
+    assert series.enabled()
+
+    made = client.post("/series", json={"title": "The Adventures of Sherlock Holmes", "genre": "mystery"})
+    assert made.status_code == 200
+    sid = made.json()["id"]
+
+    first = client.put(f"/series/{sid}/chapters", json={"title": "A Scandal", "source_text": "To Sherlock..."})
+    second = client.put(f"/series/{sid}/chapters", json={"title": "Speckled Band", "source_text": "Helen..."})
+    assert [c.status_code for c in (first, second)] == [200, 200]
+    assert [first.json()["chapter_index"], second.json()["chapter_index"]] == [0, 1], "chapters keep their order"
+
+    edited = client.put(
+        f"/series/{sid}/chapters",
+        json={"id": first.json()["id"], "source_text": "To Sherlock Holmes she is always the woman."},
+    )
+    assert edited.status_code == 200
+
+    detail = client.get(f"/series/{sid}").json()
+    assert detail["series"]["title"] == "The Adventures of Sherlock Holmes"
+    assert [c["title"] for c in detail["chapters"]] == ["A Scandal", "Speckled Band"]
+    assert detail["chapters"][0]["source_text"].endswith("always the woman."), "the edit survived the round trip"
+    assert {c["status"] for c in detail["chapters"]} == {"draft"}, "nothing is published until it is"
+
+    assert client.get(f"/series/{sid}/cover.svg").status_code == 200
+    assert client.get("/series/nope").status_code == 404
 
 
 def test_the_report_card_never_reports_clean_on_a_measurement_it_lacks():
