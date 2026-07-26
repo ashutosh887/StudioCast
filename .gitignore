@@ -21,6 +21,8 @@ __pycache__/
 *.egg-info/
 
 *.wav
+!api/cache/renders/*.wav
+api/cache/renders/live-*.wav
 *.mp3
 *.parquet
 *.db
