@@ -1214,3 +1214,37 @@ def test_the_panel_reports_where_its_listeners_disagree():
     assert audience._disagreement([r("a", "high"), r("b", "high")]) is None
     split = audience._disagreement([r("binge", "high"), r("purist", "low")])
     assert split and "binge" in split and "purist" in split
+
+
+def test_the_render_generator_stays_importable_without_the_app():
+    """CI runs gen_renders on a bare interpreter with no venv, so a single app import breaks the job.
+
+    It imported `cache` for one hash helper, which pulls config and therefore pydantic, and the deploy
+    failed on ModuleNotFoundError before a render was built.
+    """
+    import ast
+    from pathlib import Path
+
+    api = Path(__file__).resolve().parent.parent
+    script = api / "scripts" / "gen_renders.py"
+    local = {p.stem for p in api.glob("*.py")}
+    allowed = {"scenes"}
+
+    tree = ast.parse(script.read_text())
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            imported.add(node.module.split(".")[0])
+
+    offenders = sorted((imported & local) - allowed)
+    assert not offenders, (
+        f"gen_renders imports {offenders} from the app; CI runs it with no dependencies installed. "
+        f"Only {sorted(allowed)} is safe, because it is a plain data module."
+    )
+
+    import scenes
+
+    assert not [n for n in ast.walk(ast.parse(Path(scenes.__file__).read_text()))
+                if isinstance(n, (ast.Import, ast.ImportFrom))], "scenes.py must stay import-free"

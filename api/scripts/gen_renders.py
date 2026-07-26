@@ -13,6 +13,7 @@ This writes stand-ins. An existing file is kept unless --force, so it cannot ove
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
 import shutil
 import subprocess
@@ -196,17 +197,21 @@ def _load_manifest() -> dict:
     return json.loads((RENDERS_DIR.parent / "manifest.json").read_text())
 
 
+def _key(text: str) -> str:
+    """Mirrors `cache.key`. Inlined on purpose: CI runs this script on a bare interpreter, so importing
+    the app would pull pydantic in and fail before a single render was built.
+    """
+    return hashlib.sha256(" ".join(text.split()).lower().encode()).hexdigest()
+
+
 def _stand_in_entries() -> list[dict]:
     """Only the scenes this script is the renderer for. A captured scene's audio came from a real model
     and cannot be reproduced here, so it is never a candidate, with or without --force.
     """
-    import sys as _sys
-
-    _sys.path.insert(0, str(RENDERS_DIR.parents[1]))
-    from cache import key
+    sys.path.insert(0, str(RENDERS_DIR.parents[1]))
     from scenes import SCENES
 
-    wanted = {key(s["text"]) for s in SCENES if not s.get("capture", True)}
+    wanted = {_key(s["text"]) for s in SCENES if not s.get("capture", True)}
     return [e for k, e in _load_manifest()["entries"].items() if k in wanted]
 
 
