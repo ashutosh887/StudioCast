@@ -5,6 +5,16 @@ env:
     value: "demo"
   - name: DB_BACKEND
     value: "sqlite"
+  - name: ASSETS_DIR
+    value: "./assets"
+  - name: QC_REPORT_CARD
+    value: "true"
+  - name: AUDIENCE_PANEL
+    value: "true"
+  - name: PRODUCER_ORCHESTRATOR
+    value: "true"
+  - name: SERIES_LIBRARY
+    value: "true"
   - name: PUBLIC_BASE_URL
     value: "https://studiocast.vercel.app"
   - name: CLERK_JWT_ISSUER

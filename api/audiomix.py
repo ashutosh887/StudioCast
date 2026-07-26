@@ -92,7 +92,9 @@ async def mix(
     """Dialogue + ducked bed + SFX -> out_path. Falls back to the dialogue itself without ffmpeg or assets.
 
     `sfx_at_s` places each cue after the line that spotted it. Without it every cue was summed at t=0,
-    so a door slam in beat three landed on the first word.
+    so a door slam in beat three landed on the first word. The labels are explicit because an
+    unlabelled chain fed sidechaincompress its inputs the other way round, ducking the dialogue with
+    the bed and then dropping the bed, so no scene ever shipped with atmosphere under it.
     """
     offsets = list(sfx_at_s or [])
     paired = [(s, offsets[i] if i < len(offsets) else 0.0) for i, s in enumerate(sfx or [])]
@@ -108,10 +110,14 @@ async def mix(
     for s in sfx:
         inputs += ["-i", s]
 
-    parts, mixed = [], ["[0:a]"]
+    parts, mixed = [], ["[dry]"]
     if bed:
-        parts.append("[1:a]aloop=loop=-1:size=2e9,[0:a]sidechaincompress=threshold=0.03:ratio=8:release=300[bed]")
+        parts.append("[0:a]asplit=2[dry][duck]")
+        parts.append("[1:a]aloop=loop=-1:size=2e9,volume=0.55[raw]")
+        parts.append("[raw][duck]sidechaincompress=threshold=0.03:ratio=8:release=300[bed]")
         mixed.append("[bed]")
+    else:
+        parts.append("[0:a]anull[dry]")
     for i, (_, at) in enumerate(paired):
         idx = (2 if bed else 1) + i
         if at > 0:

@@ -4,6 +4,7 @@ import logging
 import arcs
 import audience
 import audiomix
+import demomix
 import foreshadow
 import ipa
 import llm
@@ -398,8 +399,10 @@ async def regenerate(text: str, line_id: str, qc_job_id: str | None = None, scri
 
     if entry and entry.get("render_fixed"):
         qc["render"] = entry["render_fixed"]
-
+    qc["dialogue"] = qc.get("render")
     measured = await _remeasure_line(qc, line_id)
+    if entry:
+        qc["render"] = await demomix.ensure(qc.get("render"), entry.get("script"), qc.get("timeline"))
 
     qc["flags"] = [f for f in qc["flags"] if f["line_id"] != line_id] if measured else qc["flags"]
     remaining = {f["line_id"] for f in qc["flags"]}
@@ -422,7 +425,7 @@ async def _remeasure_line(qc: dict, line_id: str) -> bool:
     """
     check = next((c for c in qc["line_checks"] if c["line_id"] == line_id), None)
     timing = next((t for t in qc.get("timeline") or [] if t["line_id"] == line_id), None)
-    render = qc.get("render")
+    render = qc.get("dialogue") or qc.get("render")
     if not check or not timing or not render:
         return False
     path = RENDERS_DIR / render
@@ -523,11 +526,15 @@ async def qc_run(job: Job, text: str = "", script_job_id: str | None = None, ana
         report = await _live_qc_run(text, script_job_id)
     elif entry:
         report = QCReport(**entry["qc"]).model_dump()
+        report["dialogue"] = report.get("render")
+        report["render"] = await demomix.ensure(
+            report.get("render"), entry.get("script"), report.get("timeline")
+        )
         report["lufs"] = await _cached_lufs(report.get("render"))
         _recompute_pace(report)
         report["voice_distinctiveness"] = await asyncio.to_thread(
             voice.distinctiveness,
-            str(RENDERS_DIR / report["render"]) if report.get("render") else None,
+            str(RENDERS_DIR / report["dialogue"]) if report.get("dialogue") else None,
             report.get("timeline") or [],
         )
     else:

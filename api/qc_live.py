@@ -90,7 +90,8 @@ async def render_scene(script: dict, text_key: str, takes: dict[str, int] | None
     mixed = await audiomix.mix(
         str(dialogue_path), str(final_path), music_bed=bed, sfx=sfx, sfx_at_s=sfx_at
     )
-    return {"render": mixed.split("/")[-1], "duration_s": rendered["duration_s"],
+    return {"render": mixed.split("/")[-1], "dialogue": dialogue_path.name,
+            "duration_s": rendered["duration_s"],
             "timeline": rendered["timeline"], "render_basis": basis}
 
 
@@ -102,6 +103,8 @@ def _mix_assets(script: dict, timeline: list[dict] | None = None) -> tuple[str |
     if not root:
         return None, [], []
     base = Path(root)
+    if not base.is_absolute():
+        base = Path(__file__).resolve().parent / base
     beds = music.match(script.get("music_cues") or [])
     cues = sfxmatch.match(script.get("sfx_cues") or [])
     bed_name = next((m["matched_bed"] for m in beds if m.get("matched_bed")), None)
@@ -158,12 +161,13 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
 
     render_name = render_meta["render"]
     render_path = str(RENDERS_DIR / render_name)
+    dry_path = str(RENDERS_DIR / render_meta.get("dialogue", render_name))
     timeline = render_meta["timeline"]
 
     transcript = None
     if asr.available():
         try:
-            transcript = await asr.transcribe(render_path)
+            transcript = await asr.transcribe(dry_path)
         except Exception:
             logger.exception("WhisperX transcription failed; assuming transcript match")
 
@@ -195,7 +199,7 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
         import tempfile
         from pathlib import Path as _P
 
-        seg_bytes = _slice_wav(render_path, tl["start_s"], tl["end_s"])
+        seg_bytes = _slice_wav(dry_path, tl["start_s"], tl["end_s"])
         seg_path = None
         if ser.available():
             fd = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
@@ -260,11 +264,12 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
         line_checks=checks, flags=flags,
         summary=QCSummary(verdict="hold" if flagged else "publish", reasons=reasons, flagged_line_ids=flagged),
         lufs=lufs,
-        render=render_name, duration_s=render_meta["duration_s"], timeline=timeline,
+        render=render_name, dialogue=render_meta.get("dialogue"),
+        duration_s=render_meta["duration_s"], timeline=timeline,
         sfx_matches=sfxmatch.match(script.get("sfx_cues") or []),
         music_matches=music.match(script.get("music_cues") or []),
         voice_consistency=voice.consistency(script),
-        voice_distinctiveness=voice.distinctiveness(render_path, timeline),
+        voice_distinctiveness=voice.distinctiveness(dry_path, timeline),
         pronunciation=ipa.guides(script_text),
         render_basis=render_meta.get("render_basis"),
     ).model_dump()

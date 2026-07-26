@@ -302,6 +302,7 @@ class QCReport(Strict):
     summary: QCSummary
     lufs: float | None = None
     render: str | None = None
+    dialogue: str | None = None
     duration_s: float | None = None
     timeline: list[LineTiming] = Field(default_factory=list)
     ab_demo: ABDemo | None = None
