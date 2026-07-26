@@ -8,8 +8,10 @@ logger = logging.getLogger("studiocast.tracking")
 
 
 def available() -> bool:
-    from config import get_settings
+    from config import get_settings, mode
 
+    if mode() != "live":
+        return False
     if not get_settings().mlflow_tracking_uri:
         return False
     try:

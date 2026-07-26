@@ -1196,16 +1196,21 @@ def test_the_plan_may_only_select_from_fixed_routines():
 
 
 def test_both_flagged_features_are_off_until_asked_for():
-    """Neither addition may change a default run, so the demo path is what it was."""
+    """Neither addition may change a default run, so the demo path is what it was. Asserted against the
+    declared defaults, because a developer's .env may legitimately turn one on.
+    """
     import audience
+    import llm
     import orchestrator
-    from config import get_settings
+    from config import Settings, get_settings
 
-    assert get_settings().audience_panel is False
-    assert get_settings().producer_orchestrator is False
-    assert get_settings().qc_report_card is False
-    assert not audience.enabled()
-    assert not orchestrator.enabled()
+    fields = Settings.model_fields
+    assert fields["audience_panel"].default is False
+    assert fields["producer_orchestrator"].default is False
+    assert fields["qc_report_card"].default is False
+    settings = get_settings()
+    assert audience.enabled() == (settings.audience_panel and llm.available())
+    assert orchestrator.enabled() == (settings.producer_orchestrator and llm.available())
 
 
 def test_the_report_card_never_reports_clean_on_a_measurement_it_lacks():
@@ -1291,3 +1296,27 @@ def test_the_render_generator_stays_importable_without_the_app():
 
     assert not [n for n in ast.walk(ast.parse(Path(scenes.__file__).read_text()))
                 if isinstance(n, (ast.Import, ast.ImportFrom))], "scenes.py must stay import-free"
+
+
+def test_demo_mode_reaches_no_network_seam(monkeypatch):
+    """Demo says nothing is called. Blob offload and tracking are credential-gated, so they need the mode
+    gate too or a configured deploy silently calls out on the cached path.
+    """
+    import pipeline
+    import storage
+    import tracking
+    from config import get_settings
+
+    monkeypatch.setattr(get_settings(), "mlflow_tracking_uri", "http://tracking.invalid")
+    monkeypatch.setattr(get_settings(), "r2_account_id", "acct")
+    monkeypatch.setattr(get_settings(), "r2_access_key_id", "key")
+    monkeypatch.setattr(get_settings(), "r2_secret_access_key", "secret")
+    monkeypatch.setattr(get_settings(), "r2_bucket", "bucket")
+
+    assert storage.available(), "the credentials themselves must still read as present"
+    assert not tracking.available(), "demo mode must not log to MLflow"
+
+    called = []
+    monkeypatch.setattr("pipeline._offload_blobs", lambda *a, **k: called.append(a))
+    asyncio.run(pipeline.publish(HERO))
+    assert not called, "demo mode must not upload blobs"

@@ -352,7 +352,7 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
             "characters": ["Narrator"],
             "mood": _cover_mood(None),
         }
-    if storage.available():
+    if mode() == "live" and storage.available():
         try:
             await _offload_blobs(scene, short_id)
         except Exception:
