@@ -32,6 +32,7 @@ import {
   Volume2,
   Waves,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import ListenBackPanel from "@/components/ListenBackPanel";
 import { Button } from "@/components/ui/button";
@@ -53,24 +54,37 @@ const H2 =
 export default function Home() {
   return (
     <main className="w-full">
-      <section className="border-b border-border">
+      <section className="relative isolate overflow-hidden border-b border-border bg-[#0a0603]">
+        <Image
+          src="/hero-background.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          aria-hidden="true"
+          className="pointer-events-none -z-20 object-cover object-center opacity-90"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_100%_at_15%_50%,rgba(10,6,3,0.94)_0%,rgba(10,6,3,0.72)_45%,rgba(10,6,3,0.5)_100%)]"
+        />
         <div className="page-shell grid items-center gap-10 pb-16 pt-14 sm:gap-12 sm:pb-20 sm:pt-20 lg:grid-cols-2 lg:gap-16 lg:pb-24 lg:pt-24">
           <div className="flex flex-col items-start gap-6">
-            <p className={`cue-in flex items-center gap-3 ${EYEBROW}`}>
+            <p className={`cue-in flex items-center gap-3 ${EYEBROW} text-white/60`}>
               <span aria-hidden="true" className={RULE} />
               {brand.positioning}
             </p>
 
             <h1
               style={{ animationDelay: "70ms" }}
-              className="cue-in max-w-[24ch] font-display text-[2.375rem] font-semibold leading-[0.98] tracking-[-0.04em] text-balance sm:text-[3rem] lg:text-[3.5rem]"
+              className="cue-in max-w-[24ch] font-display text-[2.375rem] font-semibold leading-[0.98] tracking-[-0.04em] text-balance text-white sm:text-[3rem] lg:text-[3.5rem]"
             >
               It listens back to its own render.
             </h1>
 
             <p
               style={{ animationDelay: "150ms" }}
-              className="cue-in max-w-lg text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-[1.1875rem]"
+              className="cue-in max-w-lg text-[1.0625rem] leading-relaxed text-white/70 sm:text-[1.1875rem]"
             >
               {brand.tagline}
             </p>
@@ -82,7 +96,12 @@ export default function Home() {
               <Button asChild size="lg" className="h-11 rounded-full px-6">
                 <Link href="/studio">Open the studio</Link>
               </Button>
-              <Button asChild variant="outline" size="lg" className="h-11 rounded-full px-5">
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-11 rounded-full border-white/25 bg-white/5 px-5 text-white hover:bg-white/10 hover:text-white"
+              >
                 <Link href="/explore">Hear a published scene</Link>
               </Button>
             </div>
