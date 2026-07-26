@@ -95,9 +95,9 @@ Casting, per-line emotion direction, and cue spotting for SFX and music, all in 
 `PerformanceScript`. Casting carries a stated rationale per character, and **voice-lock** persists the
 cast per project so chapter two sounds like chapter one.
 
-One real constraint shapes the casting code. A free ElevenLabs plan renders only the account's own and
-`premade` voices, and shared library voice ids return `402 paid_plan_required`. So the Director casts
-strictly from the catalogue the SDK actually fetches, and when it cannot use a voice it reassigns and
+One real constraint shapes the casting code. The renderer's voice list is fixed and small, so an
+unconstrained Director invents voice ids that do not exist. The Director casts strictly from the
+catalogue the renderer actually offers, and when a directed voice is not in it the cast reassigns and
 **discloses the substitution in the rationale** rather than silently swapping.
 
 The mix is ffmpeg: the music bed ducked under dialogue with `sidechaincompress`, SFX overlaid,
@@ -156,17 +156,17 @@ rung at a time rather than failing its stage**, and **every rung is recorded in 
 
 | Capability | Ladder |
 |---|---|
-| Render | ElevenLabs v3 → OpenAI `gpt-4o-mini-tts` → a local model |
+| Render | OpenAI `gpt-4o-mini-tts` → a local model |
 | Acoustic emotion | Local model → dependency-free prosody proxy → text proxy |
 | Transcript | Local ASR weights → assume match, and say so |
 | Mix and loudness | ffmpeg → dialogue passthrough, loudness `null` |
 | Blob storage | Object store → local `/renders` path |
 | Store | Postgres or Mongo → SQLite |
 
-The render ladder earned its middle rung the hard way: the ElevenLabs quota ran out mid-build and took
-the whole live path with it, because the ladder had only one hosted rung. `gpt-4o-mini-tts` sits under
-it, one voice per call stitched into the scene, and takes a delivery instruction so the Director's
-emotion and delivery note reach the renderer rather than being pasted into the words.
+The render ladder earned its shape the hard way. It began with a single hosted rung on a third-party
+voice API, and when that key died mid-build it took the whole live path with it. `gpt-4o-mini-tts` is
+now the top rung: one voice per call stitched into the scene, and it takes a delivery instruction, so
+the Director's emotion and delivery note reach the renderer rather than being pasted into the words.
 `qc_live.renderer()` reports which rung will actually run, so casting resolves against voices that exist.
 
 The recording is the honest half. A reading derived from text is **never** presented as if it had

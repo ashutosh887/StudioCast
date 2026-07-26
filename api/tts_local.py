@@ -1,4 +1,4 @@
-"""Local TTS render seam, the no-network fallback for Stage 2. Same contract as `tts.py`."""
+"""Local TTS render seam, the no-network fallback for Stage 2. Same contract as `tts_openai.py`."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ async def _render_line_pcm(text: str, speaker_index: int, timeout: float = 120.0
 
 async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None,
                         flat: set[str] | None = None) -> dict:
-    """Render the script locally into one 16 kHz mono WAV. Mirrors `tts.render_script` so the QC stage cannot
+    """Render the script locally into one 16 kHz mono WAV. Mirrors `tts_openai.render_script` so the QC stage cannot
     tell which renderer ran.
 
     Local backends take neither a per-take seed nor a delivery instruction, so `takes` and `flat` are

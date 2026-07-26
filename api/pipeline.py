@@ -14,7 +14,7 @@ import producer
 import qc_live
 import ser
 import storage
-import tts
+import tts_openai
 import voice
 from cache import RENDERS_DIR, key, lookup
 from config import get_settings, mode
@@ -64,7 +64,7 @@ DIRECT_INSTRUCTIONS = (
 
 
 def _direct_instructions(voices: list[dict]) -> str:
-    """Casting is only real if the ids exist: an unconstrained Director invents voice_ids that ElevenLabs
+    """Casting is only real if the ids exist: an unconstrained Director invents voice_ids the renderer
     rejects, silently dropping every live render to the local fallback.
     """
     if not voices:
@@ -268,8 +268,8 @@ async def _voice_lock(script: dict, project_id: str, voices: list[dict] | None =
                 c["voice_id"] = locked[c["name"]]
         if voices:
             try:
-                script["characters"] = tts.resolve_cast(script["characters"], voices)
-            except tts.TTSUnavailable:
+                script["characters"] = tts_openai.resolve_cast(script["characters"], voices)
+            except tts_openai.TTSUnavailable:
                 logger.exception("cast could not be resolved to renderable voices")
         for c in script["characters"]:
             await db.upsert_voice_cast(project_id, c["name"], c["voice_id"], c.get("casting_rationale", ""))
@@ -283,7 +283,7 @@ async def direct_run(job: Job, text: str, project_id: str = "demo") -> None:
     await store.emit(job, "progress", {"message": "Casting voices and directing every line...", "source": mode()})
     voices: list[dict] = []
     if live:
-        voices = await tts.catalogue()
+        voices = await tts_openai.catalogue()
         script = await _live_structured(PerformanceScript, _direct_instructions(voices), text)
     elif entry := lookup(text):
         script = PerformanceScript(**entry["script"]).model_dump()
@@ -492,9 +492,9 @@ async def _live_qc_run(text: str, script_job_id: str | None) -> dict:
     if script is None:
         raise StageFailed("Run The Director first: there is no performance script to render.")
     if not qc_live.can_render():
-        raise StageFailed("No renderer is configured, so there is no audio to listen back to. Set ELEVENLABS_API_KEY or switch to demo mode.")
+        raise StageFailed("No renderer is configured, so there is no audio to listen back to. Set OPENAI_API_KEY or switch to demo mode.")
     try:
-        script["characters"] = tts.resolve_cast(script["characters"], await tts.catalogue())
+        script["characters"] = tts_openai.resolve_cast(script["characters"], await tts_openai.catalogue())
         render_meta = await qc_live.render_scene(script, text or "live")
     except Exception as exc:
         raise StageFailed(f"The render did not complete ({type(exc).__name__}). Switch to demo mode to run the cached scenes.") from exc

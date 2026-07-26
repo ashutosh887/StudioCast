@@ -8,7 +8,6 @@ os.environ["EXPORT_DIR"] = tempfile.mkdtemp(prefix="sc-exports-")
 
 os.environ["DEMO_PACE_SCALE"] = "0"
 os.environ["OPENAI_API_KEY"] = ""
-os.environ["ELEVENLABS_API_KEY"] = ""
 os.environ["SARVAM_API_KEY"] = ""
 os.environ["CLERK_JWT_ISSUER"] = ""
 

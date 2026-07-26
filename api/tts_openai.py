@@ -1,4 +1,4 @@
-"""OpenAI speech render seam, the rung below ElevenLabs. Same contract as `tts`, 16 kHz mono PCM.
+"""OpenAI speech render seam for Stage 2, the top rung of the render ladder. 16 kHz mono PCM.
 
 `gpt-4o-mini-tts` takes a delivery instruction, so the Director's emotion and delivery note are what the
 renderer is actually told, rather than being dropped into the words.
@@ -68,17 +68,21 @@ async def catalogue() -> list[dict]:
 
 def resolve_cast(characters: list[dict], available_voices: list[dict] | None = None) -> list[dict]:
     """Recast anything the Director invented onto a real voice, one per character so they stay distinct."""
-    known = {v["voice_id"] for v in (available_voices or VOICES)}
     pool = [v["voice_id"] for v in (available_voices or VOICES)]
+    known = set(pool)
     taken: set[str] = set()
+    needs: list[dict] = []
     for c in characters:
         if c["voice_id"] in known and c["voice_id"] not in taken:
             taken.add(c["voice_id"])
-            continue
+        else:
+            needs.append(c)
+    for c in needs:
         spare = next((v for v in pool if v not in taken), pool[0])
+        reason = "is already cast" if c["voice_id"] in known else "is not available on this account"
         c["casting_rationale"] = (
-            f"{c.get('casting_rationale', '').rstrip('.')}. Voice {c['voice_id']!r} is not available on this "
-            f"account, so the cast resolved to {spare!r}."
+            f"{c.get('casting_rationale', '').rstrip('.')}. Voice {c['voice_id']!r} {reason}, so the cast "
+            f"resolved to {spare!r}."
         ).lstrip(". ")
         c["voice_id"] = spare
         taken.add(spare)
@@ -121,7 +125,7 @@ async def _render_line_pcm(voice_id: str, text: str, instructions: str) -> bytes
 
 async def render_script(script: dict, out_path: Path, *, gap_s: float = 0.4, takes: dict[str, int] | None = None,
                         flat: set[str] | None = None) -> dict:
-    """Render each line with its character's voice into one 16 kHz mono WAV, mirroring the ElevenLabs seam."""
+    """Render each line with its character's voice into one 16 kHz mono WAV."""
     if not available():
         raise TTSUnavailable("OPENAI_API_KEY unset or MODE is not live")
 

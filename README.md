@@ -88,8 +88,8 @@ plus open threads), and one-click beat rewrite.
 Multi-voice casting with a stated rationale per character. **Voice-lock** persists and reuses the cast
 across chapters of a project. Per-line emotion direction, SFX and music cue spotting, mood to a generated
 music-bed match, then a render mixed with ffmpeg: the bed ducked under dialogue by sidechain
-compression, SFX overlaid. The renderer is a ladder, ElevenLabs v3 first and OpenAI speech beneath it,
-so an exhausted quota costs quality rather than taking the stage down.
+compression, SFX overlaid. The renderer is a ladder, OpenAI `gpt-4o-mini-tts` first and a local model
+beneath it, so a dead key costs quality rather than taking the stage down.
 
 ### Stage 3 · Audio QC
 

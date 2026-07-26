@@ -124,7 +124,7 @@ export const modelRoles = [
   { model: "gpt-audio", role: "Audio emotion judge; one leg of the QC dual path." },
   { model: "Prosody arousal proxy", role: "Acoustic emotion; the non-LLM leg of the QC dual path. Reads loudness, energy range and F0 variability straight from the PCM; no weights, so it always runs." },
   { model: "emotion2vec / wav2vec2 SER", role: "Upgrades that acoustic leg to a trained model where the weights are installed. Not present in this build, so the proxy carries it, and every line records which rung read it." },
-  { model: "ElevenLabs Eleven v3", role: "Multi-speaker dialogue render." },
+  { model: "OpenAI gpt-4o-mini-tts", role: "Multi-voice dialogue render, one voice per call stitched into the scene. It takes a delivery instruction, so the Director's emotion and delivery note reach the renderer." },
   { model: "whisper / WhisperX (local)", role: "Transcription and word-level alignment for the round-trip diff. Requires local weights; without them the transcript check reports nothing rather than assuming a match." },
   { model: "Resemblyzer", role: "Voice consistency and character-distinctiveness cosine. Casting presence is verified today; the cosine stays null until the weights are installed rather than being estimated." },
 ] as const;
@@ -144,7 +144,7 @@ export const judgeFramings = {
 export const hostileQA = [
   {
     q: "What did AI build vs what did you build?",
-    a: "The models are components: GPT-5.6 reasons, ElevenLabs renders, whisper transcribes. We built the closed loop around them: the rubric-anchored story critic grounded in retention science, the dual-path emotion QC, the schema contracts, and the mixing pipeline. The listen-back QC loop is the part nobody else ships.",
+    a: "The models are components: GPT-5.6 reasons, OpenAI speech renders, whisper transcribes. We built the closed loop around them: the rubric-anchored story critic grounded in retention science, the dual-path emotion QC, the schema contracts, and the mixing pipeline. The listen-back QC loop is the part nobody else ships.",
   },
   {
     q: "Why is this a company, not a feature?",
@@ -159,8 +159,8 @@ export const hostileQA = [
     a: "Honestly: acoustic SER tops out around 72 to 79 percent on IEMOCAP, audio-LLMs around 0.66 on AHELM, and much of that signal is content, not sound. That's exactly why we run two paths and only flag a line when both disagree with the direction, and why we report a measured agreement number, not a marketing accuracy. We flag direction-versus-delivery mismatch; we don't claim to read true emotion.",
   },
   {
-    q: "Why ElevenLabs at an OpenAI event?",
-    a: "Eleven v3 renders a multi-speaker scene in one call, which is why it is the top rung. Below it the renderer falls to OpenAI speech, one voice per call stitched into the scene, so an exhausted quota costs quality instead of taking the whole pipeline down. GPT-5.6 is the brain (director and story critic), and the audio QC runs on gpt-audio; the renderer is one actor. Pocket FM already runs on ElevenLabs too.",
+    q: "Why is the whole stage path OpenAI?",
+    a: "Because we got burned. The render started on a third-party voice API as the only hosted rung, and when that key died mid-build it took the entire live path with it. gpt-4o-mini-tts is now the top rung and it takes a delivery instruction, so the Director's emotion note reaches the renderer instead of being pasted into the words. A local model sits under it. GPT-5.6 directs and critiques, gpt-audio is one leg of the QC dual path, and the renderer is just one actor: every rung is labelled in the output.",
   },
   {
     q: "Isn't the story critic just an LLM opinion?",

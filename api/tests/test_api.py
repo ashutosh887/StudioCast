@@ -496,9 +496,14 @@ def test_direct_live_path_casts_and_locks_voice(client, monkeypatch):
     monkeypatch.setattr(llm, "complete_structured", fake)
 
     _, result = run_stage(client, "direct", {"text": NOVEL, "project_id": "live-proj"})
-    assert result["characters"][0]["voice_id"] == "live_voice_marker"
+    cast = result["characters"][0]
+    import tts_openai
+
+    assert cast["voice_id"] in {v["voice_id"] for v in tts_openai.VOICES}, (
+        "the renderer's voice list is fixed, so a directed id that is not in it must be resolved away"
+    )
     locked = client.get("/voices", params={"project_id": "live-proj"}).json()
-    assert locked.get("Keeper") == "live_voice_marker", "live cast must persist through voice-lock"
+    assert locked.get("Keeper") == cast["voice_id"], "the resolved cast must persist through voice-lock"
 
 
 def test_cast_is_recast_onto_voices_the_account_can_actually_render(client, monkeypatch):
@@ -506,7 +511,7 @@ def test_cast_is_recast_onto_voices_the_account_can_actually_render(client, monk
     silently.
     """
     import llm
-    import tts
+    import tts_openai
 
     catalogue = [
         {"voice_id": "cat_one", "name": "George", "description": "George - warm storyteller"},
@@ -522,19 +527,19 @@ def test_cast_is_recast_onto_voices_the_account_can_actually_render(client, monk
     go_live(monkeypatch)
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "complete_structured", fake)
-    monkeypatch.setattr(tts, "catalogue", fake_catalogue)
+    monkeypatch.setattr(tts_openai, "catalogue", fake_catalogue)
 
     _, result = run_stage(client, "direct", {"text": NOVEL, "project_id": "recast-proj"})
     cast = result["characters"][0]
     assert cast["voice_id"] in {"cat_one", "cat_two"}, "a fabricated voice_id must never reach the renderer"
-    assert "not available on this ElevenLabs account" in cast["casting_rationale"]
+    assert "not available on this account" in cast["casting_rationale"]
     locked = client.get("/voices", params={"project_id": "recast-proj"}).json()
     assert locked.get("Keeper") == cast["voice_id"], "the resolved voice is what gets locked, not the invented one"
 
 
 def test_recast_keeps_one_distinct_voice_per_character():
     """Voice distinctiveness is a Stage-3 check, so recasting must not collapse two characters onto one voice."""
-    import tts
+    import tts_openai
 
     catalogue = [
         {"voice_id": "v1", "name": "George", "description": "warm"},
@@ -547,14 +552,13 @@ def test_recast_keeps_one_distinct_voice_per_character():
         {"name": "Roylott", "voice_id": "v1", "casting_rationale": "Booming."},
     ]
 
-    out = tts.resolve_cast(cast, catalogue)
+    out = tts_openai.resolve_cast(cast, catalogue)
     ids = [c["voice_id"] for c in out]
 
     assert len(set(ids)) == len(ids), "two characters must never share a voice"
     assert dict(zip([c["name"] for c in out], ids))["Roylott"] == "v1", "a valid cast id is kept"
-    assert tts.resolve_cast([{"name": "A", "voice_id": "x"}], []) == [{"name": "A", "voice_id": "x"}], (
-        "with no catalogue known, nothing is invented"
-    )
+    kept = tts_openai.resolve_cast([{"name": "A", "voice_id": "alloy", "casting_rationale": ""}])
+    assert kept[0]["voice_id"] == "alloy", "a real voice is kept when the cast is resolved against the built-in list"
 
 
 def _hero_clip(name):
@@ -687,16 +691,16 @@ def test_repeat_export_does_not_crash_the_process():
     assert "pyarrow.parquet" in sys.modules, "pyarrow.parquet must be imported eagerly too"
 
 
-def test_local_tts_seam_mirrors_the_eleven_contract():
+def test_local_tts_seam_mirrors_the_render_contract():
     """The offline renderer must be a drop-in, or the wifi-death fallback fails when it matters."""
     import inspect
 
-    import tts
     import tts_local
+    import tts_openai
 
     assert tts_local.available() is False, "no local weights installed here; must report honestly"
     assert tts_local.backend_name() is None
-    assert list(inspect.signature(tts.render_script).parameters) == list(
+    assert list(inspect.signature(tts_openai.render_script).parameters) == list(
         inspect.signature(tts_local.render_script).parameters
     ), "render_script signatures must match so qc_live can swap renderers"
 

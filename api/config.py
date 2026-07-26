@@ -13,7 +13,6 @@ class Settings(BaseSettings):
     openai_model_cheap: str = "gpt-5.6-luna"
     openai_reasoning_effort: str = "medium"
     openai_audio_model: str = "gpt-audio"
-    elevenlabs_api_key: str = ""
     sarvam_api_key: str = ""
 
     ffmpeg_binary: str = ""

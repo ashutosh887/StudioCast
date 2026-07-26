@@ -493,8 +493,7 @@ def main() -> int:
 
     section("Live seams (optional — cached demo needs none)")
     seams = [
-        ("OPENAI_API_KEY (director + rewrite + audio-LLM)", lambda: bool(settings.openai_api_key)),
-        ("ELEVENLABS_API_KEY (Eleven v3 render)", lambda: bool(settings.elevenlabs_api_key)),
+        ("OPENAI_API_KEY (director + render + rewrite + audio-LLM)", lambda: bool(settings.openai_api_key)),
         ("transcript diff (uv sync --extra asr)", lambda: __import__("asr").available()),
         ("acoustic SER model (uv sync --extra ser)", lambda: __import__("ser").available()),
         ("offline render (uv sync --extra local)", lambda: __import__("tts_local").available()),
