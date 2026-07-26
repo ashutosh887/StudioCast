@@ -91,12 +91,14 @@ export function publishScene(
   projectId = "demo",
   bearer?: string,
   jobs: { qc?: string | null; script?: string | null } = {},
+  title?: string,
 ): Promise<{ short_id: string }> {
   return postJSON<{ short_id: string }>(
     "/publish",
     {
       text,
       project_id: projectId,
+      title: title?.trim() || null,
       qc_job_id: jobs.qc ?? null,
       script_job_id: jobs.script ?? null,
     },

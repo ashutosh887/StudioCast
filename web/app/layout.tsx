@@ -85,8 +85,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("studiocast:theme");if(t==="light"||t==="dark"){document.documentElement.classList.add(t);document.documentElement.style.colorScheme=t}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col">
         <ClerkProvider appearance={clerkAppearance}>
           <SiteNav />

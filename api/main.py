@@ -236,7 +236,8 @@ async def qc_feedback(req: FeedbackRequest) -> dict:
 async def publish(req: PublishRequest, user: dict | None = Depends(optional_user)) -> PublishResult:
     try:
         result = await pipeline.publish(req.text, req.project_id, owner_id=(user or {}).get("clerk_user_id"),
-                                        qc_job_id=req.qc_job_id, script_job_id=req.script_job_id)
+                                        qc_job_id=req.qc_job_id, script_job_id=req.script_job_id,
+                                        title=req.title)
     except Exception:
         logger.exception("publish failed to persist share")
         raise HTTPException(status_code=503, detail="could not publish right now")

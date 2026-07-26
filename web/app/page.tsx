@@ -54,7 +54,7 @@ const H2 =
 export default function Home() {
   return (
     <main className="w-full">
-      <section className="relative isolate overflow-hidden border-b border-border bg-[#0a0603]">
+      <section className="relative isolate flex min-h-[38rem] items-center overflow-hidden bg-[#0a0603] lg:min-h-[44rem]">
         <Image
           src="/hero-background.png"
           alt=""
@@ -62,13 +62,17 @@ export default function Home() {
           priority
           sizes="100vw"
           aria-hidden="true"
-          className="pointer-events-none -z-20 object-cover object-center opacity-90"
+          className="pointer-events-none -z-20 object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_100%_at_15%_50%,rgba(10,6,3,0.94)_0%,rgba(10,6,3,0.72)_45%,rgba(10,6,3,0.5)_100%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgba(8,5,3,0.95)_0%,rgba(8,5,3,0.86)_32%,rgba(8,5,3,0.58)_62%,rgba(8,5,3,0.72)_100%)]"
         />
-        <div className="page-shell grid items-center gap-10 pb-16 pt-14 sm:gap-12 sm:pb-20 sm:pt-20 lg:grid-cols-2 lg:gap-16 lg:pb-24 lg:pt-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-[linear-gradient(to_bottom,transparent,var(--background))]"
+        />
+        <div className="page-shell grid w-full items-center gap-10 pb-20 pt-28 sm:gap-12 sm:pb-24 sm:pt-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-16">
           <div className="flex flex-col items-start gap-6">
             <p className={`cue-in flex items-center gap-3 ${EYEBROW} text-white/60`}>
               <span aria-hidden="true" className={RULE} />

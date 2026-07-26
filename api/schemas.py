@@ -361,6 +361,7 @@ class JobCreated(Strict):
 class PublishRequest(Strict):
     text: str
     project_id: str = "demo"
+    title: str | None = Field(default=None, max_length=200)
     qc_job_id: str | None = Field(default=None, max_length=MAX_ID)
     script_job_id: str | None = Field(default=None, max_length=MAX_ID)
 

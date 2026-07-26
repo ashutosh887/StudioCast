@@ -348,16 +348,27 @@ def _cover_mood(script: dict | None) -> str:
     return "neutral"
 
 
-def _title(text: str, entry: dict | None) -> str:
+TITLE_MAX = 60
+
+
+def suggest_title(text: str, entry: dict | None = None) -> str:
     """A ready-made chapter keeps the name it is known by; a paste is named by its opening sentence."""
     if entry and entry.get("title"):
         return entry["title"]
-    first = (text.strip().split(". ")[0] if text.strip() else "")[:60]
-    return first or "Untitled scene"
+    first = (text.strip().split(". ")[0] if text.strip() else "").strip()
+    if len(first) > TITLE_MAX:
+        first = first[:TITLE_MAX].rsplit(" ", 1)[0]
+    return first.rstrip(" ,;:-") or "Untitled scene"
+
+
+def _title(text: str, entry: dict | None, chosen: str | None = None) -> str:
+    """A name the publisher typed wins; otherwise fall back to the suggestion."""
+    return (chosen or "").strip()[:200] or suggest_title(text, entry)
 
 
 async def publish(text: str, project_id: str = "demo", owner_id: str | None = None,
-                  qc_job_id: str | None = None, script_job_id: str | None = None) -> dict:
+                  qc_job_id: str | None = None, script_job_id: str | None = None,
+                  title: str | None = None) -> dict:
     short_id = key(text)[:16]
     live_qc = _job_result(qc_job_id, "line_checks")
     live_script = _job_result(script_job_id, "lines")
@@ -365,7 +376,7 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
     if live_qc:
         scene = {
             "short_id": short_id,
-            "title": _title(text, known),
+            "title": _title(text, known, title),
             "render": live_qc.get("render"),
             "cover": f"/shares/{short_id}/cover.svg",
             "verdict": (live_qc.get("summary") or {}).get("verdict", "hold"),
@@ -376,7 +387,7 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
     elif entry := known:
         scene = {
             "short_id": short_id,
-            "title": _title(text, entry),
+            "title": _title(text, entry, title),
             "render": entry.get("render_fixed") or entry.get("render"),
             "cover": f"/shares/{short_id}/cover.svg",
             "verdict": "publish",
@@ -387,7 +398,7 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
     else:
         scene = {
             "short_id": short_id,
-            "title": _title(text, known),
+            "title": _title(text, known, title),
             "render": None,
             "cover": f"/shares/{short_id}/cover.svg",
             "verdict": "hold",

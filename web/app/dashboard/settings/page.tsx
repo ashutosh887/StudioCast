@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { roles } from "@/content/copy";
 import { updateProfile } from "@/lib/auth";
 import type { Role } from "@/lib/types";
+import { THEMES, useTheme } from "@/lib/useTheme";
 import { useMode } from "@/lib/useMode";
 import { useStudio } from "../DashboardView";
 import { EYEBROW, Panel, READOUT, Stat } from "../panels";
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = useMode();
+  const { theme, setTheme } = useTheme();
 
   const trimmed = name.trim();
   const dirty = trimmed !== user.name || role !== user.role;
@@ -112,6 +114,27 @@ export default function SettingsPage() {
           </div>
         </Card>
       )}
+
+      <Panel
+        title="Theme"
+        hint="Follows your system by default. Pick one to keep it the same wherever you sign in from this browser."
+      >
+        <div className="flex flex-wrap gap-2 px-5 py-5">
+          {THEMES.map((option) => (
+            <Button
+              key={option}
+              type="button"
+              onClick={() => setTheme(option)}
+              aria-pressed={theme === option}
+              variant={theme === option ? "default" : "outline"}
+              size="sm"
+              className="h-8 rounded-full px-3.5 capitalize"
+            >
+              {option}
+            </Button>
+          ))}
+        </div>
+      </Panel>
 
       {run.mode && (
         <Card className="gap-0 py-0">

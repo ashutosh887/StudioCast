@@ -100,6 +100,13 @@ function formatEvent(type: string, p: Record<string, unknown>): string | null {
 }
 
 const MAX_FEED = 200;
+const TITLE_MAX = 60;
+
+function suggestTitle(text: string): string {
+  const first = (text.trim().split(". ")[0] ?? "").trim();
+  const cut = first.length > TITLE_MAX ? first.slice(0, TITLE_MAX).replace(/\s\S*$/, "") : first;
+  return cut.replace(/[\s,;:-]+$/, "") || "Untitled scene";
+}
 
 function useStage<T>(stage: StageName) {
   const [state, setState] = useState<StageState<T>>(initial<T>());
@@ -456,6 +463,7 @@ export default function Console() {
               <QCResult
                 r={qc.result}
                 text={text}
+                suggestedName={label}
                 jobs={{ qc: qc.jobId, script: direct.jobId }}
               />
             )}
@@ -929,10 +937,12 @@ function DirectResult({ r }: { r: PerformanceScript }) {
 function QCResult({
   r,
   text,
+  suggestedName,
   jobs,
 }: {
   r: QCReport;
   text: string;
+  suggestedName: string;
   jobs: { qc: string | null; script: string | null };
 }) {
   const [report, setReport] = useState(r);
@@ -942,6 +952,8 @@ function QCResult({
     setReport(r);
   }
 
+  const suggested = suggestedName.trim() || suggestTitle(text);
+  const [name, setName] = useState(suggested);
   const [shareId, setShareId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pubBusy, setPubBusy] = useState(false);
@@ -960,6 +972,7 @@ function QCResult({
         "demo",
         (await getToken()) ?? undefined,
         jobs,
+        name,
       );
       setShareId(short_id);
     } catch (e) {
@@ -1048,6 +1061,36 @@ function QCResult({
       <Stage3Signals report={report} />
 
       <div className="flex flex-col gap-3 border-t border-border pt-5">
+        {!shareId && (
+          <label className="flex flex-col gap-1.5">
+            <span className={EYEBROW}>name this scene</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={200}
+                placeholder={suggested}
+                aria-label="Name for the published scene"
+                className="min-w-0 flex-1 rounded-lg border border-border bg-card px-3.5 py-2 text-sm transition-colors hover:border-foreground/25 sm:max-w-md"
+              />
+              {name.trim() !== suggested && (
+                <Button
+                  onClick={() => setName(suggested)}
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 shrink-0 rounded-full px-3"
+                >
+                  Use the suggestion
+                </Button>
+              )}
+            </span>
+            <span className={NOTE}>
+              This is the title a listener sees on the share page and the cover. Leave it as it is to
+              keep the suggested name.
+            </span>
+          </label>
+        )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <Button
             onClick={publish}

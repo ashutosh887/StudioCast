@@ -3,7 +3,6 @@
 import { Show, SignUpButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import ModeToggle from "@/components/ModeToggle";
 import WorkspaceMark from "@/components/WorkspaceMark";
 import { Button } from "@/components/ui/button";
 
@@ -18,8 +17,15 @@ export default function SiteNav() {
   const pathname = usePathname();
   if (SHELL_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const overHero = pathname === "/";
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
+    <header
+      className={
+        overHero
+          ? "absolute inset-x-0 top-0 z-40 text-white"
+          : "sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md"
+      }
+    >
       <nav className="page-shell flex items-center justify-between gap-4 py-3.5">
         <Link
           href="/"
@@ -30,22 +36,29 @@ export default function SiteNav() {
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <ModeToggle />
           <div className="-mb-3.5 flex items-center gap-1 sm:gap-2">
             {LINKS.map((link) => (
-              <Tab key={link.href} href={link.href} active={isActive(link.href)}>
+              <Tab
+                key={link.href}
+                href={link.href}
+                active={isActive(link.href)}
+                onDark={overHero}
+              >
                 {link.label}
               </Tab>
             ))}
             <Show when="signed-in">
-              <Tab href="/dashboard" active={isActive("/dashboard")}>
+              <Tab href="/dashboard" active={isActive("/dashboard")} onDark={overHero}>
                 Dashboard
               </Tab>
             </Show>
           </div>
 
           <Show when="signed-out">
-            <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+            <span
+              aria-hidden="true"
+              className={`hidden h-5 w-px sm:block ${overHero ? "bg-white/20" : "bg-border"}`}
+            />
             <SignUpButton forceRedirectUrl="/dashboard">
               <Button size="sm" className="h-8 rounded-full px-3.5">
                 Get started
@@ -61,21 +74,26 @@ export default function SiteNav() {
 function Tab({
   href,
   active,
+  onDark = false,
   children,
 }: {
   href: string;
   active: boolean;
+  onDark?: boolean;
   children: React.ReactNode;
 }) {
+  const tone = onDark
+    ? active
+      ? "border-held font-medium text-white"
+      : "border-transparent text-white/65 hover:text-white"
+    : active
+      ? "border-held font-medium text-foreground"
+      : "border-transparent text-muted-foreground hover:text-foreground";
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`rounded-sm border-b-2 px-2 pb-3.5 pt-1 text-sm transition-colors sm:px-3 ${
-        active
-          ? "border-held font-medium text-foreground"
-          : "border-transparent text-muted-foreground hover:text-foreground"
-      }`}
+      className={`rounded-sm border-b-2 px-2 pb-3.5 pt-1 text-sm transition-colors sm:px-3 ${tone}`}
     >
       {children}
     </Link>

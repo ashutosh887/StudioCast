@@ -79,6 +79,60 @@
   }
 }
 
+/* A chosen theme outranks the system one. Both classes are written by the theme control, and neither
+   is present until someone chooses, so the default above stays the default. */
+:root.dark {
+  --background: #0a0a0a;
+  --foreground: #f0f0f0;
+  --card: #141414;
+  --card-foreground: #f0f0f0;
+  --popover: #141414;
+  --popover-foreground: #f0f0f0;
+  --secondary: #1d1d1d;
+  --secondary-foreground: #f0f0f0;
+  --muted: #1d1d1d;
+  --muted-foreground: #9d9d9d;
+  --accent: #2f2f2f;
+  --accent-foreground: #f0f0f0;
+  --destructive: #fa2937;
+  --border: #2a2a2a;
+  --input: #2f2f2f;
+  --ring: #fa2937;
+
+  --held: #fa2937;
+  --agreed: #c58aff;
+
+  --panel: #121212;
+  --panel-raised: #1c1c1c;
+  --panel-rule: #333333;
+}
+
+:root.light {
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #1d1d1d;
+  --muted: #f4f4f4;
+  --muted-foreground: #545454;
+  --accent: #f0f0f0;
+  --accent-foreground: #1d1d1d;
+  --destructive: #a3000c;
+  --border: #e6e6e6;
+  --input: #e6e6e6;
+  --ring: #d1111e;
+
+  --held: #d1111e;
+  --agreed: #6900d1;
+
+  --panel: #0b0b0b;
+  --panel-raised: #161616;
+  --panel-rule: #2f2f2f;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
