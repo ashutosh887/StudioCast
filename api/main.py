@@ -366,17 +366,16 @@ async def dashboard(user: dict = Depends(current_user)) -> DashboardData:
 async def demo_scenes() -> list[DemoScene]:
     """The console's ready-made scenes, read from the cache so the button text and the fixture cannot drift."""
     from cache import load_manifest
+    from scenes import SCENES
 
-    out = []
-    for entry in load_manifest().get("entries", {}).values():
-        if not entry.get("text"):
-            continue
-        out.append(DemoScene(
-            label=entry["title"].split(":")[0].strip(),
-            note=_scene_note(entry.get("qc") or {}),
-            text=entry["text"],
-        ))
-    return out
+    order = {s["title"]: i for i, s in enumerate(SCENES)}
+    entries = [e for e in load_manifest().get("entries", {}).values() if e.get("text")]
+    entries.sort(key=lambda e: order.get(e.get("title", ""), len(order)))
+    return [DemoScene(
+        label=entry["title"].split(":")[0].strip(),
+        note=_scene_note(entry.get("qc") or {}),
+        text=entry["text"],
+    ) for entry in entries]
 
 
 def _scene_note(qc: dict) -> str:

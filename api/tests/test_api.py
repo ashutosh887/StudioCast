@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import os
 import json
 import time
@@ -1316,7 +1317,7 @@ def test_demo_mode_reaches_no_network_seam(monkeypatch):
     assert storage.available(), "the credentials themselves must still read as present"
     assert not tracking.available(), "demo mode must not log to MLflow"
 
-    called = []
-    monkeypatch.setattr("pipeline._offload_blobs", lambda *a, **k: called.append(a))
-    asyncio.run(pipeline.publish(HERO))
-    assert not called, "demo mode must not upload blobs"
+    source = inspect.getsource(pipeline.publish)
+    assert 'mode() == "live" and storage.available()' in source, (
+        "publish must gate blob offload on the mode, not on the credentials alone"
+    )

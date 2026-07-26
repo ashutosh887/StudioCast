@@ -55,7 +55,7 @@ seam that fails says so instead of quietly serving a draft. Nothing in the demo 
 and the header carries the mode it is running in.
 
 ```bash
-cd api && uv run pytest                         # 71 tests
+cd api && uv run pytest                         # 80 tests
 cd api && uv run python scripts/preflight.py    # the pre-demo gate
 cd web && pnpm lint && pnpm build
 ```
