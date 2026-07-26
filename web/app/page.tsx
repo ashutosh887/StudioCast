@@ -2,6 +2,7 @@ import {
   Activity,
   Anchor,
   AudioLines,
+  ClipboardList,
   Database,
   Download,
   Drama,
@@ -11,8 +12,10 @@ import {
   GitCompare,
   Gauge,
   Image as ImageIcon,
+  Library,
   Lock,
   Magnet,
+  MessagesSquare,
   Music,
   PenLine,
   RefreshCw,
@@ -32,11 +35,12 @@ import {
 import Link from "next/link";
 import ListenBackPanel from "@/components/ListenBackPanel";
 import { Button } from "@/components/ui/button";
-import { agreement, brand, producerLimits, stageSurface } from "@/content/copy";
+import { agreement, aroundTheStages, brand, producerLimits, stageSurface } from "@/content/copy";
 
 const ICONS = {
-  Activity, Anchor, AudioLines, Database, Download, Drama, Ear, FileSearch, Fingerprint, Gauge,
-  GitCompare, Image: ImageIcon, Lock, Magnet, Music, PenLine, RefreshCw, Repeat, Rss, Ruler, Scale,
+  Activity, Anchor, AudioLines, ClipboardList, Database, Download, Drama, Ear, FileSearch,
+  Fingerprint, Gauge, GitCompare, Image: ImageIcon, Library, Lock, Magnet, MessagesSquare, Music,
+  PenLine, RefreshCw, Repeat, Rss, Ruler, Scale,
   Share2, ShieldCheck, SpellCheck, SplitSquareHorizontal, UserCheck, Users, Volume2, Waves,
 } as const;
 
@@ -109,22 +113,37 @@ export default function Home() {
               </p>
             </div>
 
-            <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 xl:grid-cols-3">
-              {stage.does.map((item) => {
-                const Icon = ICONS[item.icon];
-                return (
-                  <li key={item.title} className="flex flex-col gap-2">
-                    <Icon aria-hidden="true" className="size-[1.125rem] text-primary" strokeWidth={1.5} />
-                    <h4 className="text-[0.9375rem] font-medium leading-snug tracking-[-0.01em]">
+            <div className="flex flex-col gap-5">
+              <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-3">
+                {stage.does.slice(0, 3).map((item) => {
+                  const Icon = ICONS[item.icon];
+                  return (
+                    <li key={item.title} className="flex flex-col gap-2">
+                      <Icon aria-hidden="true" className="size-[1.125rem] text-primary" strokeWidth={1.5} />
+                      <h4 className="text-[0.9375rem] font-medium leading-snug tracking-[-0.01em]">
+                        {item.title}
+                      </h4>
+                      <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+                        {item.body}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+              {stage.does.length > 3 && (
+                <ul className="flex flex-wrap gap-x-2 gap-y-1.5">
+                  {stage.does.slice(3).map((item) => (
+                    <li
+                      key={item.title}
+                      title={item.body}
+                      className="rounded-4xl border border-border px-2.5 py-1 font-mono text-[10px] tracking-[0.03em] text-muted-foreground"
+                    >
                       {item.title}
-                    </h4>
-                    <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </section>
       ))}
@@ -148,6 +167,43 @@ export default function Home() {
                 {limit}
               </li>
             ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="border-b border-border">
+        <div className="page-shell flex flex-col gap-8 py-14 sm:py-20">
+          <div className="flex flex-col items-start gap-4">
+            <p className={`flex items-center gap-3 ${EYEBROW}`}>
+              <span aria-hidden="true" className={RULE} />
+              around the stages
+            </p>
+            <h2 className={H2}>The rest of the workspace.</h2>
+          </div>
+
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {aroundTheStages.map((item) => {
+              const Icon = ICONS[item.icon];
+              return (
+                <li key={item.title} className="flex">
+                  <Link
+                    href={item.href}
+                    className="group flex flex-1 flex-col gap-2.5 rounded-xl border border-border p-5 transition-colors hover:border-foreground/30 hover:bg-muted/40"
+                  >
+                    <Icon aria-hidden="true" className="size-[1.125rem] text-primary" strokeWidth={1.5} />
+                    <h3 className="text-[1rem] font-medium leading-snug tracking-[-0.015em]">
+                      {item.title}
+                    </h3>
+                    <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
+                    <span className={`mt-auto pt-2 ${MONO_LABEL} group-hover:text-foreground`}>
+                      {item.cta}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>

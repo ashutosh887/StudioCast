@@ -71,6 +71,16 @@ Both run as jobs:
 Failure propagates as an event, not a silent stream close. A dropped SSE connection that just stops is
 indistinguishable from a slow one, so every terminal outcome is an explicit event.
 
+### Reusing a finished live run
+
+A live stage that already ran on the same input is replayed from `api/cache/runs` rather than billed
+again, keyed on the normalised chapter text plus, for QC, a fingerprint of the script the render would
+be made of. Re-directing a scene therefore does not get answered with the old QC report. The key also
+carries a **schema version**, and a write evicts every entry from a superseded one: without that, a
+report produced by a since-fixed stage replays for the whole TTL, which is how a run kept coming back
+with no loudness reading long after ffmpeg resolved. `fresh` on any stage request bypasses the cache.
+Demo mode does not use it, because the fixtures are already the answer.
+
 ## The pipeline
 
 ### Stage 1, Story Analysis
@@ -102,6 +112,14 @@ catalogue the renderer actually offers, and when a directed voice is not in it t
 
 The mix is ffmpeg: the music bed ducked under dialogue with `sidechaincompress`, SFX overlaid,
 integrated loudness measured with `loudnorm`.
+
+The bank those cues resolve to is generated, not sampled, so a fresh clone has atmosphere with no
+network and no licence question. `scripts/gen_assets.py` writes four beds and eight effects into
+`ASSETS_DIR`; a bed is low partials over filtered noise, and the drift under it is shallow and slow
+because anything faster reads as a tremolo rather than as a room. `DEMO_MIX` bakes the same bed and
+effects into the cached renders, so demo mode ships what the Director spotted instead of dialogue
+alone. Both flags off leaves the mix as bare dialogue, and cue matches are still reported and
+labelled lexical.
 
 ### Stage 3, Audio QC
 

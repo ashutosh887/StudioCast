@@ -7,6 +7,8 @@ env:
     value: "sqlite"
   - name: ASSETS_DIR
     value: "./assets"
+  - name: DEMO_MIX
+    value: "true"
   - name: QC_REPORT_CARD
     value: "true"
   - name: AUDIENCE_PANEL

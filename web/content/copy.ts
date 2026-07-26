@@ -119,6 +119,30 @@ export const producerLimits = [
   "Unknown stakes block. It does not guess.",
 ] as const;
 
+export const aroundTheStages = [
+  {
+    icon: "Library",
+    title: "A series, not a scene",
+    body: "Chapters live under a series, so a cast locked in chapter one still sounds like itself in chapter nine. Upload a chapter or paste one, and it autosaves.",
+    href: "/series",
+    cta: "Open the library",
+  },
+  {
+    icon: "MessagesSquare",
+    title: "A panel, not one verdict",
+    body: "Listener personas read the chapter in parallel and are allowed to disagree. Where they split is the finding: agreement tells a writer nothing they did not already know.",
+    href: "/studio",
+    cta: "Run a chapter",
+  },
+  {
+    icon: "ClipboardList",
+    title: "A report card, not a wall",
+    body: "Emotion, pronunciation, pacing, loudness and voice consistency each resolve to one row with its own findings, above the Producer's release decision.",
+    href: "/studio",
+    cta: "See a report",
+  },
+] as const;
+
 export const modelRoles = [
   { model: "GPT-5.6 (Sol)", role: "Director and story critic; reads the chapter, writes the PerformanceScript." },
   { model: "gpt-audio", role: "Audio emotion judge; one leg of the QC dual path." },
