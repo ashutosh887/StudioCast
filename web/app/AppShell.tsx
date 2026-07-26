@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
+import { Show, SignUpButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ModeToggle from "@/components/ModeToggle";
@@ -215,16 +215,11 @@ function SignedOutFooter() {
       </Show>
       <Show when="signed-out">
         <p className="pb-1 text-[0.75rem] leading-relaxed text-muted-foreground">
-          The console runs without an account. Sign in to keep the scenes you publish.
+          The console runs without an account. Get started to keep the scenes you publish.
         </p>
-        <SignInButton forceRedirectUrl="/dashboard">
-          <Button variant="outline" size="sm" className="h-8 w-full rounded-full px-3">
-            Sign in
-          </Button>
-        </SignInButton>
         <SignUpButton forceRedirectUrl="/dashboard">
           <Button size="sm" className="h-8 w-full rounded-full px-3">
-            Sign up
+            Get started
           </Button>
         </SignUpButton>
       </Show>
@@ -241,14 +236,9 @@ function SignedOutHeader() {
         </Link>
       </Show>
       <Show when="signed-out">
-        <SignInButton forceRedirectUrl="/dashboard">
-          <Button variant="ghost" size="sm" className="h-8 rounded-full px-3">
-            Sign in
-          </Button>
-        </SignInButton>
         <SignUpButton forceRedirectUrl="/dashboard">
-          <Button size="sm" className="hidden h-8 rounded-full px-3.5 sm:inline-flex">
-            Sign up
+          <Button size="sm" className="h-8 rounded-full px-3.5">
+            Get started
           </Button>
         </SignUpButton>
       </Show>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
+import { Show, SignUpButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ModeToggle from "@/components/ModeToggle";
@@ -46,14 +46,9 @@ export default function SiteNav() {
 
           <Show when="signed-out">
             <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
-            <SignInButton forceRedirectUrl="/dashboard">
-              <Button variant="ghost" size="sm" className="h-8 rounded-full px-3">
-                Sign in
-              </Button>
-            </SignInButton>
             <SignUpButton forceRedirectUrl="/dashboard">
-              <Button size="sm" className="hidden h-8 rounded-full px-3.5 sm:inline-flex">
-                Sign up
+              <Button size="sm" className="h-8 rounded-full px-3.5">
+                Get started
               </Button>
             </SignUpButton>
           </Show>
