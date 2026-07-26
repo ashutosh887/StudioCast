@@ -179,10 +179,30 @@ Behind `SERIES_LIBRARY`, a booth surface rather than part of the three-beat run.
 `chapters` live in all three operational backends with the same columns, so switching `DB_BACKEND`
 cannot change a response. `series.py` is the only module that writes them and it runs no stage.
 
-Chapters arrive by paste or by uploading `.txt` / `.md` (10 files a time, 50k characters each, and a
-rejection says which file and why). The editor autosaves on a debounce, so leaving and returning
-loses nothing. A partial autosave sends only the fields it changed: `ChapterUpsert` defaults them to
-null rather than to the empty string, because defaulting `title` to `""` silently wiped titles.
+Chapters arrive by paste or by upload (10 files a time, 50k characters each, and a rejection says
+which file and why). The editor autosaves on a debounce, so leaving and returning loses nothing. A
+partial autosave sends only the fields it changed: `ChapterUpsert` defaults them to null rather than
+to the empty string, because defaulting `title` to `""` silently wiped titles.
+
+### One reader for an uploaded chapter
+
+`web/lib/chapterfile.ts` is the only place an upload becomes chapter text, shared by the console
+drop zone, the source picker and the series uploader, because the three had drifted to different
+accepted types and different rejection wording. `.txt` / `.md` are read directly, `.docx` through
+mammoth and `.pdf` through pdfjs, both dynamically imported so neither reaches the first load. A
+type it cannot read is refused by name: a recording is told that StudioCast writes the audio and a
+chapter comes in as text, an image is told nothing here reads text off a picture, and a PDF that
+yields no text is told it needs OCR. That matters because the failure to avoid is a silent empty
+chapter running through three stages.
+
+### The pitch pages are for a visitor who has not signed in
+
+`proxy.ts` redirects a signed-in creator from `/`, `/audience` and `/report-card` to `/studio`: those
+pages describe the product to someone who has not seen it, and a creator with work in progress
+should land in the workspace. Share pages and `/explore` stay open to everyone, because a shared link
+has to work whoever opens it. On `/studio`, paste and upload are gated behind sign-in, so a visitor
+runs only the chapters this build ships with. `/explore` lists only shares that have a render, since
+a card with no audio is a dead card on the feed.
 
 The per-character continuity column stays empty in this build. Cross-chapter drift needs voice
 embedding weights that are not installed, and an empty column is the honest reading.

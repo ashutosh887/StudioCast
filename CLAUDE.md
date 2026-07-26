@@ -15,7 +15,7 @@ in the repo.** Live identifiers and ops state live in `localdocs/INFRA.md`, whic
 | `ARCHITECTURE.md` | System design: pipeline internals, degradation ladders, data layer, deploy, CI. Keep it current as things land. |
 | `LICENSE` | Proprietary, all rights reserved. This repo is source-visible, not open source. |
 | `api/` | FastAPI, Python 3.12, **uv**. Flat module layout — `pipeline.py` orchestrates, `producer.py` decides, `qc_live.py` / `ser.py` / `prosody.py` / `asr.py` measure, `db.py` fronts three backends. |
-| `web/` | Next.js 16, **pnpm**, Tailwind. `app/studio` is the demo surface. Read `web/AGENTS.md` first — this Next.js has breaking changes from what you remember. |
+| `web/` | Next.js 16, **pnpm**, Tailwind. `app/studio` is the demo surface. Read `web/AGENTS.md` first — this Next.js has breaking changes from what you remember. `lib/chapterfile.ts` is the only place an upload becomes chapter text; `public/hero-background.png` is the supplied hero artwork and must stay byte-identical. |
 | `api/cache/` | The offline demo. `manifest.json` and the renders it names are committed, because seven of the nine are captured model output CI cannot rebuild; `renders/live-*.wav` and `*-mixed.wav` stay ignored. `scripts/gen_renders.py` rebuilds the two stand-ins. **They are real speech via `/usr/bin/say`** on darwin, with the old sine-tone path kept as the Linux CI fallback, because CI runs `--verify` on `ubuntu-latest`. Each line is pasted at its manifest `start_s`, so every timeline entry and both frame counts stay literally true and the manifest never needs editing. |
 | `api/databricks/` | Workspace-side SQL (Delta ingest, catalog views, CI grants). `databricks.yml` at the root is the asset bundle. |
 | `.github/workflows/` | `ci.yml` (PR only), `deploy-api.yml` (push to `api/**`), `databricks.yml` (validate always; deploy/ingest gated). |
@@ -85,6 +85,18 @@ The repo goes public. `README.md`, `ARCHITECTURE.md` and this file describe **sh
 app urls, MLflow experiment ids and auth instance slugs belong in `localdocs/INFRA.md`.
 
 Before committing a doc change, check: would this paragraph help a stranger find the account?
+
+## Who sees what
+
+`/`, `/audience` and `/report-card` are for a visitor who has not signed in, and `proxy.ts` redirects
+a signed-in creator off them to `/studio`. Share pages and `/explore` stay open to everyone: a shared
+link has to work whoever opens it, so never gate them. On `/studio`, paste and upload sit behind
+sign-in, so a visitor can run the chapters this build ships with and nothing else. `/explore` lists
+only shares that have a render, because a card with no audio is a dead card.
+
+Uploads go through `web/lib/chapterfile.ts` and nowhere else. It reads `.txt` / `.md` / `.docx` /
+`.pdf`, and refuses anything else by name rather than generically. Both heavy parsers are dynamically
+imported, so keep them out of the static import graph.
 
 ## ffmpeg
 

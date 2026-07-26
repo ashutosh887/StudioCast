@@ -178,18 +178,23 @@ hook are shown as **relative bands with rationale and citations**, never as vali
 
 | Route | What it is | Auth |
 |---|---|---|
-| `/` | Landing | public |
-| `/studio` | Source picker: a ready chapter, an upload or a paste | public |
+| `/` | Landing | signed out |
+| `/audience` | What the listener panel is, read off the running build | signed out |
+| `/report-card` | What the five chapter rows measure, read off the running build | signed out |
+| `/studio` | Source picker: the chapters this build ships with, plus upload and paste once signed in | public |
 | `/studio/run` | The three-stage console, the demo path | public |
 | `/series`, `/series/[id]` | Chapter library and workspace, behind `SERIES_LIBRARY` | public |
-| `/audience` | What the listener panel is, read off the running build | public |
-| `/report-card` | What the five chapter rows measure, read off the running build | public |
 | `/scene/[id]` | Share page: listener player, mood cover, OG audio card | public |
-| `/explore` | Feed of published scenes | public |
+| `/explore` | Feed of published scenes that have audio | public |
 | `/dashboard` | Creator home, plus scenes, pipelines, quality and settings | signed in |
 
 Auth is a gated layer that sits off the demo path. Every demo endpoint stays reachable without a
 token.
+
+The three pitch pages are for a visitor who has not signed in, so a signed-in creator is redirected
+from them to `/studio`. Share pages and the explore feed stay open to everyone, because a shared
+link has to work whoever opens it. A visitor who has not signed in can run the chapters this build
+ships with, end to end; bringing your own chapter needs an account.
 
 ## Project layout
 
