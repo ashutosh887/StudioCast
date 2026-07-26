@@ -38,6 +38,23 @@ is the bar.** Optional live seams reporting `○` is expected, not a failure.
 Gotcha: `uv` wants to re-lock, and re-locking while a dev server holds the venv fails. Stop the
 server first, or expect a confusing error.
 
+Gotcha: **the mode toggle reads `/mode` from the API, so with no backend running the UI reports "Live
+is unavailable until an API key is configured" even when the key is fine.** That message describes
+`live_available: false`, which is `bool(openai_api_key)` as the *server* sees it. Check the server is
+up before believing it. `uvicorn` must start from `api/`, because `config.py` loads `env_file="../.env"`
+relative to the working directory.
+
+## Feature flags
+
+Every addition sits behind a flag and **off must equal the previous behaviour exactly.** A flag off
+leaves its field empty, and the UI renders nothing rather than an empty panel.
+
+| Flag | What it adds |
+|---|---|
+| `QC_REPORT_CARD` | The five-row chapter report card above the Producer verdict in Beat 3. |
+| `AUDIENCE_PANEL` | Listener personas react in parallel, disagreements surfaced. |
+| `PRODUCER_ORCHESTRATOR` | Up-front Producer planning call that selects among fixed routines. |
+
 ## Documentation is the primary memory
 
 **The `.md` files are the source of truth, not a session's context.** Every session ends with them

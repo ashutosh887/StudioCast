@@ -128,6 +128,15 @@ publish gate that is the correct trade.
 **Everything else measured:** pacing in words per minute, integrated LUFS, mean-F0 separation between
 speakers, and an IPA guide for proper nouns.
 
+**The report card** (behind `QC_REPORT_CARD`) collapses all of that into five fixed rows a reviewer can
+read from the back of a room: Emotion, Pronunciation, Continuity, Pacing, Loudness. `reportcard.py`
+derives it from the report and measures nothing itself, which is what keeps it honest. A row is `clean`
+or `flagged` only when something was actually measured behind it, and `not_measured` otherwise: the
+Continuity row reports `not_measured` in this build because the cross-chapter cosine needs voice
+embedding weights that are not installed, and it says exactly that rather than reporting clean. The
+basis suffix is printed only when both emotion paths recorded one, so a cached fixture that asserts no
+basis is never labelled dual-path.
+
 ### The Producer
 
 Stage 3's rule is mechanical: any flag means hold. That is correct and insufficient, because it cannot

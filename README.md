@@ -97,6 +97,9 @@ The differentiator. Transcript diff with per-line WER, then **dual-path emotion*
 model *and* an audio-LLM, where a line is flagged only when **both** disagree with the direction.
 Neither is trusted alone. Plus pacing, an LUFS loudness badge, voice separation between characters,
 and an IPA guide for proper nouns. Click a flag, regenerate that one line, and the verdict flips live.
+Behind `QC_REPORT_CARD` the findings also read as a five-row chapter report card (Emotion,
+Pronunciation, Continuity, Pacing, Loudness), where a row with no measurement behind it says so rather
+than reporting clean.
 
 ### The Producer · the release decision
 
