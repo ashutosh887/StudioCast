@@ -255,6 +255,36 @@ export interface ProducerVerdict {
   basis: "model" | "policy";
 }
 
+export interface Series {
+  id: string;
+  owner_id: string | null;
+  title: string;
+  description: string;
+  genre: string;
+  cover_url: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface Chapter {
+  id: string;
+  series_id: string;
+  chapter_index: number;
+  title: string;
+  source_text: string;
+  status: "draft" | "analyzed" | "rendered" | "published";
+  render_id: string | null;
+  qc_verdict: string | null;
+  share_id: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface SeriesDetail {
+  series: Series;
+  chapters: Chapter[];
+}
+
 export interface ReportCardRow {
   category: "Emotion" | "Pronunciation" | "Continuity" | "Pacing" | "Loudness";
   status: "clean" | "flagged" | "not_measured";

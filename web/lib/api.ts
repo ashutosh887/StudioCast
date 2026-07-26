@@ -1,4 +1,4 @@
-import type { RewriteResult } from "./types";
+import type { Chapter, RewriteResult, Series, SeriesDetail } from "./types";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
@@ -19,12 +19,44 @@ async function postJSON<T>(path: string, body: unknown, bearer?: string): Promis
   return res.json() as Promise<T>;
 }
 
+async function putJSON<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
 async function getJSON<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
   return res.json() as Promise<T>;
+}
+
+export function createSeries(title: string, genre: string): Promise<Series> {
+  return postJSON<Series>("/series", { title, genre });
+}
+
+export function getSeriesDetail(seriesId: string): Promise<SeriesDetail> {
+  return getJSON<SeriesDetail>(`/series/${seriesId}`);
+}
+
+export function saveChapter(
+  seriesId: string,
+  patch: {
+    id?: string;
+    title?: string;
+    source_text?: string;
+    chapter_index?: number;
+    status?: Chapter["status"];
+  },
+): Promise<Chapter> {
+  return putJSON<Chapter>(`/series/${seriesId}/chapters`, patch);
 }
 
 export type StageName = "analyze" | "direct" | "qc";
