@@ -209,6 +209,7 @@ function created(at: number | null): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 

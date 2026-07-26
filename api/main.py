@@ -455,8 +455,12 @@ async def get_mode() -> RunMode:
 
 
 @app.post("/mode", response_model=RunMode)
-async def set_mode(req: RunMode) -> RunMode:
-    """Flips the switch for the running process, so a rehearsal can change mode without a redeploy."""
+async def set_mode(req: RunMode, _: None = Depends(require_admin)) -> RunMode:
+    """Flips the switch for the running process, so a rehearsal can change mode without a redeploy.
+
+    Open while no key is configured, because the public console's toggle has to work. Setting
+    ADMIN_KEY closes it, so a deployment cannot be flipped into billed live mode by a stranger.
+    """
     settings.mode = req.mode
     return _run_mode()
 
