@@ -32,7 +32,10 @@ RATE_MAX = 260
 SILENCE_FLOOR = 150
 TAIL_S = 0.04
 SFX_PEAK = 0.11
-MONOTONE_PBAS = 130
+FLAT_PEAK = 0.11
+FLAT_RATE = 140
+LEVEL_WIN_S = 0.02
+LEVEL_FLOOR = 3.0
 
 RENDERS_DIR = Path(__file__).resolve().parent.parent / "cache" / "renders"
 
@@ -44,13 +47,37 @@ WATSON = "Reed (English (UK))"
 MERRYWEATHER = "Rocko (English (UK))"
 
 
-def _monotone(text: str, pbas: int) -> list[str]:
-    """One pitch per word, punctuation stripped. `say` intones a comma or a question mark even under
-    [[pbas]], which is enough to carry the flat take back over the arousal threshold. The pitch itself is a
-    speaking pitch: the proxy reads dynamics, not absolute F0, and 50 Hz only made the line growl.
+def _bare(text: str) -> str:
+    """Punctuation stripped, so `say` does not put a question mark's rise back into the flat take."""
+    return "".join(c for c in text if c.isalnum() or c.isspace())
+
+
+def _level(pcm: array) -> array:
+    """Level the frame energy so the line keeps its voice and loses its dynamic contour.
+
+    This is what the arousal proxy reads: 40% of the score is p90-p10 loudness range. The earlier
+    version chased pitch instead, one `say` call per word under `[[pbas]]`, and that produced the
+    chopped growl the demo shipped with. Embedded speech commands are ignored by this `say`, so the
+    pitch never moved and only the chopping was audible.
     """
-    bare = "".join(c for c in text if c.isalnum() or c.isspace())
-    return [f"[[pbas {pbas}]] {word}" for word in bare.split()]
+    win = max(1, int(LEVEL_WIN_S * SR))
+    env = [
+        math.sqrt(sum(v * v for v in pcm[i : i + win]) / max(1, len(pcm[i : i + win])))
+        for i in range(0, len(pcm), win)
+    ]
+    voiced = sorted(e for e in env if e > LEVEL_FLOOR)
+    if not voiced:
+        return pcm
+    target = voiced[len(voiced) // 2]
+    out = array("h")
+    for i, v in enumerate(pcm):
+        a = i // win
+        b = min(a + 1, len(env) - 1)
+        frac = (i % win) / win
+        e = env[a] * (1 - frac) + env[b] * frac
+        gain = 1.0 if e <= LEVEL_FLOOR else max(0.2, min(6.0, target / e))
+        out.append(int(max(-32768, min(32767, round(v * gain)))))
+    return out
 
 
 
@@ -76,27 +103,27 @@ def _say(voice: str, text: str, rate: int) -> array:
     return pcm
 
 
-def _say_chunks(voice: str, chunks: list[str], rate: int) -> array:
-    out = array("h")
-    for chunk in chunks:
-        out.extend(_say(voice, chunk, rate))
-    last = next((i for i in range(len(out) - 1, -1, -1) if abs(out[i]) > SILENCE_FLOOR), len(out) - 1)
-    return out[: min(len(out), last + int(TAIL_S * SR))]
+def _trimmed(voice: str, text: str, rate: int) -> array:
+    pcm = _say(voice, text, rate)
+    last = next((i for i in range(len(pcm) - 1, -1, -1) if abs(pcm[i]) > SILENCE_FLOOR), len(pcm) - 1)
+    return pcm[: min(len(pcm), last + int(TAIL_S * SR))]
 
 
 def _spoken(cue: tuple) -> list[float]:
-    dur, voice, rate, peak, chunks = cue
-    key = (voice, tuple(chunks), rate, dur, peak)
+    dur, voice, rate, peak, text, flat = cue
+    key = (voice, text, rate, dur, peak, flat)
     if key in _SPOKEN:
         return _SPOKEN[key]
     limit = int(round(dur * SR))
-    pcm = _say_chunks(voice, chunks, rate)
+    pcm = _trimmed(voice, text, rate)
     for _ in range(2):
         if len(pcm) <= limit:
             break
         rate = min(RATE_MAX, int(rate * FIT_MARGIN * len(pcm) / limit))
-        pcm = _say_chunks(voice, chunks, rate)
+        pcm = _trimmed(voice, text, rate)
     pcm = pcm[:limit]
+    if flat:
+        pcm = _level(pcm)
     scale = peak / (max((abs(v) for v in pcm), default=1) or 1)
     fade = max(1, int(LINE_FADE_S * SR))
     out = [v * scale * min(1.0, (i + 1) / fade, (len(pcm) - i) / fade) for i, v in enumerate(pcm)]
@@ -242,9 +269,9 @@ def _scene(entry: dict, *, directed: bool) -> list[float]:
         flat = tl["line_id"] == flagged and not directed
         if SPEECH:
             voice = VOICE_POOL[slot]
-            chunks = _monotone(tl["text"], MONOTONE_PBAS) if flat else [tl["text"]]
-            rate, peak = (140, 0.14) if flat else (150, 0.30)
-            _place(buf, tl["start_s"], (dur, voice, rate, peak, chunks))
+            text = _bare(tl["text"]) if flat else tl["text"]
+            rate, peak = (FLAT_RATE, FLAT_PEAK) if flat else (150, 0.30)
+            _place(buf, tl["start_s"], (dur, voice, rate, peak, text, flat))
         else:
             base = BASE_FREQ[slot]
             _segment(buf, tl["start_s"], tl["end_s"], base,

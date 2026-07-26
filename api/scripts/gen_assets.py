@@ -44,20 +44,44 @@ def _write(path: Path, samples: list[float], peak: float) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def _bed(roots: list[float], lfo_hz: float, harmonics: int, shimmer: float) -> list[float]:
+def _lowpass(xs: list[float], taps: int) -> list[float]:
+    """Two running-mean passes. Turns the deterministic hiss into the air a room has under it."""
+    for _ in range(2):
+        acc, res = 0.0, [0.0] * len(xs)
+        for i, v in enumerate(xs):
+            acc += v
+            if i >= taps:
+                acc -= xs[i - taps]
+            res[i] = acc / min(i + 1, taps)
+        xs = res
+    return xs
+
+
+def _bed(roots: list[float], air_taps: int, air: float, pulse_hz: float | None = None) -> list[float]:
+    """Low partials over filtered air, drifting slowly enough that the drift is not itself audible.
+
+    The earlier beds swept a harmonic stack with an amplitude LFO, and at 0.9 Hz on the action bed
+    that is a tremolo you hear as wow-wow-wow rather than as atmosphere. Depth is now shallow and the
+    only per-beat movement is an optional pulse on the lowest partial.
+    """
     n = int(BED_S * SR)
     fade = int(FADE_S * SR)
+    hiss = _lowpass([_noise(i) for i in range(n)], air_taps)
+    top = max((abs(v) for v in hiss), default=1.0) or 1.0
     out = []
     for i in range(n):
         t = i / SR
         s = 0.0
         for r_i, root in enumerate(roots):
-            detune = 1.0 + 0.0015 * math.sin(2 * math.pi * (0.07 + 0.03 * r_i) * t)
-            for k in range(1, harmonics + 1):
-                s += (1.0 / k) * math.sin(2 * math.pi * root * k * detune * t)
-        s /= len(roots) * sum(1.0 / k for k in range(1, harmonics + 1))
-        s *= 0.75 + 0.25 * math.sin(2 * math.pi * lfo_hz * t)
-        s += shimmer * _noise(i) * (0.5 + 0.5 * math.sin(2 * math.pi * 0.11 * t))
+            detune = 1.0 + 0.0012 * math.sin(2 * math.pi * (0.04 + 0.017 * r_i) * t)
+            voice = math.sin(2 * math.pi * root * detune * t) + 0.28 * math.sin(4 * math.pi * root * detune * t)
+            if pulse_hz and r_i == 0:
+                phase = (t * pulse_hz) % 1.0
+                voice *= 0.45 + 0.55 * math.exp(-6.0 * phase)
+            s += voice / (r_i + 1)
+        s /= sum(1.0 / (r + 1) for r in range(len(roots)))
+        s = (1.0 - air) * s + air * hiss[i] / top
+        s *= 0.9 + 0.1 * math.sin(2 * math.pi * 0.035 * t)
         env = min(1.0, (i + 1) / fade, (n - i) / fade)
         out.append(s * env)
     return out
@@ -74,6 +98,32 @@ def _chirp(dur: float, f0: float, f1: float, harmonics: int, noise: float, decay
         s /= sum(1.0 / k for k in range(1, harmonics + 1))
         s += noise * _noise(i)
         out.append(s * math.exp(-decay * t))
+    return out
+
+
+def _wind(dur: float) -> list[float]:
+    """Filtered air whose brightness and level sweep. A decaying 320 Hz tone whined instead of howled."""
+    n = int(dur * SR)
+    bright = _lowpass([_noise(i) for i in range(n)], 24)
+    dark = _lowpass(bright, 90)
+    out = []
+    for i in range(n):
+        t = i / SR
+        gust = 0.5 + 0.5 * math.sin(2 * math.pi * 0.35 * t - 1.2)
+        out.append((dark[i] * (1.0 - gust) + bright[i] * gust) * (0.35 + 0.65 * gust))
+    return out
+
+
+def _bell(dur: float, root: float) -> list[float]:
+    """Inharmonic partials with their own decay rates, which is what makes a bell a bell and not a beep."""
+    n = int(dur * SR)
+    partials = ((1.0, 1.0, 1.8), (2.76, 0.5, 3.2), (5.4, 0.25, 5.0), (8.9, 0.12, 7.5))
+    out = []
+    for i in range(n):
+        t = i / SR
+        s = sum(amp * math.sin(2 * math.pi * root * ratio * t) * math.exp(-decay * t) for ratio, amp, decay in partials)
+        strike = min(1.0, t / 0.004)
+        out.append(s * strike)
     return out
 
 
@@ -98,10 +148,10 @@ def _repeats(count: float, gap_s: float, one: list[float]) -> list[float]:
 
 
 BEDS = {
-    "tension_bed.wav": lambda: _bed([55.0, 82.5], 0.09, 4, 0.05),
-    "warmth_bed.wav": lambda: _bed([98.0, 147.0, 196.0], 0.13, 3, 0.02),
-    "action_bed.wav": lambda: _bed([73.4, 110.0, 146.8], 0.9, 5, 0.04),
-    "ambient_bed.wav": lambda: _bed([65.4, 130.8], 0.05, 2, 0.03),
+    "tension_bed.wav": lambda: _bed([55.0, 82.5], 90, 0.34),
+    "warmth_bed.wav": lambda: _bed([98.0, 147.0, 196.0], 140, 0.16),
+    "action_bed.wav": lambda: _bed([73.4, 110.0, 146.8], 70, 0.22, pulse_hz=1.6),
+    "ambient_bed.wav": lambda: _bed([65.4, 130.8], 160, 0.55),
 }
 
 SFX = {
@@ -110,8 +160,8 @@ SFX = {
     "footsteps.wav": lambda: _repeats(5, 0.42, _burst(0.16, 26.0, 110.0, 0.6)),
     "thunder.wav": lambda: _burst(2.4, 1.5, 42.0, 0.8),
     "glass_break.wav": lambda: _repeats(4, 0.05, _burst(0.3, 22.0, 2600.0, 0.7)),
-    "clock_chime.wav": lambda: _repeats(3, 0.9, _chirp(0.8, 880, 878, 2, 0.0, 3.0)),
-    "wind_howl.wav": lambda: _burst(3.0, 0.25, 320.0, 0.9),
+    "clock_chime.wav": lambda: _repeats(3, 1.1, _bell(2.2, 523.3)),
+    "wind_howl.wav": lambda: _wind(3.4),
     "fire_crackle.wav": lambda: _repeats(9, 0.22, _burst(0.09, 40.0, 900.0, 0.85)),
 }
 
