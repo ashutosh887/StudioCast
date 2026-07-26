@@ -72,9 +72,11 @@ async def render_scene(script: dict, text_key: str, takes: dict[str, int] | None
     stem = f"{key(text_key)[:16]}{suffix}"
     dialogue_path = RENDERS_DIR / f"live-{stem}-dialogue.wav"
     rendered = None
+    basis = None
     if tts_openai.available():
         try:
             rendered = await tts_openai.render_script(script, dialogue_path, takes=takes, flat=flat)
+            basis = "openai"
         except Exception:
             logger.exception("OpenAI speech render failed; dropping to the local renderer")
     if rendered is None:
@@ -82,12 +84,14 @@ async def render_scene(script: dict, text_key: str, takes: dict[str, int] | None
             return None
         logger.info("rendering locally with %s", tts_local.backend_name())
         rendered = await tts_local.render_script(script, dialogue_path)
+        basis = "local"
     final_path = RENDERS_DIR / f"live-{stem}.wav"
     bed, sfx, sfx_at = _mix_assets(script, rendered["timeline"])
     mixed = await audiomix.mix(
         str(dialogue_path), str(final_path), music_bed=bed, sfx=sfx, sfx_at_s=sfx_at
     )
-    return {"render": mixed.split("/")[-1], "duration_s": rendered["duration_s"], "timeline": rendered["timeline"]}
+    return {"render": mixed.split("/")[-1], "duration_s": rendered["duration_s"],
+            "timeline": rendered["timeline"], "render_basis": basis}
 
 
 def _mix_assets(script: dict, timeline: list[dict] | None = None) -> tuple[str | None, list[str], list[float]]:
@@ -262,4 +266,5 @@ async def live_qc(script: dict, render_meta: dict) -> dict:
         voice_consistency=voice.consistency(script),
         voice_distinctiveness=voice.distinctiveness(render_path, timeline),
         pronunciation=ipa.guides(script_text),
+        render_basis=render_meta.get("render_basis"),
     ).model_dump()
