@@ -1,13 +1,8 @@
 name: Databricks (API)
 
-# Deploy only. Tests and preflight live in ci.yml so a fix reaches the App in minutes.
+# Deploy only. Tests and preflight live in ci.yml. Manual now: the workspace credentials have been
+# removed from the repo secrets, so an automatic run would only fail.
 on:
-  push:
-    branches: [main]
-    paths:
-      - api/**
-      - databricks.yml
-      - .github/workflows/deploy-api.yml
   workflow_dispatch:
 
 concurrency:

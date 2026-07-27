@@ -23,42 +23,6 @@ export interface Fix {
   suggestion: string;
 }
 
-export type Role = "creator" | "reviewer" | "listener";
-
-export interface User {
-  clerk_user_id: string;
-  email: string;
-  name: string;
-  image_url: string;
-  role: Role;
-  plan_tier: string;
-  created_at: number | null;
-}
-
-export interface MonthlyUsage {
-  since: number;
-  events: number;
-  by_kind: Record<string, number>;
-  rendered_seconds: number;
-  measured_renders: number;
-  unmeasured_renders: number;
-}
-
-export interface AccessWindow {
-  all_access: boolean;
-  until: string | null;
-  reason: string;
-}
-
-export interface DashboardData {
-  user: User;
-  scenes: Scene[];
-  total_scenes: number;
-  total_views: number;
-  usage: MonthlyUsage;
-  access: AccessWindow;
-}
-
 export interface Scene {
   short_id: string;
   title: string;
@@ -253,40 +217,6 @@ export interface ProducerVerdict {
   overruled_rule: boolean;
   regenerate_line_ids: string[];
   basis: "model" | "policy";
-}
-
-export interface Series {
-  id: string;
-  owner_id: string | null;
-  title: string;
-  description: string;
-  genre: string;
-  cover_url: string | null;
-  created_at: number;
-  updated_at: number;
-}
-
-export interface Chapter {
-  id: string;
-  series_id: string;
-  chapter_index: number;
-  title: string;
-  source_text: string;
-  status: "draft" | "analyzed" | "rendered" | "published";
-  render_id: string | null;
-  qc_verdict: string | null;
-  share_id: string | null;
-  created_at: number;
-  updated_at: number;
-}
-
-export interface ChapterRow extends Chapter {
-  series_title: string;
-}
-
-export interface SeriesDetail {
-  series: Series;
-  chapters: Chapter[];
 }
 
 export interface ReportCardRow {

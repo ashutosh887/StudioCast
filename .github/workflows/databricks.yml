@@ -1,17 +1,8 @@
 name: Databricks (Bundle)
 
-# Validation and the ingest job. Deploying the App is deploy-api.yml's job, so this no longer
-# fires on every push and cannot slow a bugfix down.
+# Validation and the ingest job. Manual now: the workspace credentials have been removed from the
+# repo secrets, so an automatic run on every pull request would only fail.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - databricks.yml
-      - api/databricks/**
-      - api/app.yaml
-      - api/app_entry.py
-      - api/requirements.txt
-      - .github/workflows/databricks.yml
   workflow_dispatch:
     inputs:
       deploy:

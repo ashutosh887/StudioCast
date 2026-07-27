@@ -204,7 +204,7 @@ export default function Home() {
             <h2 className={H2}>The rest of the workspace.</h2>
           </div>
 
-          <ul className="grid gap-4 sm:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {aroundTheStages.map((item) => {
               const Icon = ICONS[item.icon];
               return (

@@ -121,13 +121,6 @@ export const producerLimits = [
 
 export const aroundTheStages = [
   {
-    icon: "Library",
-    title: "A series, not a scene",
-    body: "Chapters live under a series, so a cast locked in chapter one still sounds like itself in chapter nine. Upload a chapter or paste one, and it autosaves.",
-    href: "/series",
-    cta: "Open the library",
-  },
-  {
     icon: "MessagesSquare",
     title: "A panel, not one verdict",
     body: "Listener personas read the chapter in parallel and are allowed to disagree. Where they split is the finding: agreement tells a writer nothing they did not already know.",

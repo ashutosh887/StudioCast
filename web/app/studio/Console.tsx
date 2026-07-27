@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 
-import { getToken } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -970,7 +969,7 @@ function QCResult({
       const { short_id } = await publishScene(
         text,
         "demo",
-        (await getToken()) ?? undefined,
+        undefined,
         jobs,
         name,
       );
@@ -1131,12 +1130,6 @@ function QCResult({
               >
                 /scene/{shareId} &rarr;
               </a>
-              <Link
-                href="/dashboard/scenes"
-                className="rounded-sm font-mono text-[10px] tracking-[0.03em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                every scene on your account &rarr;
-              </Link>
               <span className="flex flex-wrap gap-2">
                 <Button
                   onClick={() =>

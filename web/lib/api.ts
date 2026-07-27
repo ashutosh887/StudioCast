@@ -1,32 +1,55 @@
-import type { Chapter, ChapterRow, RewriteResult, Series, SeriesDetail } from "./types";
+import type { RewriteResult } from "./types";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 
 const TIMEOUT_MS = 15000;
+/** A live regenerate re-renders the whole scene through speech and measures it again. Minutes, not seconds. */
+const RENDER_TIMEOUT_MS = 600000;
+/** One live model call, plus the mix and upload publish does. */
+const CALL_TIMEOUT_MS = 120000;
 
-async function postJSON<T>(path: string, body: unknown, bearer?: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
-  return res.json() as Promise<T>;
+/** What the API said went wrong, so live failures read as themselves rather than as a status code. */
+async function detail(res: Response, path: string): Promise<string> {
+  try {
+    const body = (await res.json()) as { detail?: unknown };
+    if (typeof body.detail === "string" && body.detail) return body.detail;
+  } catch {
+    /* not JSON */
+  }
+  return `${path} failed with ${res.status}`;
 }
 
-async function putJSON<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
+function reachError(err: unknown, path: string, timeoutMs: number): Error {
+  const timedOut = err instanceof DOMException && err.name === "TimeoutError";
+  return new Error(
+    timedOut
+      ? `${path} was still running after ${Math.round(timeoutMs / 1000)}s, so the wait was given up`
+      : `${path} could not be reached`,
+  );
+}
+
+async function postJSON<T>(
+  path: string,
+  body: unknown,
+  bearer?: string,
+  timeoutMs: number = TIMEOUT_MS,
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    throw reachError(err, path, timeoutMs);
+  }
+  if (!res.ok) throw new Error(await detail(res, path));
   return res.json() as Promise<T>;
 }
 
@@ -37,31 +60,6 @@ async function getJSON<T>(path: string, bearer?: string): Promise<T> {
   });
   if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
   return res.json() as Promise<T>;
-}
-
-export function createSeries(title: string, genre: string, bearer?: string): Promise<Series> {
-  return postJSON<Series>("/series", { title, genre }, bearer);
-}
-
-export function chapterListing(bearer?: string): Promise<ChapterRow[]> {
-  return getJSON<ChapterRow[]>("/chapters", bearer);
-}
-
-export function getSeriesDetail(seriesId: string): Promise<SeriesDetail> {
-  return getJSON<SeriesDetail>(`/series/${seriesId}`);
-}
-
-export function saveChapter(
-  seriesId: string,
-  patch: {
-    id?: string;
-    title?: string;
-    source_text?: string;
-    chapter_index?: number;
-    status?: Chapter["status"];
-  },
-): Promise<Chapter> {
-  return putJSON<Chapter>(`/series/${seriesId}/chapters`, patch);
 }
 
 export type StageName = "analyze" | "direct" | "qc";
@@ -75,7 +73,7 @@ export async function startStage(
 }
 
 export function rewriteBeat(text: string): Promise<RewriteResult> {
-  return postJSON<RewriteResult>("/rewrite", { text });
+  return postJSON<RewriteResult>("/rewrite", { text }, undefined, CALL_TIMEOUT_MS);
 }
 
 export function regenerateLine<T>(
@@ -83,12 +81,17 @@ export function regenerateLine<T>(
   lineId: string,
   jobs: { qc?: string | null; script?: string | null } = {},
 ): Promise<T> {
-  return postJSON<T>("/regenerate", {
-    text,
-    line_id: lineId,
-    qc_job_id: jobs.qc ?? null,
-    script_job_id: jobs.script ?? null,
-  });
+  return postJSON<T>(
+    "/regenerate",
+    {
+      text,
+      line_id: lineId,
+      qc_job_id: jobs.qc ?? null,
+      script_job_id: jobs.script ?? null,
+    },
+    undefined,
+    RENDER_TIMEOUT_MS,
+  );
 }
 
 export function publishScene(
@@ -108,6 +111,7 @@ export function publishScene(
       script_job_id: jobs.script ?? null,
     },
     bearer,
+    CALL_TIMEOUT_MS,
   );
 }
 
@@ -251,38 +255,4 @@ export interface DemoScene {
 
 export function demoScenes(): Promise<DemoScene[]> {
   return getJSON<DemoScene[]>("/scenes");
-}
-
-export interface RunMode {
-  mode: Mode;
-  reason: string;
-  live_available: boolean;
-}
-
-const MODE_ROUTE = "/api/mode";
-
-async function mode<T>(init?: RequestInit): Promise<T> {
-  const res = await fetch(MODE_ROUTE, {
-    ...init,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  const body = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(
-      (body as { detail?: string } | null)?.detail || `the run mode could not be read (${res.status})`,
-    );
-  }
-  return body as T;
-}
-
-export function getMode(): Promise<RunMode> {
-  return mode<RunMode>({ cache: "no-store" });
-}
-
-export function setRunMode(next: Mode): Promise<RunMode> {
-  return mode<RunMode>({
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ mode: next, reason: "", live_available: true }),
-  });
 }

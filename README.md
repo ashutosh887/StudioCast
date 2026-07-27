@@ -176,25 +176,21 @@ hook are shown as **relative bands with rationale and citations**, never as vali
 
 ## Screens
 
-| Route | What it is | Auth |
-|---|---|---|
-| `/` | Landing | signed out |
-| `/audience` | What the listener panel is, read off the running build | signed out |
-| `/report-card` | What the five chapter rows measure, read off the running build | signed out |
-| `/studio` | Source picker: the chapters this build ships with, plus upload and paste once signed in | public |
-| `/studio/run` | The three-stage console, the demo path | public |
-| `/series`, `/series/[id]` | Chapter library and workspace, behind `SERIES_LIBRARY` | public |
-| `/scene/[id]` | Share page: listener player, generated PNG mood cover, OG audio card | public |
-| `/explore` | Feed of published scenes that have audio | public |
-| `/dashboard` | Creator home, plus scenes, pipelines, quality and settings | signed in |
+| Route | What it is |
+|---|---|
+| `/` | Landing |
+| `/audience` | What the listener panel is, read off the running build |
+| `/report-card` | What the five chapter rows measure, read off the running build |
+| `/studio` | Source picker: the chapters this build ships with |
+| `/studio/run` | The three-stage console, the demo path |
+| `/scene/[id]` | Share page: listener player, generated PNG mood cover, OG audio card |
+| `/explore` | Feed of published scenes that have audio |
 
-Auth is a gated layer that sits off the demo path. Every demo endpoint stays reachable without a
-token.
-
-The three pitch pages are for a visitor who has not signed in, so a signed-in creator is redirected
-from them to `/studio`. Share pages and the explore feed stay open to everyone, because a shared
-link has to work whoever opens it. A visitor who has not signed in can run the chapters this build
-ships with, end to end; bringing your own chapter needs an account.
+**This build is public demo only. There is no sign in, no sign up and no account.** Every route
+above is open to everyone and every demo endpoint is reachable without a token. The creator layer
+(dashboard, series library, saved chapters) has been removed from the web app, and `proxy.ts`
+returns 404 for `/dashboard`, `/series`, `/sign-in` and `/sign-up` so nothing survives in a stale
+link or a bookmark.
 
 ## Project layout
 

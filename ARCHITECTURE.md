@@ -175,34 +175,37 @@ the panel is live-only rather than being shown a feature the demo path never run
 
 ### The series library
 
-Behind `SERIES_LIBRARY`, a booth surface rather than part of the three-beat run. `series` and
-`chapters` live in all three operational backends with the same columns, so switching `DB_BACKEND`
-cannot change a response. `series.py` is the only module that writes them and it runs no stage.
-
-Chapters arrive by paste or by upload (10 files a time, 50k characters each, and a rejection says
-which file and why). The editor autosaves on a debounce, so leaving and returning loses nothing. A
-partial autosave sends only the fields it changed: `ChapterUpsert` defaults them to null rather than
-to the empty string, because defaulting `title` to `""` silently wiped titles.
+Behind `SERIES_LIBRARY`, and **off in this build**: the web app no longer ships a signed-in surface
+to reach it from, so the flag stays false and every series route 404s. The API modules stay in the
+tree. `series` and `chapters` live in all three operational backends with the same columns, so
+switching `DB_BACKEND` cannot change a response, and `series.py` is the only module that writes them
+and it runs no stage.
 
 ### One reader for an uploaded chapter
 
-`web/lib/chapterfile.ts` is the only place an upload becomes chapter text, shared by the console
-drop zone, the source picker and the series uploader, because the three had drifted to different
-accepted types and different rejection wording. `.txt` / `.md` are read directly, `.docx` through
+`web/lib/chapterfile.ts` is the only place an upload becomes chapter text, now used by the console
+drop zone alone, after the source picker and the series uploader had drifted to different accepted
+types and different rejection wording. `.txt` / `.md` are read directly, `.docx` through
 mammoth and `.pdf` through pdfjs, both dynamically imported so neither reaches the first load. A
 type it cannot read is refused by name: a recording is told that StudioCast writes the audio and a
 chapter comes in as text, an image is told nothing here reads text off a picture, and a PDF that
 yields no text is told it needs OCR. That matters because the failure to avoid is a silent empty
 chapter running through three stages.
 
-### The pitch pages are for a visitor who has not signed in
+### The build is public demo only
 
-`proxy.ts` redirects a signed-in creator from `/`, `/audience` and `/report-card` to `/studio`: those
-pages describe the product to someone who has not seen it, and a creator with work in progress
-should land in the workspace. Share pages and `/explore` stay open to everyone, because a shared link
-has to work whoever opens it. On `/studio`, paste and upload are gated behind sign-in, so a visitor
-runs only the chapters this build ships with. `/explore` lists only shares that have a render, since
-a card with no audio is a dead card on the feed.
+There is no sign in, no sign up and no account. Clerk is gone from `web/`, and with it the
+dashboard, the series library, the account settings and the run mode toggle. What is left is the
+pitch pages, the console, the share pages and the explore feed, all open to everyone.
+
+`proxy.ts` no longer authenticates anything. It returns 404 for `/dashboard`, `/series`, `/sign-in`,
+`/sign-up` and `/api/mode`, so a stale link or a bookmark reaches a not-found page rather than a
+half-wired surface. The routes themselves are deleted; the guard is there so removing a route and
+removing its entry point cannot drift apart. `/explore` still lists only shares that have a render,
+since a card with no audio is a dead card on the feed.
+
+The run mode is now whatever the deployment sets. `POST /mode` stays behind `ADMIN_KEY` on the API,
+but nothing in the browser can reach it: the web route that held the key server-side is gone.
 
 The per-character continuity column stays empty in this build. Cross-chapter drift needs voice
 embedding weights that are not installed, and an empty column is the honest reading.
