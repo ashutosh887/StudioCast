@@ -51,6 +51,7 @@ from schemas import (
     RewriteResult,
     RunMode,
     Chapter,
+    ChapterRow,
     ChapterUpsert,
     Scene,
     Series,
@@ -328,6 +329,12 @@ def _require_series() -> None:
 async def list_series(user: dict | None = Depends(optional_user)) -> list[Series]:
     _require_series()
     return [Series(**s) for s in await series.listing((user or {}).get("clerk_user_id"))]
+
+
+@app.get("/chapters", response_model=list[ChapterRow])
+async def list_chapters(user: dict | None = Depends(optional_user)) -> list[ChapterRow]:
+    _require_series()
+    return [ChapterRow(**c) for c in await series.chapter_listing((user or {}).get("clerk_user_id"))]
 
 
 @app.post("/series", response_model=Series)

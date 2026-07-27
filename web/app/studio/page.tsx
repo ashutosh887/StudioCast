@@ -1,11 +1,13 @@
 "use client";
 
-import { Show } from "@clerk/nextjs";
+import { Show, getToken, useAuth } from "@clerk/nextjs";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppShell from "../AppShell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { demoScenes, type DemoScene } from "@/lib/api";
+import { chapterListing, demoScenes, type DemoScene } from "@/lib/api";
 import {
   CHAPTER_ACCEPT,
   CHAPTER_ACCEPT_LABEL,
@@ -13,13 +15,23 @@ import {
   readChapterFile,
 } from "@/lib/chapterfile";
 import { writeSource } from "@/lib/source";
+import type { ChapterRow } from "@/lib/types";
 
 const EYEBROW =
   "font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground";
 
+const STATUS_TONE: Record<ChapterRow["status"], string> = {
+  draft: "text-muted-foreground",
+  analyzed: "text-muted-foreground",
+  rendered: "text-muted-foreground",
+  published: "text-agreed",
+};
+
 export default function StudioLauncher() {
   const router = useRouter();
+  const { isSignedIn } = useAuth();
   const [scenes, setScenes] = useState<DemoScene[] | null>(null);
+  const [mine, setMine] = useState<ChapterRow[] | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -33,6 +45,24 @@ export default function StudioLauncher() {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let alive = true;
+    (async () => {
+      try {
+        const rows = await chapterListing((await getToken()) ?? undefined);
+        if (alive) setMine(rows);
+      } catch {
+        if (alive) setMine([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [isSignedIn]);
+
+  const chapters = isSignedIn ? mine : [];
 
   const open = useCallback(
     (body: string, label: string) => {
@@ -109,7 +139,84 @@ export default function StudioLauncher() {
 
       <Show when="signed-in">
         <section className="flex flex-col gap-3">
-          <span className={EYEBROW}>your own chapter</span>
+          <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span className={EYEBROW}>your chapters</span>
+            <Link
+              href="/series"
+              className="rounded-sm font-mono text-[10px] tracking-[0.03em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              series library &rarr;
+            </Link>
+          </span>
+          {chapters === null ? (
+            <div
+              aria-hidden="true"
+              className="h-16 animate-pulse rounded-xl bg-foreground/5"
+            />
+          ) : chapters.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border p-4 text-[0.8125rem] leading-relaxed text-muted-foreground">
+              Nothing saved yet. Paste or upload below to run one now, or start a{" "}
+              <Link href="/series" className="rounded-sm underline underline-offset-4">
+                series
+              </Link>{" "}
+              to keep chapters between visits.
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
+              {chapters.map((c) => (
+                <li key={c.id}>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-[0.875rem] font-medium leading-tight">
+                        {c.title}
+                      </span>
+                      <span className="truncate font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
+                        {c.series_title} · chapter {c.chapter_index + 1}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] ${STATUS_TONE[c.status]}`}
+                    >
+                      {c.status}
+                    </span>
+                    {c.qc_verdict && (
+                      <Badge
+                        variant="outline"
+                        className={`shrink-0 font-mono text-[9px] font-normal uppercase tracking-[0.12em] ${
+                          c.qc_verdict === "publish"
+                            ? "border-agreed/40 text-agreed"
+                            : "border-held/45 text-held"
+                        }`}
+                      >
+                        {c.qc_verdict}
+                      </Badge>
+                    )}
+                    {c.share_id && (
+                      <Link
+                        href={`/scene/${c.share_id}`}
+                        className="shrink-0 rounded-sm font-mono text-[10px] tracking-[0.03em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        share page
+                      </Link>
+                    )}
+                    <Button
+                      onClick={() => open(c.source_text, c.title)}
+                      disabled={!c.source_text.trim()}
+                      variant="outline"
+                      size="sm"
+                      className="h-7 shrink-0 rounded-full px-3 text-[0.75rem]"
+                    >
+                      {c.source_text.trim() ? "Open in the console" : "Empty"}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <span className={EYEBROW}>a new chapter</span>
           <div className="flex flex-col overflow-hidden rounded-xl border border-border">
             <textarea
               value={text}

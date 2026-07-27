@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import {
   MAX_CHAPTER_CHARS,
   readChapterFile,
 } from "@/lib/chapterfile";
+import { writeSource } from "@/lib/source";
 import type { Chapter, SeriesDetail } from "@/lib/types";
 
 const AUTOSAVE_MS = 900;
@@ -30,6 +32,7 @@ export default function SeriesWorkspace({ detail }: { detail: SeriesDetail }) {
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const router = useRouter();
   const seriesId = detail.series.id;
 
   const selected = chapters.find((c) => c.id === selectedId) ?? null;
@@ -183,14 +186,29 @@ export default function SeriesWorkspace({ detail }: { detail: SeriesDetail }) {
           <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
             {selected ? selected.title : "no chapter selected"}
           </span>
-          <span className="font-mono text-[10px] tracking-[0.03em] text-muted-foreground">
-            {saving === "saving"
-              ? "saving…"
-              : saving === "saved"
-                ? "saved"
-                : saving === "error"
-                  ? "could not save"
-                  : ""}
+          <span className="flex items-center gap-3">
+            <span className="font-mono text-[10px] tracking-[0.03em] text-muted-foreground">
+              {saving === "saving"
+                ? "saving…"
+                : saving === "saved"
+                  ? "saved"
+                  : saving === "error"
+                    ? "could not save"
+                    : ""}
+            </span>
+            {selected && draft.trim() && (
+              <Button
+                onClick={() => {
+                  writeSource(draft, selected.title);
+                  router.push("/studio/run");
+                }}
+                variant="outline"
+                size="sm"
+                className="h-7 rounded-full px-3 text-[0.75rem]"
+              >
+                Open in the console
+              </Button>
+            )}
           </span>
         </div>
 

@@ -55,6 +55,19 @@ async def listing(owner_id: str | None) -> list[dict]:
     return await get_db().list_series(owner_id)
 
 
+async def chapter_listing(owner_id: str | None) -> list[dict]:
+    """Every chapter across the series this caller can see, newest edit first, so drafts are reachable
+    without opening each series in turn.
+    """
+    db = get_db()
+    rows = []
+    for row in await db.list_series(owner_id):
+        for chapter in await db.list_chapters(row["id"]):
+            rows.append({**chapter, "series_title": row["title"]})
+    rows.sort(key=lambda c: c["updated_at"], reverse=True)
+    return rows
+
+
 async def claim(series_id: str, owner_id: str) -> None:
     await get_db().claim_series(series_id, owner_id)
 

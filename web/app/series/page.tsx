@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -14,8 +15,11 @@ type Listing = { series: Series[] | null; enabled: boolean };
 
 async function getSeries(): Promise<Listing> {
   try {
+    const { getToken } = await auth();
+    const token = await getToken().catch(() => null);
     const res = await fetch(`${SSR_BASE}/series`, {
       cache: "no-store",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
       signal: AbortSignal.timeout(8000),
     });
     if (res.status === 404) return { series: [], enabled: false };

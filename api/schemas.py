@@ -269,6 +269,12 @@ class SeriesDetail(Strict):
     chapters: list[Chapter] = Field(default_factory=list)
 
 
+class ChapterRow(Chapter):
+    """A chapter with the series it belongs to, for the flat across-series listing."""
+
+    series_title: str = Field(max_length=200)
+
+
 class SeriesCreate(Strict):
     title: str = Field(max_length=200)
     description: str = Field(default="", max_length=2000)

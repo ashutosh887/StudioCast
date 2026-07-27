@@ -1122,7 +1122,7 @@ function QCResult({
               className="w-full shrink-0 rounded-lg ring-1 ring-border sm:w-56"
             />
             <div className="flex min-w-0 flex-col gap-2">
-              <span className={EYEBROW}>published</span>
+              <span className={EYEBROW}>published as &ldquo;{name.trim() || suggested}&rdquo;</span>
               <a
                 href={`/scene/${shareId}`}
                 target="_blank"
@@ -1131,6 +1131,12 @@ function QCResult({
               >
                 /scene/{shareId} &rarr;
               </a>
+              <Link
+                href="/dashboard/scenes"
+                className="rounded-sm font-mono text-[10px] tracking-[0.03em] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                every scene on your account &rarr;
+              </Link>
               <span className="flex flex-wrap gap-2">
                 <Button
                   onClick={() =>

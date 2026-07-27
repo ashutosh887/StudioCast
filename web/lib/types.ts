@@ -280,6 +280,10 @@ export interface Chapter {
   updated_at: number;
 }
 
+export interface ChapterRow extends Chapter {
+  series_title: string;
+}
+
 export interface SeriesDetail {
   series: Series;
   chapters: Chapter[];

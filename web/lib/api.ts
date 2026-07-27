@@ -1,4 +1,4 @@
-import type { Chapter, RewriteResult, Series, SeriesDetail } from "./types";
+import type { Chapter, ChapterRow, RewriteResult, Series, SeriesDetail } from "./types";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
@@ -30,8 +30,9 @@ async function putJSON<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-async function getJSON<T>(path: string): Promise<T> {
+async function getJSON<T>(path: string, bearer?: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
+    headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
@@ -40,6 +41,10 @@ async function getJSON<T>(path: string): Promise<T> {
 
 export function createSeries(title: string, genre: string): Promise<Series> {
   return postJSON<Series>("/series", { title, genre });
+}
+
+export function chapterListing(bearer?: string): Promise<ChapterRow[]> {
+  return getJSON<ChapterRow[]>("/chapters", bearer);
 }
 
 export function getSeriesDetail(seriesId: string): Promise<SeriesDetail> {

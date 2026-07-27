@@ -395,9 +395,9 @@ class SQLiteBackend:
     async def list_series(self, owner_id: str | None) -> list[dict]:
         db = await self._conn()
         cur = await db.execute(
-            "SELECT * FROM series WHERE owner_id IS ? ORDER BY updated_at DESC" if owner_id is None
-            else "SELECT * FROM series WHERE owner_id=? ORDER BY updated_at DESC",
-            (owner_id,),
+            "SELECT * FROM series WHERE owner_id IS NULL ORDER BY updated_at DESC" if owner_id is None
+            else "SELECT * FROM series WHERE owner_id=? OR owner_id IS NULL ORDER BY updated_at DESC",
+            () if owner_id is None else (owner_id,),
         )
         return [dict(r) for r in await cur.fetchall()]
 
@@ -599,7 +599,8 @@ class MongoBackend:
 
     async def list_series(self, owner_id: str | None) -> list[dict]:
         await self._ensure()
-        cursor = self.db.series.find({"owner_id": owner_id}, {"_id": 0}).sort("updated_at", -1)
+        query = {"owner_id": None} if owner_id is None else {"owner_id": {"$in": [owner_id, None]}}
+        cursor = self.db.series.find(query, {"_id": 0}).sort("updated_at", -1)
         return [doc async for doc in cursor]
 
     async def claim_series(self, series_id: str, owner_id: str) -> None:
