@@ -48,7 +48,7 @@ export default function WritersRoom({ phases }: { phases: AgentPhase[] }) {
           {phases.filter((p) => p === "done").length} of {phases.length} stages complete
         </span>
       </div>
-      <div className="grid gap-x-5 gap-y-4 px-5 py-4 sm:grid-cols-2">
+      <div className="flex flex-col gap-4 px-5 py-4">
         {ROSTER.map((group, i) => (
           <div key={group.stage} className="flex flex-col gap-2">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
