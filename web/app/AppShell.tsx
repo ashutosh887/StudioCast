@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignUpButton, useUser } from "@clerk/nextjs";
+import { Show, SignUpButton, useClerk, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ModeToggle from "@/components/ModeToggle";
@@ -112,16 +112,7 @@ export default function AppShell({
                   </span>
                 </span>
               </Link>
-              {onSignOut && (
-                <Button
-                  onClick={onSignOut}
-                  variant="outline"
-                  size="sm"
-                  className="mt-2 h-8 w-full rounded-lg text-[0.75rem]"
-                >
-                  Sign out
-                </Button>
-              )}
+              <SignOutButton onSignOut={onSignOut} className="mt-2 w-full rounded-lg" />
             </>
           ) : (
             <SignedOutFooter />
@@ -185,6 +176,26 @@ export default function AppShell({
   );
 }
 
+function SignOutButton({
+  onSignOut,
+  className = "",
+}: {
+  onSignOut?: () => void;
+  className?: string;
+}) {
+  const { signOut } = useClerk();
+  return (
+    <Button
+      onClick={onSignOut ?? (() => void signOut({ redirectUrl: "/" }))}
+      variant="outline"
+      size="sm"
+      className={`h-8 text-[0.75rem] ${className}`}
+    >
+      Sign out
+    </Button>
+  );
+}
+
 function SignedOutFooter() {
   const { user } = useUser();
   return (
@@ -212,6 +223,7 @@ function SignedOutFooter() {
             </span>
           </span>
         </Link>
+        <SignOutButton className="w-full rounded-lg" />
       </Show>
       <Show when="signed-out">
         <p className="pb-1 text-[0.75rem] leading-relaxed text-muted-foreground">
@@ -234,6 +246,7 @@ function SignedOutHeader() {
         <Link href="/dashboard" className="rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground">
           your studio
         </Link>
+        <SignOutButton className="rounded-full md:hidden" />
       </Show>
       <Show when="signed-out">
         <SignUpButton forceRedirectUrl="/dashboard">
