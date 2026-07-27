@@ -184,7 +184,7 @@ hook are shown as **relative bands with rationale and citations**, never as vali
 | `/studio` | Source picker: the chapters this build ships with, plus upload and paste once signed in | public |
 | `/studio/run` | The three-stage console, the demo path | public |
 | `/series`, `/series/[id]` | Chapter library and workspace, behind `SERIES_LIBRARY` | public |
-| `/scene/[id]` | Share page: listener player, mood cover, OG audio card | public |
+| `/scene/[id]` | Share page: listener player, generated PNG mood cover, OG audio card | public |
 | `/explore` | Feed of published scenes that have audio | public |
 | `/dashboard` | Creator home, plus scenes, pipelines, quality and settings | signed in |
 

@@ -1,39 +1,10 @@
-import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ScenePlayer from "./ScenePlayer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { brand, share } from "@/content/copy";
-import type { Scene } from "@/lib/types";
-
-const SSR_BASE =
-  process.env.API_INTERNAL_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "http://localhost:8000";
-const PUBLIC_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
-type SceneResult =
-  | { status: "ok"; scene: Scene }
-  | { status: "notfound" }
-  | { status: "error" };
-
-const getScene = cache(async (id: string): Promise<SceneResult> => {
-  let res: Response;
-  try {
-    res = await fetch(`${SSR_BASE}/shares/${encodeURIComponent(id)}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
-  } catch {
-    return { status: "error" };
-  }
-  if (res.status === 404) return { status: "notfound" };
-  if (!res.ok) return { status: "error" };
-  return { status: "ok", scene: (await res.json()) as Scene };
-});
+import { PUBLIC_BASE, SITE_BASE, coverPath, getScene } from "./scene";
 
 export async function generateMetadata({
   params,
@@ -45,7 +16,6 @@ export async function generateMetadata({
   if (result.status !== "ok") return { title: brand.title };
   const scene = result.scene;
 
-  const coverUrl = scene.cover_url ?? (scene.cover ? `${PUBLIC_BASE}${scene.cover}` : undefined);
   const audioUrl = scene.render_url ?? (scene.render ? `${PUBLIC_BASE}/renders/${scene.render}` : undefined);
 
   return {
@@ -55,14 +25,12 @@ export async function generateMetadata({
       title: share.ogTitle(scene.title),
       description: share.ogDescription,
       type: "music.song",
-      images: coverUrl ? [{ url: coverUrl, width: 1200, height: 630 }] : [],
       audio: audioUrl ? [{ url: audioUrl, type: "audio/wav" }] : [],
     },
     twitter: {
       card: "player",
       title: share.ogTitle(scene.title),
       description: share.ogDescription,
-      images: coverUrl ? [coverUrl] : [],
     },
     other: audioUrl
       ? {
@@ -89,21 +57,18 @@ export default async function ScenePage({
   const scene = result.scene;
 
   const audioUrl = scene.render_url ?? (scene.render ? `${PUBLIC_BASE}/renders/${scene.render}` : null);
-  const coverUrl = scene.cover_url ?? (scene.cover ? `${PUBLIC_BASE}${scene.cover}` : null);
 
   return (
     <main className="page-shell flex flex-1 flex-col justify-center gap-8 py-16">
       <figure className="mx-auto w-full max-w-2xl overflow-hidden rounded-2xl bg-panel ring-1 ring-panel-rule shadow-2xl shadow-black/25 dark:shadow-black/60">
-        {coverUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={coverUrl}
-            alt={scene.title}
-            width={1200}
-            height={630}
-            className="aspect-[1200/630] w-full object-cover"
-          />
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={coverPath(scene.short_id)}
+          alt={scene.title}
+          width={1200}
+          height={630}
+          className="aspect-[1200/630] w-full bg-muted object-cover"
+        />
         <div className="flex flex-col gap-6 px-5 py-6 sm:px-6">
           <div className="flex flex-col gap-2">
             <h1 className="font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.025em] text-panel-ink">

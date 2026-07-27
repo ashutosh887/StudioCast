@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, getToken, useAuth } from "@clerk/nextjs";
+import { getToken, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -29,7 +29,7 @@ const STATUS_TONE: Record<ChapterRow["status"], string> = {
 
 export default function StudioLauncher() {
   const router = useRouter();
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   const [scenes, setScenes] = useState<DemoScene[] | null>(null);
   const [mine, setMine] = useState<ChapterRow[] | null>(null);
   const [text, setText] = useState("");
@@ -137,7 +137,8 @@ export default function StudioLauncher() {
         </ul>
       </section>
 
-      <Show when="signed-in">
+      {isLoaded && isSignedIn && (
+        <>
         <section className="flex flex-col gap-3">
           <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <span className={EYEBROW}>your chapters</span>
@@ -263,14 +264,15 @@ export default function StudioLauncher() {
             </div>
           </div>
         </section>
-      </Show>
+        </>
+      )}
 
-      <Show when="signed-out">
+      {isLoaded && !isSignedIn && (
         <p className="rounded-xl border border-dashed border-border p-4 text-[0.8125rem] leading-relaxed text-muted-foreground">
           These are the chapters this build ships with, and they run end to end without an account.
           Sign in to bring your own chapter, keep a series and publish.
         </p>
-      </Show>
+      )}
     </AppShell>
   );
 }

@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { Scene } from "@/lib/types";
+import { coverPath } from "../scene/[id]/scene";
 
 export const dynamic = "force-dynamic";
 
 const SSR_BASE =
   process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-const PUBLIC_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 async function getScenes(): Promise<Scene[] | null> {
   try {
@@ -23,7 +23,7 @@ async function getScenes(): Promise<Scene[] | null> {
 }
 
 function coverFor(scene: Scene): string {
-  return scene.cover_url ?? `${PUBLIC_BASE}/shares/${scene.short_id}/cover.svg`;
+  return coverPath(scene.short_id);
 }
 
 export default async function ExplorePage() {

@@ -1,5 +1,6 @@
 "use client";
 
+import { getToken } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,11 @@ export default function NewSeriesForm() {
     setBusy(true);
     setError(null);
     try {
-      const made = await createSeries(title.trim(), genre.trim());
+      const made = await createSeries(
+        title.trim(),
+        genre.trim(),
+        (await getToken()) ?? undefined,
+      );
       router.push(`/series/${made.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "could not create the series");

@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignUpButton } from "@clerk/nextjs";
+import { SignUpButton, UserButton, useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import WorkspaceMark from "@/components/WorkspaceMark";
@@ -15,6 +15,7 @@ const SHELL_ROUTES = ["/studio", "/dashboard"];
 
 export default function SiteNav() {
   const pathname = usePathname();
+  const { isLoaded, isSignedIn } = useAuth();
   if (SHELL_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const overHero = pathname === "/";
@@ -47,24 +48,30 @@ export default function SiteNav() {
                 {link.label}
               </Tab>
             ))}
-            <Show when="signed-in">
+            {isSignedIn && (
               <Tab href="/dashboard" active={isActive("/dashboard")} onDark={overHero}>
                 Dashboard
               </Tab>
-            </Show>
+            )}
           </div>
 
-          <Show when="signed-out">
-            <span
-              aria-hidden="true"
-              className={`hidden h-5 w-px sm:block ${overHero ? "bg-white/20" : "bg-border"}`}
-            />
-            <SignUpButton forceRedirectUrl="/dashboard">
-              <Button size="sm" className="h-8 rounded-full px-3.5">
-                Get started
-              </Button>
-            </SignUpButton>
-          </Show>
+          {isLoaded && (
+            <>
+              <span
+                aria-hidden="true"
+                className={`hidden h-5 w-px sm:block ${overHero ? "bg-white/20" : "bg-border"}`}
+              />
+              {isSignedIn ? (
+                <UserButton appearance={{ elements: { avatarBox: "size-8" } }} />
+              ) : (
+                <SignUpButton forceRedirectUrl="/dashboard">
+                  <Button size="sm" className="h-8 rounded-full px-3.5">
+                    Get started
+                  </Button>
+                </SignUpButton>
+              )}
+            </>
+          )}
         </div>
       </nav>
     </header>

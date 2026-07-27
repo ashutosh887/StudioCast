@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignUpButton, useClerk, useUser } from "@clerk/nextjs";
+import { SignUpButton, useAuth, useClerk, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ModeToggle from "@/components/ModeToggle";
@@ -107,7 +107,7 @@ export default function AppShell({
                   <span className="truncate text-[0.8125rem] font-medium leading-tight">
                     {user.name || user.email}
                   </span>
-                  <span className="truncate font-mono text-[9px] tracking-[0.04em] text-muted-foreground">
+                  <span className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                     settings
                   </span>
                 </span>
@@ -198,64 +198,74 @@ function SignOutButton({
 
 function SignedOutFooter() {
   const { user } = useUser();
+  const { isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded) return null;
   return (
     <div className="flex flex-col gap-2">
-      <Show when="signed-in">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border transition-colors hover:ring-foreground/25"
-        >
-          <Avatar
-            user={{
-              name: user?.fullName ?? "",
-              email: user?.primaryEmailAddress?.emailAddress ?? "",
-              image_url: user?.imageUrl ?? "",
-              role: "",
-              plan_tier: "",
-            }}
-          />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[0.8125rem] font-medium leading-tight">
-              {user?.fullName || user?.primaryEmailAddress?.emailAddress}
+      {isSignedIn ? (
+        <>
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2.5 rounded-lg bg-background p-2 ring-1 ring-border transition-colors hover:ring-foreground/25"
+          >
+            <Avatar
+              user={{
+                name: user?.fullName ?? "",
+                email: user?.primaryEmailAddress?.emailAddress ?? "",
+                image_url: user?.imageUrl ?? "",
+                role: "",
+                plan_tier: "",
+              }}
+            />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[0.8125rem] font-medium leading-tight">
+                {user?.fullName || user?.primaryEmailAddress?.emailAddress}
+              </span>
+              <span className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                your studio
+              </span>
             </span>
-            <span className="truncate font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
-              your studio
-            </span>
-          </span>
-        </Link>
-        <SignOutButton className="w-full rounded-lg" />
-      </Show>
-      <Show when="signed-out">
-        <p className="pb-1 text-[0.75rem] leading-relaxed text-muted-foreground">
-          The console runs without an account. Get started to keep the scenes you publish.
-        </p>
-        <SignUpButton forceRedirectUrl="/dashboard">
-          <Button size="sm" className="h-8 w-full rounded-full px-3">
-            Get started
-          </Button>
-        </SignUpButton>
-      </Show>
+          </Link>
+          <SignOutButton className="w-full rounded-lg" />
+        </>
+      ) : (
+        <>
+          <p className="pb-1 text-[0.75rem] leading-relaxed text-muted-foreground">
+            The console runs without an account. Get started to keep the scenes you publish.
+          </p>
+          <SignUpButton forceRedirectUrl="/dashboard">
+            <Button size="sm" className="h-8 w-full rounded-full px-3">
+              Get started
+            </Button>
+          </SignUpButton>
+        </>
+      )}
     </div>
   );
 }
 
 function SignedOutHeader() {
-  return (
-    <>
-      <Show when="signed-in">
-        <Link href="/dashboard" className="rounded-full font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground">
+  const { isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded) return null;
+  if (isSignedIn) {
+    return (
+      <>
+        <Link
+          href="/dashboard"
+          className="rounded-full font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground"
+        >
           your studio
         </Link>
         <SignOutButton className="rounded-full md:hidden" />
-      </Show>
-      <Show when="signed-out">
-        <SignUpButton forceRedirectUrl="/dashboard">
-          <Button size="sm" className="h-8 rounded-full px-3.5">
-            Get started
-          </Button>
-        </SignUpButton>
-      </Show>
-    </>
+      </>
+    );
+  }
+  return (
+    <SignUpButton forceRedirectUrl="/dashboard">
+      <Button size="sm" className="h-8 rounded-full px-3.5">
+        Get started
+      </Button>
+    </SignUpButton>
   );
 }
 

@@ -5,15 +5,17 @@ import { useMode } from "@/lib/useMode";
 const MODES = ["demo", "live"] as const;
 
 export default function ModeToggle() {
-  const { mode, reason, busy, liveAvailable, setMode } = useMode();
+  const { mode, reason, busy, liveAvailable, error, setMode } = useMode();
   if (!mode) return null;
 
   return (
     <div
       role="group"
       aria-label="Run mode"
-      title={reason}
-      className="relative flex shrink-0 items-center rounded-full bg-secondary p-[3px] ring-1 ring-border"
+      title={error ?? reason}
+      className={`relative flex shrink-0 items-center rounded-full bg-secondary p-[3px] ring-1 ${
+        error ? "ring-destructive" : "ring-border"
+      }`}
     >
       <span
         aria-hidden="true"

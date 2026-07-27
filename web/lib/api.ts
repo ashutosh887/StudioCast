@@ -39,8 +39,8 @@ async function getJSON<T>(path: string, bearer?: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export function createSeries(title: string, genre: string): Promise<Series> {
-  return postJSON<Series>("/series", { title, genre });
+export function createSeries(title: string, genre: string, bearer?: string): Promise<Series> {
+  return postJSON<Series>("/series", { title, genre }, bearer);
 }
 
 export function chapterListing(bearer?: string): Promise<ChapterRow[]> {
@@ -259,10 +259,30 @@ export interface RunMode {
   live_available: boolean;
 }
 
+const MODE_ROUTE = "/api/mode";
+
+async function mode<T>(init?: RequestInit): Promise<T> {
+  const res = await fetch(MODE_ROUTE, {
+    ...init,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(
+      (body as { detail?: string } | null)?.detail || `the run mode could not be read (${res.status})`,
+    );
+  }
+  return body as T;
+}
+
 export function getMode(): Promise<RunMode> {
-  return getJSON<RunMode>("/mode");
+  return mode<RunMode>({ cache: "no-store" });
 }
 
 export function setRunMode(next: Mode): Promise<RunMode> {
-  return postJSON<RunMode>("/mode", { mode: next, reason: "", live_available: true });
+  return mode<RunMode>({
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ mode: next, reason: "", live_available: true }),
+  });
 }
