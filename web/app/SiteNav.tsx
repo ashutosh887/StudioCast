@@ -9,11 +9,8 @@ const LINKS = [
   { href: "/explore", label: "Explore" },
 ];
 
-const SHELL_ROUTES = ["/studio"];
-
 export default function SiteNav() {
   const pathname = usePathname();
-  if (SHELL_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`))) return null;
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const overHero = pathname === "/";
   return (
@@ -24,16 +21,16 @@ export default function SiteNav() {
           : "sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md"
       }
     >
-      <nav className="page-shell flex items-center justify-between gap-4 py-3.5">
+      <nav className="page-shell flex h-14 items-center justify-between gap-4">
         <Link
           href="/"
-          className="flex items-center gap-2.5 rounded-sm text-[0.95rem] font-semibold tracking-tight"
+          className="flex shrink-0 items-center gap-2.5 rounded-sm text-[0.95rem] font-semibold tracking-tight"
         >
           <WorkspaceMark />
           <span className="font-display">StudioCast</span>
         </Link>
 
-        <div className="-mb-3.5 flex items-center gap-1 sm:gap-2">
+        <div className="flex h-full shrink-0 items-stretch gap-1 sm:gap-2">
           {LINKS.map((link) => (
             <Tab key={link.href} href={link.href} active={isActive(link.href)} onDark={overHero}>
               {link.label}
@@ -67,7 +64,7 @@ function Tab({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`rounded-sm border-b-2 px-2 pb-3.5 pt-1 text-sm transition-colors sm:px-3 ${tone}`}
+      className={`flex items-center rounded-sm border-b-2 px-2 text-sm transition-colors sm:px-3 ${tone}`}
     >
       {children}
     </Link>

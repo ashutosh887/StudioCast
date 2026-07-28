@@ -36,7 +36,7 @@ export default async function ReportCardPage() {
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button asChild>
-              <Link href="/studio">Run the demo chapter</Link>
+              <Link href="/studio">Run a chapter</Link>
             </Button>
             <Button asChild variant="outline">
               <Link href="/audience">Meet the panel</Link>

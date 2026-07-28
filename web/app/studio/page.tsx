@@ -75,7 +75,7 @@ export default function StudioLauncher() {
             ))}
           {scenes?.length === 0 && (
             <li className="rounded-xl border border-dashed border-border p-4 text-[0.8125rem] text-muted-foreground">
-              No ready-made chapters are reachable. Check the API is running.
+              The chapter list did not load. Refresh in a moment.
             </li>
           )}
         </ul>
