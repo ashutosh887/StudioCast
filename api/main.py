@@ -67,11 +67,33 @@ logger = logging.getLogger("studiocast.api")
 settings = get_settings()
 
 
+async def _seed_shares() -> None:
+    """Publish the cached scenes into an empty store, because the hosted disk does not survive a restart."""
+    from cache import key as cache_key, load_manifest
+    from scenes import SCENES
+
+    db = get_db()
+    if await db.list_recent_shares(1):
+        return
+    entries = load_manifest().get("entries") or {}
+    for scene in SCENES:
+        if cache_key(scene["text"]) not in entries:
+            continue
+        try:
+            await pipeline.publish(scene["text"], project_id=scene["slug"])
+        except Exception:
+            logger.exception("could not seed %s", scene["slug"])
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Close the operational store on shutdown, else the DB thread outlives the server and the port stays
     bound.
     """
+    try:
+        await _seed_shares()
+    except Exception:
+        logger.exception("share seeding failed")
     yield
     close = getattr(get_db(), "close", None)
     if close:

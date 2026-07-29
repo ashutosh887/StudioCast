@@ -18,12 +18,8 @@ env:
   - name: PRODUCER_ORCHESTRATOR
     value: "true"
   - name: SERIES_LIBRARY
-    value: "true"
+    value: "false"
   - name: PUBLIC_BASE_URL
     value: "https://studiocast.vercel.app"
-  - name: CLERK_JWT_ISSUER
-    value: "https://free-kodiak-67.clerk.accounts.dev"
-  - name: AUTH_DEV_SECRET
-    valueFrom: auth_dev_secret
   - name: OPENAI_API_KEY
     valueFrom: openai_api_key

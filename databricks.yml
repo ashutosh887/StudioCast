@@ -33,18 +33,6 @@ resources:
       description: StudioCast API. Story Analysis, Director, Audio QC, Producer
       source_code_path: ./api
       resources:
-        - name: dev_login_password
-          description: Password for the single seeded studio account
-          secret:
-            scope: studiocast
-            key: dev_login_password
-            permission: READ
-        - name: auth_dev_secret
-          description: Stable signing key so sessions survive an App restart
-          secret:
-            scope: studiocast
-            key: auth_dev_secret
-            permission: READ
         - name: openai_api_key
           description: Enables the live run mode on the hosted API; demo stays the default
           secret:
