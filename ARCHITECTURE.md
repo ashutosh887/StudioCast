@@ -337,6 +337,13 @@ there do not survive. That is fine for the cached demo path and wrong for anythi
 durable is one variable, a Postgres or Mongo connection string, with no schema step because of the
 bootstrap above. Until one is set, treat hosted publishes as disposable.
 
+Because of that, **startup publishes the cached scenes into an empty store.** A restart used to leave
+the shares table empty, and the explore feed then served nothing while `/health` and every other
+endpoint still looked healthy, which reads as a dead product rather than a cold one. `_seed_shares` in
+`main.py` runs the same publish path `scripts/seed_explore.py` does, and only when the store has no
+rows, so it can never overwrite a real one. A scene it seeds and a scene published by hand are the
+same object. View counts are not invented.
+
 ## The flywheel
 
 Two append-only tables, and they are the reason the QC data compounds:

@@ -105,6 +105,12 @@ Everyone sees everything. `/`, `/audience`, `/report-card`, `/studio`, `/studio/
 and `/explore` are open, and there is nothing else. `/explore` lists only shares that have a render,
 because a card with no audio is a dead card.
 
+**`app/SiteNav.tsx` is the only navigation, and it renders on every route.** `app/AppShell.tsx` is
+layout and nothing else. The studio used to draw a second header with a different brand size and a
+different set of links, so the nav changed shape as you moved between pages. Don't give a route its
+own header: SiteNav is a fixed `h-14`, which is what the console's `sticky top-14` sub-header is
+positioned against.
+
 Uploads go through `web/lib/chapterfile.ts` and nowhere else, now used by the console drop zone
 alone. It reads `.txt` / `.md` / `.docx` / `.pdf`, and refuses anything else by name rather than
 generically. Both heavy parsers are dynamically imported, so keep them out of the static import
