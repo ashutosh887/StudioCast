@@ -370,8 +370,8 @@ async def publish(text: str, project_id: str = "demo", owner_id: str | None = No
                   qc_job_id: str | None = None, script_job_id: str | None = None,
                   title: str | None = None) -> dict:
     short_id = key(text)[:16]
-    live_qc = _job_result(qc_job_id, "line_checks")
-    live_script = _job_result(script_job_id, "lines")
+    live_script = _live_script(text, script_job_id)
+    live_qc = _live_report(text, qc_job_id, live_script)
     known = lookup(text)
     if live_qc:
         scene = {
@@ -436,6 +436,35 @@ class UnknownLine(Exception):
 def _job_result(job_id: str | None, marker: str) -> dict | None:
     prior = store.get(job_id) if job_id else None
     return prior.result if prior and prior.result and marker in prior.result else None
+
+
+def _live_script(text: str, script_job_id: str | None) -> dict | None:
+    """The directed script for this chapter: the job while it is in memory, the stored live run after that.
+
+    Jobs are evicted five minutes after they finish, and a report stays on screen far longer than that. A
+    line the reviewer is still looking at has to stay regeneratable, so neither seam may depend on the job.
+    """
+    if script := _job_result(script_job_id, "lines"):
+        return script
+    if mode() != "live":
+        return None
+    hit = runcache.get("direct", text)
+    return hit[0] if hit else None
+
+
+def _live_report(text: str, qc_job_id: str | None, script: dict | None) -> dict | None:
+    """The QC report for this chapter, recovered the same way. The stored report is keyed by the script it
+    measured, and by nothing when that run had no script job to fingerprint.
+    """
+    if prior := _job_result(qc_job_id, "line_checks"):
+        return prior
+    if mode() != "live":
+        return None
+    for extra in dict.fromkeys([runcache.fingerprint(script), ""]):
+        hit = runcache.get("qc", text, extra)
+        if hit:
+            return hit[0]
+    return None
 
 
 async def regenerate(text: str, line_id: str, qc_job_id: str | None = None, script_job_id: str | None = None) -> dict:
@@ -508,10 +537,10 @@ async def _live_regenerate(text: str, line_id: str, qc_job_id: str | None, scrip
     """Re-render the scene with the flagged line on a fresh take, then measure that take. The verdict flips
     only when the new audio actually reads as directed.
     """
-    prior = _job_result(qc_job_id, "line_checks")
-    script = _job_result(script_job_id, "lines")
+    script = _live_script(text, script_job_id)
+    prior = _live_report(text, qc_job_id, script)
     if not prior or not script:
-        raise StageFailed("The QC report for this scene is no longer in memory. Run Audio QC again before regenerating a line.")
+        raise StageFailed("The QC report for this scene could not be recovered. Run Audio QC again before regenerating a line.")
     if line_id not in {c["line_id"] for c in prior["line_checks"]}:
         raise UnknownLine(line_id)
 
@@ -526,7 +555,7 @@ async def _live_regenerate(text: str, line_id: str, qc_job_id: str | None, scrip
 
 async def feedback(text: str, line_id: str, action: str, qc_job_id: str | None = None) -> dict:
     """Record a reviewer accepting or rejecting a flag, from the report rather than the client."""
-    live = _job_result(qc_job_id, "line_checks")
+    live = _live_report(text, qc_job_id, _live_script(text, None))
     entry = None if live else lookup(text)
     if not live and (not entry or not entry.get("qc")):
         raise UnknownLine(line_id)
