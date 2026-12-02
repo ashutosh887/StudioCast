@@ -203,7 +203,7 @@ link or a bookmark.
 | `api/databricks/` | Workspace-side SQL: Delta ingest, catalog views, CI grants. |
 | `localdocs/` | Working notes and ops records. Gitignored. |
 
-## Judging axes
+## Highlights
 
 **Innovation.** The only stage here that hears its own output, with a Producer above it that makes a
 judgement rather than matching a threshold, sometimes overruling the rule and always saying why.
@@ -228,7 +228,6 @@ cannot take it down.
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** for the system design: pipeline internals, the degradation
   ladders, the data layer, deployment topology and CI.
-- **[CLAUDE.md](CLAUDE.md)** for the repo working agreement.
 
 ## License
 

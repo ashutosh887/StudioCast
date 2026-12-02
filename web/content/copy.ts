@@ -203,58 +203,6 @@ export const modelRoles = [
 export const modelHonesty =
   "GPT-5.6 is the director and the story critic. The audio QC deliberately pairs OpenAI's gpt-audio with a non-LLM acoustic emotion model (an LLM judge plus an acoustic check) because neither is trustworthy on its own.";
 
-export const judgeFramings = {
-  technical:
-    "A fiction-native, eval-rigorous closed loop. GPT-5.6 directs and critiques the text; the audio QC pairs an LLM judge with an acoustic emotion model. Strict-schema structured outputs, dual-path emotion with conservative agreement logic. It attacks the 80%-to-99% quality gap head-on.",
-  business:
-    "This makes the first three episodes' cliffhangers land and stops a bad render from ever shipping: retention, not virality. No dark patterns; just better stories people come back to after twelve months.",
-  vc: "Wedge: QC for audio drama. Moat: a QC-data flywheel, where every flagged line and human accept-or-reject trains the next quality model. Scale: multilingual, Bharat-first, the quality layer every AI-content platform ends up needing.",
-  data: "Fix your data first, so we made the output a governed dataset. Every QC run writes structured eval traces with MLflow-style logging: grounding, evals, and governance by design.",
-} as const;
-
-export const hostileQA = [
-  {
-    q: "What did AI build vs what did you build?",
-    a: "The models are components: GPT-5.6 reasons, OpenAI speech renders, whisper transcribes. We built the closed loop around them: the rubric-anchored story critic grounded in retention science, the dual-path emotion QC, the schema contracts, and the mixing pipeline. The listen-back QC loop is the part nobody else ships.",
-  },
-  {
-    q: "Why is this a company, not a feature?",
-    a: "Every platform generating AI media hits the same wall: quality at scale. QC is horizontal, it compounds with data, and it's the one layer that improves every other model's output. That's a company.",
-  },
-  {
-    q: "Pocket FM already has a production AI Suite. Why is this different?",
-    a: "Those agents are authoring tools: writer-side, text. StudioCast is output-side: it reacts as a listener and it QCs the rendered audio, a stage with no automated check today. It plugs in after production, not against it.",
-  },
-  {
-    q: "How accurate is your emotion detection, really?",
-    a: "Honestly: acoustic SER tops out around 72 to 79 percent on IEMOCAP, audio-LLMs around 0.66 on AHELM, and much of that signal is content, not sound. That's exactly why we run two paths and only flag a line when both disagree with the direction, and why we report a measured agreement number, not a marketing accuracy. We flag direction-versus-delivery mismatch; we don't claim to read true emotion.",
-  },
-  {
-    q: "Why is the whole stage path OpenAI?",
-    a: "Because we got burned. The render started on a third-party voice API as the only hosted rung, and when that key died mid-build it took the entire live path with it. gpt-4o-mini-tts is now the top rung and it takes a delivery instruction, so the Director's emotion note reaches the renderer instead of being pasted into the words. A local model sits under it. GPT-5.6 directs and critiques, gpt-audio is one leg of the QC dual path, and the renderer is just one actor: every rung is labelled in the output.",
-  },
-  {
-    q: "Isn't the story critic just an LLM opinion?",
-    a: "LLM judges have real failures (position bias, calibration, self-preference), and models can't estimate absolute suspense. So we anchor to Brewer-Lichtenstein structures, use multi-sample self-consistency, ground in retention science, and only ever output relative flags with rationale. Never a churn number.",
-  },
-  {
-    q: "Did you fake the planted flaw?",
-    a: "No. QC runs live on fresh output; v3 is nondeterministic so flaws happen, and we honestly cast a monotone voice on one furious line. We keep a pre-rendered flawed clip only as a wifi fallback, and we'll tell you when it's on. The detector code is identical either way.",
-  },
-  {
-    q: "What about latency? This can't be real-time.",
-    a: "Correct, and we don't claim it. The story report is seconds; a one-to-two-minute scene renders in about thirty to sixty; QC is fifteen to thirty. It's a pre-publish tool, and pre-publish is exactly where QC belongs.",
-  },
-  {
-    q: "How is this defensible? Anyone can call these APIs.",
-    a: "The moat isn't the API calls; it's the QC-data flywheel. Every flagged line and human accept-or-reject becomes labeled training data for a quality model. Frontier models saturate and collapse on long-horizon narrative; the winning asset is domain eval data, and we generate it on every run.",
-  },
-  {
-    q: "Does this actually move retention, or is that hand-wavy?",
-    a: "We don't claim a churn number; that's unvalidatable. We strengthen the mechanisms retention is known to depend on: cliffhanger structure and defect-free delivery. Nayak's own 12-month retention comes from story quality; we're a quality instrument for it.",
-  },
-] as const;
-
 export const cliffhangerBands = {
   bands: [
     { label: "Weak", range: [0, 39] },
